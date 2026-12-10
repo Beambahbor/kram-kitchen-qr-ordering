@@ -88,52 +88,29 @@ export default function MenuPage() {
   return (
     <div className="min-h-screen bg-white pb-28">
       {/* Top Deep-Blue Gradient Header */}
-      <header className="bg-blue-hero text-white sticky top-0 z-30 shadow-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-5">
-          {/* Row 1: Brand + Actions */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <UtensilsCrossed className="w-5 h-5 text-white" />
+      <header className="bg-blue-hero text-white shadow-md">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-5 space-y-3">
+          {/* Row 1: Full-width Brand Name + Compact Icon Actions */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                <UtensilsCrossed className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <div className="min-w-0">
-                <h1 className="font-display font-bold text-base sm:text-lg truncate">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display font-bold text-base sm:text-xl leading-snug text-white break-words">
                   {restaurant?.name || 'คราม โภชนา (KRAM Kitchen)'}
                 </h1>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <button
-                    onClick={() => setScannerOpen(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-blue-800 font-display font-bold text-xs shadow-xs cursor-pointer"
-                  >
-                    <QrCode className="w-3 h-3" />
-                    โต๊ะ {tableCode}
-                    {tableSession?.table?.zone ? ` • ${tableSession.table.zone}` : ''}
-                  </button>
-                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 onClick={() => setCallStaffOpen(true)}
-                className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-display font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-display font-semibold flex items-center gap-1.5 transition cursor-pointer"
                 title="เรียกพนักงาน"
               >
                 <BellRing className="w-4 h-4" />
                 <span className="hidden sm:inline">เรียกพนักงาน</span>
-              </button>
-
-              <button
-                onClick={() => navigate(`/bill?table=${tableCode}`)}
-                className="relative px-3 py-2 rounded-xl bg-white text-blue-800 hover:bg-sky-50 text-xs font-display font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-              >
-                <Receipt className="w-4 h-4" />
-                <span>ออเดอร์ / บิล</span>
-                {activeOrderCount > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-blue-700 text-white text-[10px]">
-                    {activeOrderCount}
-                  </span>
-                )}
               </button>
 
               <button
@@ -146,8 +123,35 @@ export default function MenuPage() {
             </div>
           </div>
 
-          {/* Row 2: Search Input */}
-          <div className="mt-4 relative">
+          {/* Row 2: Active Table Pill + Order/Bill Button */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-display font-semibold text-xs transition cursor-pointer truncate"
+            >
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                โต๊ะ {tableCode}
+                {tableSession?.table?.zone ? ` • ${tableSession.table.zone}` : ''}
+              </span>
+            </button>
+
+            <button
+              onClick={() => navigate(`/bill?table=${tableCode}`)}
+              className="relative px-3.5 py-1.5 rounded-xl bg-white text-blue-800 hover:bg-sky-50 text-xs font-display font-bold flex items-center gap-1.5 shadow-sm transition shrink-0 cursor-pointer"
+            >
+              <Receipt className="w-4 h-4" />
+              <span>ออเดอร์ / บิล</span>
+              {activeOrderCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-blue-700 text-white text-[10px]">
+                  {activeOrderCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Row 3: Search Input */}
+          <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -161,7 +165,7 @@ export default function MenuPage() {
       </header>
 
       {/* Sticky White Category Tabs */}
-      <div className="bg-white/95 backdrop-blur-md border-b border-slate-100 sticky top-[128px] sm:top-[132px] z-20">
+      <div className="bg-white/95 backdrop-blur-md border-b border-slate-100 sticky top-0 z-20 shadow-xs">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveCat('all')}

@@ -33,25 +33,26 @@ export default function TableLandingPage() {
         <div className="absolute -left-24 bottom-0 w-72 h-72 rounded-full bg-indigo-950/30 blur-3xl pointer-events-none" />
 
         <div className="max-w-4xl mx-auto px-5 pt-6 pb-14 relative z-10">
-          <div className="flex items-center justify-between mb-10">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20">
-                <UtensilsCrossed className="w-5 h-5 text-white" />
+          <div className="flex items-center justify-between gap-3 mb-10">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20 shrink-0">
+                <UtensilsCrossed className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <div>
-                <span className="font-display font-bold text-lg tracking-tight block leading-none">
+              <div className="min-w-0 flex-1">
+                <span className="font-display font-bold text-base sm:text-lg tracking-tight block leading-snug text-white">
                   {restaurant?.name || 'คราม โภชนา (KRAM Kitchen)'}
                 </span>
-                <span className="text-xs text-sky-100">Smart Table QR Ordering</span>
+                <span className="text-[11px] sm:text-xs text-sky-100 block">Smart Table QR Ordering</span>
               </div>
             </div>
 
             <button
               onClick={() => navigate('/admin')}
-              className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-display font-semibold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-display font-semibold flex items-center gap-1.5 transition shrink-0 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
-              ระบบหลังบ้านร้าน
+              <span className="hidden sm:inline">ระบบหลังบ้านร้าน</span>
+              <span className="sm:hidden">หลังบ้าน</span>
             </button>
           </div>
 
