@@ -5,17 +5,37 @@
   --bg-subtle: #f8fafc;
   --blue-gradient: linear-gradient(135deg, #0284c7 0%, #1d4ed8 55%, #1e3a8a 100%);
   --blue-gradient-soft: linear-gradient(135deg, #0ea5e9 0%, #2563eb 60%, #1e40af 100%);
-  --blue-shadow: 0 12px 30px -10px rgba(29, 78, 216, 0.28);
+  --blue-shadow: 0 10px 24px -8px rgba(29, 78, 216, 0.32);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-primary);
   color: #0f172a;
+  caret-color: #1d4ed8;
+}
+
+::selection {
+  background-color: #dbeafe;
+  color: #1e3a8a;
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 h1, h2, h3, h4, .font-display {
   font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .bg-blue-hero {
@@ -26,12 +46,14 @@ h1, h2, h3, h4, .font-display {
   background: var(--blue-gradient);
   color: #ffffff;
   box-shadow: var(--blue-shadow);
-  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.2s ease;
 }
 
 .btn-blue-gradient:hover {
   filter: brightness(1.06);
-  box-shadow: 0 14px 32px -8px rgba(29, 78, 216, 0.38);
+  box-shadow: 0 14px 28px -8px rgba(29, 78, 216, 0.4);
 }
 
 .btn-blue-gradient:active {
@@ -41,7 +63,12 @@ h1, h2, h3, h4, .font-display {
 .card-white {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-white-interactive:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 12px 26px -12px rgba(29, 78, 216, 0.22);
 }
 
 .no-scrollbar::-webkit-scrollbar {

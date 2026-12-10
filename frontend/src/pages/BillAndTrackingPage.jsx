@@ -94,7 +94,7 @@ export default function BillAndTrackingPage() {
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {orders.length === 0 ? (
-          <div className="card-white rounded-3xl p-10 text-center space-y-4">
+          <div className="card-white rounded-2xl p-10 text-center space-y-4">
             <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
               <ChefHat className="w-8 h-8" />
             </div>
@@ -102,13 +102,13 @@ export default function BillAndTrackingPage() {
               <h2 className="font-display font-bold text-lg text-slate-900">
                 ยังไม่มีออเดอร์สำหรับโต๊ะ {tableCode}
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 กลับไปเลือกเมนูอร่อยๆ จากหน้าเมนูแล้วส่งเข้าครัวได้เลยครับ
               </p>
             </div>
             <button
               onClick={() => navigate(`/menu?table=${tableCode}`)}
-              className="btn-blue-gradient px-6 py-3 rounded-2xl font-display font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+              className="btn-blue-gradient px-6 py-3 rounded-xl font-display font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               กลับไปสั่งอาหาร
@@ -121,7 +121,7 @@ export default function BillAndTrackingPage() {
               {orders.map((order) => {
                 const currentIdx = getStepIndex(order.order_status);
                 return (
-                  <div key={order.id} className="card-white rounded-3xl p-5 space-y-4">
+                  <div key={order.id} className="card-white rounded-2xl p-5 space-y-4">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2.5">
                         <span className="px-3 py-1 rounded-full bg-blue-hero text-white font-display font-bold text-xs">
@@ -203,22 +203,22 @@ export default function BillAndTrackingPage() {
             </div>
 
             {/* Consolidated Table Bill Card */}
-            <div className="card-white rounded-3xl p-5 space-y-3">
+            <div className="card-white rounded-2xl p-5 space-y-3">
               <h3 className="font-display font-bold text-base text-slate-900">
                 สรุปบิลรวมทั้งหมด • โต๊ะ {tableCode}
               </h3>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between text-slate-600">
+              <div className="space-y-1.5 text-sm tabular-nums">
+                <div className="flex justify-between text-slate-700">
                   <span>รวมค่าอาหาร ({orders.length} รอบ)</span>
                   <span>฿{summary.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                 </div>
-                <div className="flex justify-between text-slate-500 text-xs">
+                <div className="flex justify-between text-slate-600 text-xs">
                   <span>Service Charge ({restaurant?.service_charge_rate ?? 10}%)</span>
                   <span>
                     ฿{summary.service_charge.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-500 text-xs">
+                <div className="flex justify-between text-slate-600 text-xs">
                   <span>VAT ({restaurant?.vat_rate ?? 7}%)</span>
                   <span>
                     ฿{summary.vat_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}

@@ -232,8 +232,8 @@ export default function AdminPage() {
           </div>
 
           {/* KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
-            <div className="bg-white/12 backdrop-blur-xs border border-white/20 rounded-2xl p-3.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 tabular-nums">
+            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-sky-100 text-xs">
                 <span>ยอดขายวันนี้</span>
                 <TrendingUp className="w-4 h-4" />
@@ -242,7 +242,7 @@ export default function AdminPage() {
                 ฿{(stats?.today_revenue || 0).toLocaleString()}
               </p>
             </div>
-            <div className="bg-white/12 backdrop-blur-xs border border-white/20 rounded-2xl p-3.5">
+            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-sky-100 text-xs">
                 <span>ออเดอร์ค้างในครัว</span>
                 <ChefHat className="w-4 h-4" />
@@ -251,7 +251,7 @@ export default function AdminPage() {
                 {stats?.active_kitchen_orders || 0} รอบ
               </p>
             </div>
-            <div className="bg-white/12 backdrop-blur-xs border border-white/20 rounded-2xl p-3.5">
+            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-sky-100 text-xs">
                 <span>โต๊ะที่มีลูกค้า</span>
                 <Users className="w-4 h-4" />
@@ -260,7 +260,7 @@ export default function AdminPage() {
                 {stats?.occupied_tables || 0} / {stats?.total_tables || 0}
               </p>
             </div>
-            <div className="bg-white/12 backdrop-blur-xs border border-white/20 rounded-2xl p-3.5">
+            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-sky-100 text-xs">
                 <span>เรียกพนักงานค้างรับ</span>
                 <BellRing className="w-4 h-4" />
@@ -315,9 +315,9 @@ export default function AdminPage() {
           <div className="space-y-6">
             {/* Service Calls Alert Section */}
             {serviceCalls.length > 0 && (
-              <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-amber-800 font-display font-bold">
-                  <BellRing className="w-5 h-5 animate-bounce" />
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3">
+                <div className="flex items-center gap-2 text-amber-900 font-display font-bold">
+                  <BellRing className="w-5 h-5 text-amber-700" />
                   แจ้งเตือนเรียกพนักงาน ({serviceCalls.length} รายการ)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -349,10 +349,10 @@ export default function AdminPage() {
 
             {/* Active Kitchen Orders */}
             {orders.length === 0 ? (
-              <div className="card-white rounded-3xl p-14 text-center">
+              <div className="card-white rounded-2xl p-14 text-center">
                 <ChefHat className="w-12 h-12 text-blue-300 mx-auto mb-3" />
-                <h3 className="font-display font-bold text-slate-700">ยังไม่มีออเดอร์เข้าครัวในขณะนี้</h3>
-                <p className="text-sm text-slate-400 mt-1">
+                <h3 className="font-display font-bold text-slate-800">ยังไม่มีออเดอร์เข้าครัวในขณะนี้</h3>
+                <p className="text-sm text-slate-600 mt-1">
                   เมื่อลูกค้าสแกน QR โต๊ะแล้วกดสั่งอาหาร ออเดอร์จะแสดงที่นี่อัตโนมัติ
                 </p>
               </div>
@@ -363,7 +363,7 @@ export default function AdminPage() {
                   return (
                     <div
                       key={order.id}
-                      className="card-white rounded-3xl p-5 flex flex-col justify-between gap-4"
+                      className="card-white rounded-2xl p-5 flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
