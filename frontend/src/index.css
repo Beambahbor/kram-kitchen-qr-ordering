@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #ffffff;
+  --bg-subtle: #f8fafc;
+  --blue-gradient: linear-gradient(135deg, #0284c7 0%, #1d4ed8 55%, #1e3a8a 100%);
+  --blue-gradient-soft: linear-gradient(135deg, #0ea5e9 0%, #2563eb 60%, #1e40af 100%);
+  --blue-shadow: 0 12px 30px -10px rgba(29, 78, 216, 0.28);
+}
+
+body {
+  font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-primary);
+  color: #0f172a;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+}
+
+.bg-blue-hero {
+  background: var(--blue-gradient);
+}
+
+.btn-blue-gradient {
+  background: var(--blue-gradient);
+  color: #ffffff;
+  box-shadow: var(--blue-shadow);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-blue-gradient:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 14px 32px -8px rgba(29, 78, 216, 0.38);
+}
+
+.btn-blue-gradient:active {
+  transform: scale(0.98);
+}
+
+.card-white {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.06);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
