@@ -1,8 +1,11 @@
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const dataDir = path.join(__dirname, '..', '..', 'data');
+const dataDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'kram-kitchen-data')
+  : path.join(__dirname, '..', '..', 'data');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
