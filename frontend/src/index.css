@@ -13,7 +13,7 @@ html {
 }
 
 body {
-  font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'TH Sarabun New', 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-primary);
   color: #0f172a;
   caret-color: #1d4ed8;
@@ -30,7 +30,7 @@ body {
 }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+  font-family: 'TH Sarabun New', 'Sarabun', sans-serif;
 }
 
 .tabular-nums {
