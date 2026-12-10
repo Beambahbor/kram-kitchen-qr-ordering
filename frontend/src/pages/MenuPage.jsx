@@ -181,7 +181,7 @@ export default function MenuPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveCat('all')}
-            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-display font-semibold whitespace-nowrap transition cursor-pointer ${
+            className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-display font-semibold whitespace-nowrap transition cursor-pointer ${
               activeCat === 'all'
                 ? 'bg-blue-hero text-white shadow-sm'
                 : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-800'
@@ -193,7 +193,7 @@ export default function MenuPage() {
             <button
               key={cat.id}
               onClick={() => setActiveCat(cat.slug)}
-              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-display font-semibold whitespace-nowrap transition cursor-pointer ${
+              className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-display font-semibold whitespace-nowrap transition cursor-pointer ${
                 activeCat === cat.slug
                   ? 'bg-blue-hero text-white shadow-sm'
                   : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-800'
