@@ -9,7 +9,7 @@ export function TableSessionProvider({ children }) {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('table');
     if (fromUrl) return fromUrl.trim().toUpperCase();
-    return localStorage.getItem('kram_table_code') || '';
+    return localStorage.getItem('kram_table_code') || 'A01';
   });
 
   const [tableSession, setTableSession] = useState(null);
@@ -82,12 +82,9 @@ export function TableSessionProvider({ children }) {
 
   // Load saved cart per table
   useEffect(() => {
-    if (!tableCode) {
-      setCart([]);
-      return;
-    }
+    const key = `kram_cart_${tableCode || 'draft'}`;
     try {
-      const saved = localStorage.getItem(`kram_cart_${tableCode}`);
+      const saved = localStorage.getItem(key);
       setCart(saved ? JSON.parse(saved) : []);
     } catch {
       setCart([]);
@@ -95,9 +92,8 @@ export function TableSessionProvider({ children }) {
   }, [tableCode]);
 
   useEffect(() => {
-    if (tableCode) {
-      localStorage.setItem(`kram_cart_${tableCode}`, JSON.stringify(cart));
-    }
+    const key = `kram_cart_${tableCode || 'draft'}`;
+    localStorage.setItem(key, JSON.stringify(cart));
   }, [cart, tableCode]);
 
   useEffect(() => {

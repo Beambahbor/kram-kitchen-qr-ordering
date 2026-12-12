@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Check, AlertCircle } from 'lucide-react';
 import { TableSessionProvider, useTableSession } from './context/TableSessionContext';
-import TableLandingPage from './pages/TableLandingPage';
 import MenuPage from './pages/MenuPage';
 import BillAndTrackingPage from './pages/BillAndTrackingPage';
 import AdminPage from './pages/AdminPage';
@@ -9,14 +9,27 @@ import AdminPage from './pages/AdminPage';
 function ToastBanner() {
   const { toast } = useTableSession();
   if (!toast) return null;
+  const isError = toast.type === 'error';
+
   return (
-    <div className="fixed top-4 right-4 z-[60] max-w-sm">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-4 inset-x-4 sm:inset-x-auto sm:right-5 z-[60] flex justify-center sm:justify-end pointer-events-none"
+    >
       <div
-        className={`px-4 py-3 rounded-2xl shadow-xl text-sm font-display font-medium text-white ${
-          toast.type === 'error' ? 'bg-rose-600' : 'bg-blue-hero'
+        className={`animate-sheet-up pointer-events-auto max-w-sm px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 border ${
+          isError
+            ? 'bg-rose-700 border-rose-500/50 text-white'
+            : 'bg-[#071530]/95 border-sky-400/40 text-white backdrop-blur-md'
         }`}
       >
-        {toast.message}
+        {isError ? (
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-200" />
+        ) : (
+          <Check className="w-4 h-4 shrink-0 text-sky-300" />
+        )}
+        <span className="truncate">{toast.message}</span>
       </div>
     </div>
   );
@@ -28,7 +41,7 @@ export default function App() {
       <TableSessionProvider>
         <ToastBanner />
         <Routes>
-          <Route path="/" element={<TableLandingPage />} />
+          <Route path="/" element={<MenuPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/bill" element={<BillAndTrackingPage />} />
           <Route path="/admin" element={<AdminPage />} />

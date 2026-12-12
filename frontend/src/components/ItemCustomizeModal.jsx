@@ -58,10 +58,16 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-xs sm:p-4">
-      <div className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
-        {/* Image Header */}
-        <div className="relative h-52 bg-slate-100 shrink-0">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040E1F]/70 backdrop-blur-xs sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-sheet-up w-full sm:max-w-lg bg-[#FDFCEB] text-[#0F172A] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden"
+      >
+        {/* Dish Photo Header */}
+        <div className="relative h-52 sm:h-56 bg-[#EFECE0] shrink-0">
           {item.image_url ? (
             <img
               src={item.image_url}
@@ -72,52 +78,68 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
               }}
             />
           ) : null}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/65 via-transparent to-transparent" />
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/95 text-slate-800 flex items-center justify-center shadow-md hover:bg-white cursor-pointer"
+            aria-label="ปิดหน้าต่าง"
+            className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white text-[#0F172A] flex items-center justify-center shadow-lg hover:bg-sky-50 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
-          <div className="absolute bottom-4 left-5 right-5 text-white">
-            <div className="flex items-center gap-2 mb-1">
-              {item.is_popular && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-600 text-white">
-                  ขายดี
-                </span>
-              )}
-              {item.is_spicy && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500 text-white flex items-center gap-1">
-                  <Flame className="w-3 h-3" /> รสจัดจ้าน
-                </span>
-              )}
-            </div>
-            <h3 className="font-display font-bold text-xl leading-snug">{item.name}</h3>
-          </div>
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-5 overflow-y-auto space-y-5 flex-1 bg-white">
-          <div className="flex items-start justify-between gap-4">
-            <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
-            <span className="font-display font-bold text-lg text-blue-700 shrink-0">
-              ฿{Number(item.price).toLocaleString()}
-            </span>
+        <div className="p-5 overflow-y-auto space-y-5 flex-1">
+          <div className="space-y-1.5">
+            {(item.is_popular || item.is_spicy) && (
+              <div className="flex items-center gap-1.5">
+                {item.is_popular && (
+                  <span className="text-[11px] font-bold text-[#1D4ED8] bg-sky-100 px-2.5 py-0.5 rounded-full">
+                    เมนูแนะนำ
+                  </span>
+                )}
+                {item.is_spicy && (
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-orange-700 bg-orange-100 px-2.5 py-0.5 rounded-full">
+                    <Flame className="w-3 h-3" /> รสจัดจ้าน
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-start justify-between gap-4">
+              <h3 className="font-display font-extrabold text-xl text-[#0F172A] leading-snug">
+                {item.name}
+              </h3>
+              <span className="font-display font-extrabold text-xl text-[#1D4ED8] shrink-0 tabular-nums">
+                ฿{Number(item.price).toLocaleString()}
+              </span>
+            </div>
+
+            {item.description && (
+              <p className="text-sm text-[#475569] leading-relaxed">{item.description}</p>
+            )}
           </div>
 
           {(item.options || []).map((group) => {
             const chosen = selectedByGroup[group.id] || [];
             return (
-              <div key={group.id} className="pt-4 border-t border-slate-100 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-display font-semibold text-sm text-slate-900">
+              <div key={group.id} className="pt-4 border-t border-[#E7E4D0] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-display font-bold text-sm text-[#0F172A]">
                     {group.label}
                   </h4>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
-                    {group.required ? 'กรุณาเลือก 1 ข้อ' : 'เลือกเพิ่มเติมได้'}
+                  <span
+                    className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                      group.required
+                        ? 'bg-sky-100 text-[#1D4ED8]'
+                        : 'bg-[#EFECE0] text-[#475569]'
+                    }`}
+                  >
+                    {group.required ? 'จำเป็น · เลือก 1' : 'เลือกเพิ่มเติมได้'}
                   </span>
                 </div>
-                <div className="space-y-2">
+
+                <div className="divide-y divide-[#EFECE0] border border-[#E2DEC8] rounded-2xl overflow-hidden bg-white">
                   {(group.choices || []).map((choice) => {
                     const active = chosen.some((c) => c.label === choice.label);
                     return (
@@ -125,26 +147,32 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
                         type="button"
                         key={choice.label}
                         onClick={() => toggleChoice(group, choice)}
-                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-left transition cursor-pointer ${
-                          active
-                            ? 'border-blue-600 bg-blue-50/70 text-blue-900'
-                            : 'border-slate-200 bg-white hover:border-blue-300 text-slate-700'
+                        className={`w-full flex items-center justify-between px-4 py-3 text-left transition cursor-pointer ${
+                          active ? 'bg-sky-50' : 'bg-white hover:bg-[#FAF9F0]'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                            className={`w-5 h-5 flex items-center justify-center border transition ${
+                              group.type === 'single' ? 'rounded-full' : 'rounded-md'
+                            } ${
                               active
-                                ? 'bg-blue-600 border-blue-600 text-white'
-                                : 'border-slate-300 bg-white'
+                                ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
+                                : 'border-[#CBD5E1] bg-white'
                             }`}
                           >
-                            {active && <Check className="w-3.5 h-3.5" />}
+                            {active && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </span>
-                          <span className="text-sm font-medium">{choice.label}</span>
+                          <span
+                            className={`text-sm ${
+                              active ? 'font-bold text-[#0F172A]' : 'font-medium text-[#334155]'
+                            }`}
+                          >
+                            {choice.label}
+                          </span>
                         </div>
                         {Number(choice.price) > 0 && (
-                          <span className="text-sm font-semibold text-blue-700">
+                          <span className="text-sm font-bold text-[#1D4ED8] tabular-nums">
                             +฿{Number(choice.price)}
                           </span>
                         )}
@@ -157,37 +185,43 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
           })}
 
           {/* Special Note */}
-          <div className="pt-4 border-t border-slate-100 space-y-2">
-            <label className="block font-display font-semibold text-sm text-slate-900">
-              โน้ตพิเศษถึงครัว (ถ้ามี)
+          <div className="pt-4 border-t border-[#E7E4D0] space-y-2">
+            <label
+              htmlFor="item-note-input"
+              className="block font-display font-bold text-sm text-[#0F172A]"
+            >
+              หมายเหตุถึงครัว <span className="font-normal text-[#64748B]">(ไม่บังคับ)</span>
             </label>
             <input
+              id="item-note-input"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="เช่น ไม่ใส่ผักชี, แยกน้ำจิ้ม, ไม่ใส่ถั่วลิสง"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition"
             />
           </div>
         </div>
 
         {/* Footer CTA */}
-        <div className="p-4 border-t border-slate-100 bg-white flex items-center gap-3 shrink-0">
-          <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50">
+        <div className="p-4 border-t border-[#E7E4D0] bg-white flex items-center gap-3 shrink-0">
+          <div className="flex items-center border border-[#D8D4BC] rounded-full bg-[#FDFCEB]">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="p-2.5 text-slate-600 hover:text-blue-700 cursor-pointer"
+              aria-label="ลดจำนวน"
+              className="w-10 h-11 flex items-center justify-center text-[#334155] hover:text-[#1D4ED8] cursor-pointer"
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span className="w-8 text-center font-display font-semibold text-slate-900">
+            <span className="w-8 text-center font-display font-extrabold text-sm text-[#0F172A] tabular-nums">
               {quantity}
             </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => q + 1)}
-              className="p-2.5 text-slate-600 hover:text-blue-700 cursor-pointer"
+              aria-label="เพิ่มจำนวน"
+              className="w-10 h-11 flex items-center justify-center text-[#334155] hover:text-[#1D4ED8] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -195,10 +229,10 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 btn-blue-gradient py-3 px-5 rounded-xl font-display font-semibold text-sm flex items-center justify-between cursor-pointer"
+            className="flex-1 btn-kram-flow h-11 px-5 rounded-full font-display font-bold text-sm flex items-center justify-between cursor-pointer"
           >
             <span>เพิ่มลงตะกร้า</span>
-            <span>฿{totalPrice.toLocaleString()}</span>
+            <span className="tabular-nums">฿{totalPrice.toLocaleString()}</span>
           </button>
         </div>
       </div>

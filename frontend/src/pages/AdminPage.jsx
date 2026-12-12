@@ -30,11 +30,36 @@ const SERVICE_LABELS = {
 };
 
 const ORDER_STATUS_META = {
-  received: { label: 'รับออเดอร์ใหม่', cls: 'bg-sky-50 text-sky-700 border-sky-200', next: 'preparing', nextLabel: 'เริ่มปรุงอาหาร' },
-  preparing: { label: 'กำลังปรุง', cls: 'bg-blue-50 text-blue-700 border-blue-200', next: 'ready', nextLabel: 'ปรุงเสร็จ พร้อมเสิร์ฟ' },
-  ready: { label: 'พร้อมเสิร์ฟ', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', next: 'served', nextLabel: 'เสิร์ฟเรียบร้อย' },
-  served: { label: 'เสิร์ฟแล้ว', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', next: null, nextLabel: '' },
-  cancelled: { label: 'ยกเลิกแล้ว', cls: 'bg-rose-50 text-rose-700 border-rose-200', next: null, nextLabel: '' },
+  received: {
+    label: 'รับออเดอร์ใหม่',
+    cls: 'bg-amber-100 text-amber-900 border-amber-300',
+    next: 'preparing',
+    nextLabel: 'เริ่มปรุงอาหาร',
+  },
+  preparing: {
+    label: 'กำลังปรุง',
+    cls: 'bg-sky-100 text-blue-900 border-sky-300',
+    next: 'ready',
+    nextLabel: 'ปรุงเสร็จ พร้อมเสิร์ฟ',
+  },
+  ready: {
+    label: 'พร้อมเสิร์ฟ',
+    cls: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    next: 'served',
+    nextLabel: 'เสิร์ฟเรียบร้อย',
+  },
+  served: {
+    label: 'เสิร์ฟแล้ว',
+    cls: 'bg-slate-100 text-slate-700 border-slate-200',
+    next: null,
+    nextLabel: '',
+  },
+  cancelled: {
+    label: 'ยกเลิกแล้ว',
+    cls: 'bg-rose-100 text-rose-800 border-rose-300',
+    next: null,
+    nextLabel: '',
+  },
 };
 
 export default function AdminPage() {
@@ -51,7 +76,6 @@ export default function AdminPage() {
   const [settings, setSettings] = useState(null);
   const [printTable, setPrintTable] = useState(null);
 
-  // Forms
   const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: 4 });
   const [newMenu, setNewMenu] = useState({
     name: '',
@@ -199,105 +223,120 @@ export default function AdminPage() {
   const origin = window.location.origin;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
-      {/* Top Deep-Blue Gradient Header */}
-      <header className="bg-blue-hero text-white no-print shadow-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => navigate('/')}
-                className="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer"
-                title="กลับหน้าหลัก"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div>
-                <h1 className="font-display font-bold text-xl">
-                  ระบบหลังบ้าน & ครัว • {settings?.name || 'คราม โภชนา'}
-                </h1>
-                <p className="text-xs text-sky-100">
-                  Kitchen Display System • Table QR Generator • Menu Management
-                </p>
-              </div>
-            </div>
-
+    <div className="min-h-screen bg-kram-flow text-white pb-16">
+      {/* Flowing Blue Operational Header */}
+      <header className="bg-[#0B2259]/75 backdrop-blur-md border-b border-white/10 sticky top-0 z-30 no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              onClick={loadAll}
-              className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-display font-semibold flex items-center gap-1.5 cursor-pointer"
+              type="button"
+              onClick={() => navigate('/')}
+              aria-label="กลับหน้าร้าน"
+              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4" />
-              รีเฟรชข้อมูล
+              <ArrowLeft className="w-4 h-4" />
             </button>
+            <div className="min-w-0">
+              <h1 className="font-display font-extrabold text-lg text-white truncate">
+                หลังบ้าน & ครัว · {settings?.name || 'คราม โภชนา'}
+              </h1>
+              <p className="text-xs text-sky-200 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                ซิงค์ออเดอร์และโต๊ะอัตโนมัติทุก 5 วินาที
+              </p>
+            </div>
           </div>
 
-          {/* KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 tabular-nums">
-            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-sky-100 text-xs">
-                <span>ยอดขายวันนี้</span>
-                <TrendingUp className="w-4 h-4" />
-              </div>
-              <p className="font-display font-bold text-2xl mt-1">
-                ฿{(stats?.today_revenue || 0).toLocaleString()}
-              </p>
-            </div>
-            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-sky-100 text-xs">
-                <span>ออเดอร์ค้างในครัว</span>
-                <ChefHat className="w-4 h-4" />
-              </div>
-              <p className="font-display font-bold text-2xl mt-1">
-                {stats?.active_kitchen_orders || 0} รอบ
-              </p>
-            </div>
-            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-sky-100 text-xs">
-                <span>โต๊ะที่มีลูกค้า</span>
-                <Users className="w-4 h-4" />
-              </div>
-              <p className="font-display font-bold text-2xl mt-1">
-                {stats?.occupied_tables || 0} / {stats?.total_tables || 0}
-              </p>
-            </div>
-            <div className="bg-white/12 border border-white/20 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-sky-100 text-xs">
-                <span>เรียกพนักงานค้างรับ</span>
-                <BellRing className="w-4 h-4" />
-              </div>
-              <p className="font-display font-bold text-2xl mt-1">
-                {stats?.pending_service_calls || 0} รายการ
-              </p>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="h-9 px-4 rounded-full bg-white text-[#0F172A] hover:bg-sky-50 text-xs font-display font-bold flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-[#1D4ED8]" />
+            รีเฟรช
+          </button>
         </div>
       </header>
 
-      {/* Navigation Tabs */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex gap-2 py-3 overflow-x-auto no-scrollbar">
+      {/* Main Content */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
+        {/* Operational KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
+          <div className="card-cream rounded-2xl p-4">
+            <div className="flex items-center justify-between text-[#475569] text-xs font-semibold">
+              <span>ยอดขายวันนี้</span>
+              <TrendingUp className="w-4 h-4 text-[#1D4ED8]" />
+            </div>
+            <p className="font-display font-extrabold text-2xl text-[#0F172A] mt-1.5">
+              ฿{(stats?.today_revenue || 0).toLocaleString()}
+            </p>
+          </div>
+          <div className="card-cream rounded-2xl p-4">
+            <div className="flex items-center justify-between text-[#475569] text-xs font-semibold">
+              <span>ออเดอร์ค้างในครัว</span>
+              <ChefHat className="w-4 h-4 text-orange-600" />
+            </div>
+            <p className="font-display font-extrabold text-2xl text-[#0F172A] mt-1.5">
+              {stats?.active_kitchen_orders || 0}{' '}
+              <span className="text-sm font-semibold text-[#64748B]">รอบ</span>
+            </p>
+          </div>
+          <div className="card-cream rounded-2xl p-4">
+            <div className="flex items-center justify-between text-[#475569] text-xs font-semibold">
+              <span>โต๊ะที่มีลูกค้า</span>
+              <Users className="w-4 h-4 text-emerald-700" />
+            </div>
+            <p className="font-display font-extrabold text-2xl text-[#0F172A] mt-1.5">
+              {stats?.occupied_tables || 0}{' '}
+              <span className="text-sm font-semibold text-[#64748B]">
+                / {stats?.total_tables || 0}
+              </span>
+            </p>
+          </div>
+          <div className="card-cream rounded-2xl p-4">
+            <div className="flex items-center justify-between text-[#475569] text-xs font-semibold">
+              <span>เรียกพนักงานค้างรับ</span>
+              <BellRing className="w-4 h-4 text-orange-600" />
+            </div>
+            <p className="font-display font-extrabold text-2xl text-[#0F172A] mt-1.5">
+              {stats?.pending_service_calls || 0}{' '}
+              <span className="text-sm font-semibold text-[#64748B]">รายการ</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Pill Tabs */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {[
-            { id: 'kitchen', label: 'กระดานครัว & เรียกพนักงาน', icon: ChefHat, badge: orders.filter((o) => o.order_status !== 'served' && o.order_status !== 'cancelled').length + serviceCalls.length },
-            { id: 'tables', label: 'ผังโต๊ะ & QR Code ประจำโต๊ะ', icon: QrCode, badge: tables.length },
-            { id: 'menu', label: 'จัดการเมนู & ตั้งค่าร้าน', icon: Utensils, badge: menuItems.length },
+            {
+              id: 'kitchen',
+              label: 'กระดานครัว & เรียกพนักงาน',
+              icon: ChefHat,
+              badge:
+                orders.filter((o) => o.order_status !== 'served' && o.order_status !== 'cancelled')
+                  .length + serviceCalls.length,
+            },
+            { id: 'tables', label: 'ผังโต๊ะ & พิมพ์ป้ายโต๊ะ', icon: QrCode, badge: tables.length },
+            { id: 'menu', label: 'จัดการเมนู & ร้าน', icon: Utensils, badge: menuItems.length },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2.5 rounded-xl font-display font-semibold text-sm flex items-center gap-2 whitespace-nowrap transition cursor-pointer ${
+                className={`shrink-0 px-4 py-2.5 rounded-full text-xs sm:text-sm font-display font-bold flex items-center gap-2 whitespace-nowrap transition cursor-pointer ${
                   active
-                    ? 'bg-blue-hero text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+                    ? 'bg-[#FDFCEB] text-[#0F172A] shadow-md'
+                    : 'bg-white/14 text-white hover:bg-white/24 border border-white/15'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                {tab.label}
+                <span>{tab.label}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-xs ${
-                    active ? 'bg-white/20 text-white' : 'bg-white text-slate-600'
+                  className={`px-2 py-0.5 rounded-full text-xs tabular-nums ${
+                    active ? 'bg-[#1D4ED8] text-white' : 'bg-white/20 text-white'
                   }`}
                 >
                   {tab.badge}
@@ -306,38 +345,37 @@ export default function AdminPage() {
             );
           })}
         </div>
-      </div>
 
-      {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 no-print">
         {/* TAB 1: KITCHEN & SERVICE CALLS */}
         {activeTab === 'kitchen' && (
           <div className="space-y-6">
-            {/* Service Calls Alert Section */}
             {serviceCalls.length > 0 && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-amber-900 font-display font-bold">
-                  <BellRing className="w-5 h-5 text-amber-700" />
+              <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 space-y-3 text-[#0F172A]">
+                <div className="flex items-center gap-2 text-amber-900 font-display font-extrabold text-sm">
+                  <BellRing className="w-4 h-4 text-amber-700" />
                   แจ้งเตือนเรียกพนักงาน ({serviceCalls.length} รายการ)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {serviceCalls.map((call) => (
                     <div
                       key={call.id}
-                      className="bg-white rounded-2xl p-4 border border-amber-200 flex items-center justify-between gap-3 shadow-xs"
+                      className="bg-white rounded-xl p-3.5 border border-amber-200 flex items-center justify-between gap-3"
                     >
-                      <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-hero text-white font-display font-bold text-xs mb-1">
+                      <div className="min-w-0">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#1D4ED8] text-white font-display font-bold text-xs mb-1 tabular-nums">
                           โต๊ะ {call.table_code}
                         </span>
-                        <p className="font-display font-semibold text-sm text-slate-900">
+                        <p className="font-display font-bold text-sm text-[#0F172A]">
                           {SERVICE_LABELS[call.request_type] || call.request_type}
                         </p>
-                        {call.note && <p className="text-xs text-slate-500 mt-0.5">{call.note}</p>}
+                        {call.note && (
+                          <p className="text-xs text-[#64748B] mt-0.5 truncate">{call.note}</p>
+                        )}
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleResolveCall(call.id)}
-                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-semibold shrink-0 cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-bold shrink-0 cursor-pointer transition"
                       >
                         รับทราบ
                       </button>
@@ -347,13 +385,14 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* Active Kitchen Orders */}
             {orders.length === 0 ? (
-              <div className="card-white rounded-2xl p-14 text-center">
-                <ChefHat className="w-12 h-12 text-blue-300 mx-auto mb-3" />
-                <h3 className="font-display font-bold text-slate-800">ยังไม่มีออเดอร์เข้าครัวในขณะนี้</h3>
-                <p className="text-sm text-slate-600 mt-1">
-                  เมื่อลูกค้าสแกน QR โต๊ะแล้วกดสั่งอาหาร ออเดอร์จะแสดงที่นี่อัตโนมัติ
+              <div className="card-cream rounded-3xl p-14 text-center">
+                <ChefHat className="w-10 h-10 text-[#64748B] mx-auto mb-3" />
+                <h3 className="font-display font-extrabold text-lg text-[#0F172A]">
+                  ยังไม่มีออเดอร์เข้าครัวในขณะนี้
+                </h3>
+                <p className="text-sm text-[#475569] mt-1">
+                  เมื่อลูกค้าเลือกโต๊ะแล้วกดสั่งอาหาร ออเดอร์จะแสดงที่นี่อัตโนมัติ
                 </p>
               </div>
             ) : (
@@ -363,42 +402,46 @@ export default function AdminPage() {
                   return (
                     <div
                       key={order.id}
-                      className="card-white rounded-2xl p-5 flex flex-col justify-between gap-4"
+                      className="card-cream rounded-2xl p-5 flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="px-3 py-1 rounded-xl bg-blue-hero text-white font-display font-bold text-sm">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="px-3 py-1 rounded-full bg-[#0F172A] text-white font-display font-bold text-sm tabular-nums shrink-0">
                               โต๊ะ {order.table_code}
                             </span>
-                            <span className="text-xs font-display font-semibold text-slate-500">
-                              รอบ {order.round_number} • {order.order_code}
+                            <span className="text-xs font-semibold text-[#64748B] truncate tabular-nums">
+                              รอบ {order.round_number} · {order.order_code}
                             </span>
                           </div>
-                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${meta.cls}`}>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${meta.cls}`}
+                          >
                             {meta.label}
                           </span>
                         </div>
 
-                        <div className="divide-y divide-slate-100 border-y border-slate-100 py-1">
+                        <div className="divide-y divide-[#EAE6D1] border-y border-[#EAE6D1] py-1">
                           {order.items.map((it) => (
                             <div key={it.id} className="py-2 text-sm">
                               <div className="flex justify-between gap-2">
-                                <span className="font-semibold text-slate-900">
-                                  <span className="text-blue-700 mr-1.5">{it.quantity}x</span>
+                                <span className="font-bold text-[#0F172A]">
+                                  <span className="text-[#1D4ED8] mr-1.5 tabular-nums">
+                                    {it.quantity}×
+                                  </span>
                                   {it.item_name}
                                 </span>
-                                <span className="text-slate-500 text-xs">
+                                <span className="text-[#64748B] text-xs tabular-nums shrink-0">
                                   ฿{(it.unit_price * it.quantity).toLocaleString()}
                                 </span>
                               </div>
                               {it.selected_options?.length > 0 && (
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                  {it.selected_options.map((o) => o.label).join(' • ')}
+                                <p className="text-xs text-[#64748B] mt-0.5">
+                                  {it.selected_options.map((o) => o.label).join(' · ')}
                                 </p>
                               )}
                               {it.item_note && (
-                                <p className="text-xs text-rose-600 font-medium mt-0.5">
+                                <p className="text-xs text-rose-700 font-semibold mt-0.5">
                                   หมายเหตุ: {it.item_note}
                                 </p>
                               )}
@@ -407,23 +450,23 @@ export default function AdminPage() {
                         </div>
 
                         {order.customer_note && (
-                          <p className="text-xs bg-blue-50 text-blue-800 px-3 py-2 rounded-xl">
+                          <p className="text-xs bg-sky-100 text-blue-900 font-medium px-3 py-2 rounded-xl">
                             โน้ตโต๊ะ: {order.customer_note}
                           </p>
                         )}
                       </div>
 
                       <div className="space-y-2.5">
-                        <div className="flex items-center justify-between text-xs text-slate-500">
+                        <div className="flex items-center justify-between text-xs text-[#64748B] tabular-nums">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5" /> {order.created_at?.slice(11, 16)}
                           </span>
                           <span
-                            className={`font-semibold ${
-                              order.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
+                            className={`font-bold ${
+                              order.payment_status === 'paid' ? 'text-emerald-700' : 'text-amber-700'
                             }`}
                           >
-                            {order.payment_status === 'paid' ? 'ชำระเงินแล้ว' : 'รอชำระเงิน'} • ฿
+                            {order.payment_status === 'paid' ? 'ชำระแล้ว' : 'รอชำระเงิน'} · ฿
                             {Number(order.total_amount).toLocaleString()}
                           </span>
                         </div>
@@ -431,15 +474,17 @@ export default function AdminPage() {
                         {meta.next && (
                           <div className="flex gap-2">
                             <button
+                              type="button"
                               onClick={() => handleAdvanceStatus(order.id, meta.next)}
-                              className="flex-1 btn-blue-gradient py-2.5 rounded-xl font-display font-semibold text-xs cursor-pointer"
+                              className="flex-1 btn-kram-flow py-2.5 rounded-full font-display font-bold text-xs cursor-pointer"
                             >
                               {meta.nextLabel}
                             </button>
                             {order.order_status === 'received' && (
                               <button
+                                type="button"
                                 onClick={() => handleAdvanceStatus(order.id, 'cancelled')}
-                                className="px-3 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-display font-semibold cursor-pointer"
+                                className="px-3.5 py-2.5 rounded-full border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-display font-bold cursor-pointer transition"
                               >
                                 ยกเลิก
                               </button>
@@ -455,109 +500,117 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB 2: TABLES & QR CODE GENERATOR */}
+        {/* TAB 2: TABLES & PRINTABLE TABLE STANDS */}
         {activeTab === 'tables' && (
           <div className="space-y-6">
-            {/* Add Table Form */}
             <form
               onSubmit={handleCreateTable}
-              className="card-white rounded-3xl p-5 flex flex-wrap items-end gap-3"
+              className="card-cream rounded-2xl p-5 flex flex-wrap items-end gap-3"
             >
               <div className="flex-1 min-w-[140px]">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">รหัสโต๊ะใหม่</label>
+                <label className="block text-xs font-bold text-[#334155] mb-1">รหัสโต๊ะใหม่</label>
                 <input
                   type="text"
                   required
                   value={newTable.table_code}
-                  onChange={(e) => setNewTable({ ...newTable, table_code: e.target.value.toUpperCase() })}
+                  onChange={(e) =>
+                    setNewTable({ ...newTable, table_code: e.target.value.toUpperCase() })
+                  }
                   placeholder="เช่น A05, C01"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm uppercase text-[#0F172A]"
                 />
               </div>
               <div className="flex-1 min-w-[160px]">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">โซนที่นั่ง</label>
+                <label className="block text-xs font-bold text-[#334155] mb-1">โซนที่นั่ง</label>
                 <input
                   type="text"
                   value={newTable.zone}
                   onChange={(e) => setNewTable({ ...newTable, zone: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A]"
                 />
               </div>
               <div className="w-28">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">ที่นั่ง</label>
+                <label className="block text-xs font-bold text-[#334155] mb-1">ที่นั่ง</label>
                 <input
                   type="number"
                   min="1"
                   value={newTable.seats}
                   onChange={(e) => setNewTable({ ...newTable, seats: Number(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0F172A]"
                 />
               </div>
               <button
                 type="submit"
-                className="btn-blue-gradient px-5 py-2.5 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
+                className="btn-kram-flow px-5 py-2.5 rounded-full font-display font-bold text-sm flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> เพิ่มโต๊ะ
               </button>
             </form>
 
-            {/* Tables Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {tables.map((t) => {
-                const qrUrl = `${origin}/menu?table=${t.table_code}`;
+                const qrUrl = `${origin}/?table=${t.table_code}`;
                 const statusBadge =
                   t.status === 'occupied'
-                    ? { label: 'กำลังทาน', cls: 'bg-blue-50 text-blue-700' }
+                    ? { label: 'กำลังทาน', cls: 'bg-sky-100 text-blue-800' }
                     : t.status === 'billing'
-                    ? { label: 'รอเช็กบิล', cls: 'bg-amber-50 text-amber-700' }
-                    : { label: 'ว่าง', cls: 'bg-emerald-50 text-emerald-700' };
+                    ? { label: 'รอเช็กบิล', cls: 'bg-amber-100 text-amber-800' }
+                    : { label: 'ว่าง', cls: 'bg-emerald-100 text-emerald-800' };
 
                 return (
-                  <div key={t.id} className="card-white rounded-3xl p-5 flex flex-col items-center text-center">
+                  <div
+                    key={t.id}
+                    className="card-cream rounded-2xl p-5 flex flex-col items-center text-center"
+                  >
                     <div className="w-full flex items-center justify-between mb-3">
-                      <span className="font-display font-bold text-xl text-slate-900">
+                      <span className="font-display font-extrabold text-xl text-[#0F172A] tabular-nums">
                         โต๊ะ {t.table_code}
                       </span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadge.cls}`}>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${statusBadge.cls}`}
+                      >
                         {statusBadge.label}
                       </span>
                     </div>
 
-                    <div className="p-3 bg-white border-2 border-blue-100 rounded-2xl mb-3">
-                      <QRCodeSVG value={qrUrl} size={132} fgColor="#1E3A8A" />
+                    <div className="p-3 bg-white border border-[#E2DEC8] rounded-2xl mb-3">
+                      <QRCodeSVG value={qrUrl} size={132} fgColor="#0F172A" />
                     </div>
 
-                    <p className="text-xs text-slate-500">
-                      {t.zone} • {t.seats} ที่นั่ง
+                    <p className="text-xs text-[#475569] tabular-nums">
+                      {t.zone} · {t.seats} ที่นั่ง
                     </p>
                     {t.active_total > 0 && (
-                      <p className="text-xs font-display font-bold text-blue-700 mt-1">
+                      <p className="text-xs font-display font-extrabold text-[#1D4ED8] mt-1 tabular-nums">
                         บิลปัจจุบัน: ฿{t.active_total.toLocaleString()}
                       </p>
                     )}
 
                     <div className="w-full grid grid-cols-2 gap-2 mt-4">
                       <button
-                        onClick={() => navigate(`/menu?table=${t.table_code}`)}
-                        className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                        type="button"
+                        onClick={() => navigate(`/?table=${t.table_code}`)}
+                        className="px-3 py-2 rounded-full bg-sky-100 hover:bg-sky-200 text-[#1D4ED8] text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" /> ทดสอบสแกน
+                        <ExternalLink className="w-3.5 h-3.5" /> เปิดหน้าโต๊ะ
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setPrintTable({ ...t, qrUrl });
                           setTimeout(() => window.print(), 150);
                         }}
-                        className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                        className="px-3 py-2 rounded-full bg-white border border-[#D8D4BC] hover:bg-[#FAF9F0] text-[#0F172A] text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                       >
-                        <Printer className="w-3.5 h-3.5" /> พิมพ์ QR
+                        <Printer className="w-3.5 h-3.5" /> พิมพ์ป้าย
                       </button>
                     </div>
 
                     {t.status !== 'available' && (
                       <button
+                        type="button"
                         onClick={() => handleClearTable(t.table_code)}
-                        className="w-full mt-2 px-3 py-2 rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                        className="w-full mt-2 px-3 py-2 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> ปิดบิล / เคลียร์โต๊ะ
                       </button>
@@ -572,24 +625,23 @@ export default function AdminPage() {
         {/* TAB 3: MENU & RESTAURANT SETTINGS */}
         {activeTab === 'menu' && (
           <div className="space-y-6">
-            {/* Restaurant Settings */}
             {settings && (
-              <form onSubmit={handleSaveSettings} className="card-white rounded-3xl p-5 space-y-4">
-                <div className="flex items-center gap-2 font-display font-bold text-slate-900">
-                  <Store className="w-5 h-5 text-blue-700" /> ตั้งค่าข้อมูลร้านอาหาร
+              <form onSubmit={handleSaveSettings} className="card-cream rounded-2xl p-5 space-y-4">
+                <div className="flex items-center gap-2 font-display font-extrabold text-[#0F172A]">
+                  <Store className="w-5 h-5 text-[#1D4ED8]" /> ตั้งค่าข้อมูลร้านอาหาร
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="lg:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อร้าน</label>
+                    <label className="block text-xs font-bold text-[#334155] mb-1">ชื่อร้าน</label>
                     <input
                       type="text"
                       value={settings.name}
                       onChange={(e) => setSettings({ ...settings, name: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    <label className="block text-xs font-bold text-[#334155] mb-1">
                       Service Charge (%)
                     </label>
                     <input
@@ -599,24 +651,24 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setSettings({ ...settings, service_charge_rate: Number(e.target.value) })
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0F172A]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">VAT (%)</label>
+                    <label className="block text-xs font-bold text-[#334155] mb-1">VAT (%)</label>
                     <input
                       type="number"
                       step="0.5"
                       value={settings.vat_rate}
                       onChange={(e) => setSettings({ ...settings, vat_rate: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0F172A]"
                     />
                   </div>
                 </div>
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    className="btn-blue-gradient px-5 py-2.5 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
+                    className="btn-kram-flow px-5 py-2.5 rounded-full font-display font-bold text-sm flex items-center gap-1.5 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" /> บันทึกข้อมูลร้าน
                   </button>
@@ -624,10 +676,9 @@ export default function AdminPage() {
               </form>
             )}
 
-            {/* Add Menu Form */}
-            <form onSubmit={handleCreateMenu} className="card-white rounded-3xl p-5 space-y-4">
-              <div className="flex items-center gap-2 font-display font-bold text-slate-900">
-                <Plus className="w-5 h-5 text-blue-700" /> เพิ่มเมนูอาหารใหม่
+            <form onSubmit={handleCreateMenu} className="card-cream rounded-2xl p-5 space-y-4">
+              <div className="flex items-center gap-2 font-display font-extrabold text-[#0F172A]">
+                <Plus className="w-5 h-5 text-[#1D4ED8]" /> เพิ่มเมนูอาหารใหม่
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input
@@ -636,12 +687,12 @@ export default function AdminPage() {
                   placeholder="ชื่อเมนูอาหาร *"
                   value={newMenu.name}
                   onChange={(e) => setNewMenu({ ...newMenu, name: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A]"
                 />
                 <select
                   value={newMenu.category_id}
                   onChange={(e) => setNewMenu({ ...newMenu, category_id: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A]"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -656,32 +707,32 @@ export default function AdminPage() {
                   placeholder="ราคา (บาท) *"
                   value={newMenu.price}
                   onChange={(e) => setNewMenu({ ...newMenu, price: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0F172A]"
                 />
                 <input
                   type="text"
                   placeholder="คำอธิบายเมนู"
                   value={newMenu.description}
                   onChange={(e) => setNewMenu({ ...newMenu, description: e.target.value })}
-                  className="md:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="md:col-span-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A]"
                 />
                 <input
                   type="url"
                   placeholder="URL รูปอาหาร (ถ้ามี)"
                   value={newMenu.image_url}
                   onChange={(e) => setNewMenu({ ...newMenu, image_url: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A]"
                 />
               </div>
               <div className="flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-4 text-sm text-slate-600">
+                <div className="flex items-center gap-4 text-sm text-[#334155]">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={newMenu.is_popular}
                       onChange={(e) => setNewMenu({ ...newMenu, is_popular: e.target.checked })}
                     />
-                    เมนูขายดี
+                    เมนูแนะนำ
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -694,35 +745,34 @@ export default function AdminPage() {
                 </div>
                 <button
                   type="submit"
-                  className="btn-blue-gradient px-5 py-2.5 rounded-xl font-display font-semibold text-sm cursor-pointer"
+                  className="btn-kram-flow px-5 py-2.5 rounded-full font-display font-bold text-sm cursor-pointer"
                 >
                   เพิ่มเมนูลงหน้าร้าน
                 </button>
               </div>
             </form>
 
-            {/* Menu List */}
-            <div className="card-white rounded-3xl overflow-hidden">
-              <div className="divide-y divide-slate-100">
+            <div className="card-cream rounded-2xl overflow-hidden">
+              <div className="divide-y divide-[#EAE6D1]">
                 {menuItems.map((item) => (
                   <div
                     key={item.id}
-                    className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition"
+                    className="p-4 flex items-center justify-between gap-4 hover:bg-white/60 transition"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <img
                         src={item.image_url}
                         alt={item.name}
-                        className="w-14 h-14 rounded-xl object-cover bg-slate-100 shrink-0"
+                        className="w-14 h-14 rounded-xl object-cover bg-[#EFECE0] shrink-0"
                       />
                       <div className="min-w-0">
-                        <span className="text-[11px] font-semibold text-blue-600">
+                        <span className="text-[11px] font-semibold text-[#64748B]">
                           {item.category_name}
                         </span>
-                        <h4 className="font-display font-semibold text-sm text-slate-900 truncate">
+                        <h4 className="font-display font-bold text-sm text-[#0F172A] truncate">
                           {item.name}
                         </h4>
-                        <p className="font-display font-bold text-sm text-blue-700">
+                        <p className="font-display font-extrabold text-sm text-[#1D4ED8] tabular-nums">
                           ฿{Number(item.price).toLocaleString()}
                         </p>
                       </div>
@@ -730,19 +780,22 @@ export default function AdminPage() {
 
                     <div className="flex items-center gap-2 shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleToggleAvailability(item)}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-display font-semibold transition cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-display font-bold transition cursor-pointer ${
                           item.is_available
-                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                            : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
                         }`}
                       >
                         {item.is_available ? 'พร้อมขาย' : 'หมดชั่วคราว'}
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDeleteMenu(item)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                        className="p-2 rounded-full text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
                         title="ลบเมนู"
+                        aria-label={`ลบ ${item.name}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -755,22 +808,22 @@ export default function AdminPage() {
         )}
       </main>
 
-      {/* Printable Table QR Card (visible when printing) */}
+      {/* Printable Table QR Stand (for printing physical table cards) */}
       {printTable && (
-        <div className="hidden print:flex flex-col items-center justify-center min-h-screen p-10 text-center bg-white">
-          <div className="border-4 border-blue-800 rounded-3xl p-10 max-w-md w-full space-y-5">
-            <h2 className="font-display font-bold text-2xl text-blue-900">
+        <div className="hidden print:flex flex-col items-center justify-center min-h-screen p-10 text-center bg-white text-[#0F172A]">
+          <div className="border-4 border-[#1D4ED8] rounded-3xl p-10 max-w-md w-full space-y-5">
+            <h2 className="font-display font-extrabold text-2xl text-[#0F172A]">
               {settings?.name || 'คราม โภชนา (KRAM Kitchen)'}
             </h2>
-            <p className="text-sm text-slate-600">สแกน QR Code เพื่อสั่งอาหารจากมือถือ</p>
-            <div className="inline-block p-4 border-2 border-blue-200 rounded-2xl">
-              <QRCodeSVG value={printTable.qrUrl} size={240} fgColor="#1E3A8A" />
+            <p className="text-sm text-[#475569]">สแกน QR Code เพื่อเปิดหน้าเมนูประจำโต๊ะ</p>
+            <div className="inline-block p-4 border-2 border-sky-200 rounded-2xl">
+              <QRCodeSVG value={printTable.qrUrl} size={240} fgColor="#0F172A" />
             </div>
             <div className="pt-2">
-              <p className="font-display font-bold text-4xl text-blue-900">
+              <p className="font-display font-black text-4xl text-[#1D4ED8] tabular-nums">
                 โต๊ะ {printTable.table_code}
               </p>
-              <p className="text-sm text-slate-500 mt-1">{printTable.zone}</p>
+              <p className="text-sm text-[#64748B] mt-1">{printTable.zone}</p>
             </div>
           </div>
         </div>

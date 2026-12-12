@@ -11,7 +11,6 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
   const [receipt, setReceipt] = useState(null);
   const [countdown, setCountdown] = useState(300);
 
-  // Mock card inputs
   const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8891');
   const [cardName, setCardName] = useState('KRAM GUEST');
   const [cardExp, setCardExp] = useState('12/28');
@@ -30,19 +29,20 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
 
   if (!isOpen) return null;
 
+  const activeTable = tableCode || 'A01';
   const mins = String(Math.floor(countdown / 60)).padStart(2, '0');
   const secs = String(countdown % 60).padStart(2, '0');
 
   const handlePay = async () => {
     setProcessing(true);
     try {
-      const res = await api.payTableBill(tableCode, method);
+      const res = await api.payTableBill(activeTable, method);
       setReceipt(res);
-      await refreshTableSession(tableCode);
+      await refreshTableSession(activeTable);
       showToast(
         method === 'cash'
-          ? 'แจ้งพนักงานรับชำระเงินสดเรียบร้อย'
-          : 'ชำระเงินสำเร็จ! ขอบคุณที่ใช้บริการครับ'
+          ? 'แจ้งพนักงานรับชำระเงินสดแล้ว'
+          : 'ชำระเงินสำเร็จ ขอบคุณที่ใช้บริการครับ'
       );
       if (onSuccess) onSuccess(res);
     } catch (err) {
@@ -53,42 +53,55 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
-        <div className="bg-blue-hero px-6 py-4 text-white flex items-center justify-between">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#040E1F]/70 backdrop-blur-xs sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-sheet-up w-full sm:max-w-md bg-[#FDFCEB] text-[#0F172A] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+      >
+        <div className="bg-kram-flow px-5 py-4 text-white flex items-center justify-between shrink-0">
           <div>
-            <h3 className="font-display font-bold text-lg">ชำระเงิน • โต๊ะ {tableCode}</h3>
-            <p className="text-xs text-sky-100">ระบบจำลองการชำระเงิน (Demo Checkout)</p>
+            <h3 className="font-display font-bold text-lg tabular-nums">
+              ชำระเงิน · โต๊ะ {activeTable}
+            </h3>
+            <p className="text-xs text-sky-100 mt-0.5">ระบบจำลองการชำระเงิน (Demo Checkout)</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="ปิดหน้าต่าง"
+            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="p-5 overflow-y-auto">
           {receipt ? (
-            <div className="text-center py-4 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-10 h-10" />
+            <div className="text-center py-3 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
-                <h4 className="font-display font-bold text-xl text-slate-900">
+                <h4 className="font-display font-extrabold text-xl text-[#0F172A]">
                   {receipt.payment_method === 'cash'
                     ? 'แจ้งพนักงานเช็กบิลเรียบร้อย'
                     : 'ชำระเงินสำเร็จ!'}
                 </h4>
-                <p className="text-sm text-slate-500 mt-1">
-                  เลขอ้างอิง: <span className="font-semibold text-slate-800">{receipt.reference_code}</span>
+                <p className="text-xs text-[#64748B] mt-1 tabular-nums">
+                  เลขอ้างอิง: <span className="font-bold text-[#0F172A]">{receipt.reference_code}</span>
                 </p>
               </div>
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-sm space-y-1.5">
+              <div className="p-4 rounded-2xl bg-white border border-[#E7E4D0] text-sm space-y-2 tabular-nums">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">โต๊ะ</span>
-                  <span className="font-semibold text-slate-900">{receipt.table_code}</span>
+                  <span className="text-[#64748B]">โต๊ะ</span>
+                  <span className="font-bold text-[#0F172A]">{receipt.table_code}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">ช่องทาง</span>
-                  <span className="font-semibold text-slate-900 uppercase">
+                  <span className="text-[#64748B]">ช่องทาง</span>
+                  <span className="font-bold text-[#0F172A]">
                     {receipt.payment_method === 'promptpay'
                       ? 'PromptPay QR'
                       : receipt.payment_method === 'credit_card'
@@ -96,26 +109,27 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
                       : 'เงินสดที่เคาน์เตอร์'}
                   </span>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-slate-200 font-display font-bold text-base">
+                <div className="flex justify-between pt-2.5 border-t border-[#EFECE0] font-display font-extrabold text-base">
                   <span>ยอดชำระ</span>
-                  <span className="text-blue-700">
+                  <span className="text-[#1D4ED8]">
                     ฿{Number(receipt.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="w-full btn-blue-gradient py-3 rounded-xl font-display font-semibold text-sm cursor-pointer"
+                className="w-full btn-kram-flow py-3 rounded-full font-display font-bold text-sm cursor-pointer"
               >
                 ปิดหน้าต่าง
               </button>
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {/* Total Box */}
-              <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 flex items-center justify-between">
-                <span className="text-sm font-medium text-blue-900">ยอดที่ต้องชำระทั้งหมด</span>
-                <span className="font-display font-bold text-2xl text-blue-700">
+              <div className="p-4 rounded-2xl bg-white border border-[#E2DEC8] flex items-center justify-between">
+                <span className="text-sm font-semibold text-[#475569]">ยอดที่ต้องชำระ</span>
+                <span className="font-display font-extrabold text-2xl text-[#1D4ED8] tabular-nums">
                   ฿{Number(unpaidTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </div>
@@ -132,11 +146,12 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
                   return (
                     <button
                       key={tab.id}
+                      type="button"
                       onClick={() => setMethod(tab.id)}
-                      className={`p-3 rounded-2xl border flex flex-col items-center gap-1.5 text-xs font-display font-semibold transition cursor-pointer ${
+                      className={`p-3 rounded-2xl border flex flex-col items-center gap-1.5 text-xs font-display font-bold transition cursor-pointer ${
                         active
-                          ? 'bg-blue-hero text-white border-transparent shadow-md'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                          ? 'btn-kram-flow border-transparent text-white shadow-md'
+                          : 'bg-white text-[#475569] border-[#E2DEC8] hover:border-sky-400'
                       }`}
                     >
                       <Icon className="w-5 h-5" />
@@ -148,72 +163,79 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
 
               {/* Method Details */}
               {method === 'promptpay' && (
-                <div className="p-5 rounded-2xl border border-slate-200 bg-white text-center space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
+                <div className="p-5 rounded-2xl border border-[#E2DEC8] bg-white text-center space-y-3">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-[#1D4ED8] text-xs font-semibold tabular-nums">
                     <Clock className="w-3.5 h-3.5" /> หมดอายุใน {mins}:{secs}
                   </div>
-                  <div className="p-3 bg-white border-2 border-blue-600 rounded-2xl inline-block shadow-sm">
+                  <div className="p-3 bg-white border-2 border-[#1D4ED8] rounded-2xl inline-block">
                     <QRCodeSVG
-                      value={`PROMPTPAY|KRAM-KITCHEN|TABLE:${tableCode}|AMOUNT:${unpaidTotal}`}
-                      size={170}
-                      fgColor="#1E3A8A"
+                      value={`PROMPTPAY|KRAM-KITCHEN|TABLE:${activeTable}|AMOUNT:${unpaidTotal}`}
+                      size={168}
+                      fgColor="#0F172A"
                     />
                   </div>
-                  <p className="text-xs text-slate-500">
-                    สแกนด้วยแอปธนาคาร หรือกดปุ่มด้านล่างเพื่อจำลองการโอนเงินสำเร็จ
+                  <p className="text-xs text-[#64748B]">
+                    สแกนด้วยแอปธนาคาร หรือกดปุ่มด้านล่างเพื่อจำลองการชำระเงินสำเร็จ
                   </p>
                 </div>
               )}
 
               {method === 'credit_card' && (
-                <div className="space-y-3 p-4 rounded-2xl border border-slate-200 bg-slate-50/50">
+                <div className="space-y-3 p-4 rounded-2xl border border-[#E2DEC8] bg-white">
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">หมายเลขบัตร (จำลอง)</label>
+                    <label className="block text-xs font-semibold text-[#475569] mb-1">
+                      หมายเลขบัตร (จำลอง)
+                    </label>
                     <input
                       type="text"
                       value={cardNumber}
                       onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#D8D4BC] bg-[#FDFCEB] text-sm font-medium tabular-nums outline-none focus:border-[#1D4ED8]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-slate-500 mb-1">ชื่อบนบัตร</label>
+                      <label className="block text-xs font-semibold text-[#475569] mb-1">
+                        ชื่อบนบัตร
+                      </label>
                       <input
                         type="text"
                         value={cardName}
                         onChange={(e) => setCardName(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium"
+                        className="w-full px-3.5 py-2 rounded-xl border border-[#D8D4BC] bg-[#FDFCEB] text-sm font-medium outline-none focus:border-[#1D4ED8]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-slate-500 mb-1">วันหมดอายุ</label>
+                      <label className="block text-xs font-semibold text-[#475569] mb-1">
+                        วันหมดอายุ
+                      </label>
                       <input
                         type="text"
                         value={cardExp}
                         onChange={(e) => setCardExp(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium"
+                        className="w-full px-3.5 py-2 rounded-xl border border-[#D8D4BC] bg-[#FDFCEB] text-sm font-medium tabular-nums outline-none focus:border-[#1D4ED8]"
                       />
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate-400 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+                  <p className="text-[11px] text-[#64748B] flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
                     โหมดจำลอง ไม่มีการตัดเงินจริง
                   </p>
                 </div>
               )}
 
               {method === 'cash' && (
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed">
-                  ระบบจะส่งแจ้งเตือนไปยังพนักงานและเคาน์เตอร์แคชเชียร์ให้เตรียมบิลสำหรับ{' '}
-                  <strong className="text-slate-900">โต๊ะ {tableCode}</strong> ทันทีครับ
+                <div className="p-4 rounded-2xl border border-[#E2DEC8] bg-white text-sm text-[#475569] leading-relaxed">
+                  ระบบจะแจ้งเตือนพนักงานและเคาน์เตอร์แคชเชียร์ให้เตรียมบิลสำหรับ{' '}
+                  <strong className="text-[#0F172A]">โต๊ะ {activeTable}</strong> ทันทีครับ
                 </div>
               )}
 
               <button
+                type="button"
                 onClick={handlePay}
                 disabled={processing}
-                className="w-full btn-blue-gradient py-3.5 rounded-2xl font-display font-semibold text-sm cursor-pointer disabled:opacity-60"
+                className="w-full btn-kram-flow py-3.5 rounded-full font-display font-bold text-sm cursor-pointer disabled:opacity-60"
               >
                 {processing
                   ? 'กำลังดำเนินการ...'
