@@ -52,16 +52,25 @@ const DRINK_TOPPING_OPTION = {
 };
 
 function seedDatabase() {
-  const existingSettings = db.prepare('SELECT id FROM restaurant_settings WHERE id = 1').get();
+  const existingSettings = db.prepare('SELECT id, name FROM restaurant_settings WHERE id = 1').get();
   if (!existingSettings) {
     db.prepare(`
       INSERT INTO restaurant_settings (id, name, tagline, service_charge_rate, vat_rate, is_open)
       VALUES (1, ?, ?, ?, ?, 1)
     `).run(
-      'คราม โภชนา (KRAM Kitchen)',
-      'อาหารไทยร่วมสมัยรสจัดจ้าน คัดสรรวัตถุดิบพรีเมียม สั่งง่ายผ่าน QR ประจำโต๊ะ',
+      'สายลม',
+      'อาหารไทยและซีฟู้ดรสจัดจ้าน ริมทะเลบางปู สั่งอาหารง่ายๆ ได้ทันทีที่โต๊ะ',
       10,
       7
+    );
+  } else if (existingSettings.name && existingSettings.name.includes('คราม โภชนา')) {
+    db.prepare(`
+      UPDATE restaurant_settings
+      SET name = ?, tagline = ?
+      WHERE id = 1
+    `).run(
+      'สายลม',
+      'อาหารไทยและซีฟู้ดรสจัดจ้าน ริมทะเลบางปู สั่งอาหารง่ายๆ ได้ทันทีที่โต๊ะ'
     );
   }
 
@@ -196,7 +205,7 @@ function seedDatabase() {
       {
         category: 'mains',
         name: 'สเต็กเนื้อริบอายออสเตรเลียจิ้มแจ่ว',
-        description: 'เนื้อริบอายย่างระดับ Medium Rare หั่นสไลซ์พร้อมผักย่างและซอสแจ่วสูตรคราม',
+        description: 'เนื้อริบอายย่างระดับ Medium Rare หั่นสไลซ์พร้อมผักย่างและซอสแจ่วสูตรสายลม',
         price: 490,
         image_url: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=800&q=80',
         is_popular: 1,
@@ -296,7 +305,7 @@ function seedDatabase() {
       // Drinks
       {
         category: 'drinks',
-        name: 'ชาไทยสเลอปี้ครามซิกเนเจอร์',
+        name: 'ชาไทยสเลอปี้สายลมซิกเนเจอร์',
         description: 'ชาไทยเบลนด์ 3 สายพันธุ์ปั่นเกล็ดหิมะเนียนนุ่ม ท็อปครีมสดหอมมัน',
         price: 95,
         image_url: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=80',

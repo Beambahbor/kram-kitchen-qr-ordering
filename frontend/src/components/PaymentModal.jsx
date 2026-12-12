@@ -12,7 +12,7 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
   const [countdown, setCountdown] = useState(300);
 
   const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8891');
-  const [cardName, setCardName] = useState('KRAM GUEST');
+  const [cardName, setCardName] = useState('SAILOM GUEST');
   const [cardExp, setCardExp] = useState('12/28');
 
   useEffect(() => {
@@ -169,7 +169,7 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
                   </div>
                   <div className="p-3 bg-white border-2 border-[#1D4ED8] rounded-2xl inline-block">
                     <QRCodeSVG
-                      value={`PROMPTPAY|KRAM-KITCHEN|TABLE:${activeTable}|AMOUNT:${unpaidTotal}`}
+                      value={`PROMPTPAY|SAILOM-BANGPU|TABLE:${activeTable}|AMOUNT:${unpaidTotal}`}
                       size={168}
                       fgColor="#0F172A"
                     />

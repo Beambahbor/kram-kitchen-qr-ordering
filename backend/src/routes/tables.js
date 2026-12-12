@@ -145,7 +145,7 @@ router.post('/:code/pay', (req, res) => {
     payment_status: nextPayStatus,
     paid_orders_count: unpaid.length,
     total_amount: totalPaid,
-    reference_code: `KRAM-${Date.now().toString().slice(-6)}`,
+    reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
   });
 });
 

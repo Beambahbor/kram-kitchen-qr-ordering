@@ -238,7 +238,7 @@ export default function AdminPage() {
             </button>
             <div className="min-w-0">
               <h1 className="font-display font-extrabold text-lg text-white truncate">
-                หลังบ้าน & ครัว · {settings?.name || 'คราม โภชนา'}
+                หลังบ้าน & ครัว · {settings?.name || 'สายลม'}
               </h1>
               <p className="text-xs text-sky-200 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -813,7 +813,7 @@ export default function AdminPage() {
         <div className="hidden print:flex flex-col items-center justify-center min-h-screen p-10 text-center bg-white text-[#0F172A]">
           <div className="border-4 border-[#1D4ED8] rounded-3xl p-10 max-w-md w-full space-y-5">
             <h2 className="font-display font-extrabold text-2xl text-[#0F172A]">
-              {settings?.name || 'คราม โภชนา (KRAM Kitchen)'}
+              {settings?.name || 'สายลม'}
             </h2>
             <p className="text-sm text-[#475569]">สแกน QR Code เพื่อเปิดหน้าเมนูประจำโต๊ะ</p>
             <div className="inline-block p-4 border-2 border-sky-200 rounded-2xl">

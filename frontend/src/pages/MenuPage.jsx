@@ -13,7 +13,13 @@ import {
   X,
   ShoppingBag,
   ArrowUpRight,
+  MapPin,
 } from 'lucide-react';
+
+const SAILOM_MAPS_URL =
+  'https://www.google.com/maps/place/%E0%B8%AA%E0%B8%B2%E0%B8%A2%E0%B8%A5%E0%B8%A1+%E0%B8%9A%E0%B8%B2%E0%B8%87%E0%B8%9B%E0%B8%B9/@13.5383587,95.734959,7z/data=!4m10!1m2!2m1!1z4LmC4Lil4LmA4LiE4LiK4Lix4LmI4LiZIOC4o-C5ieC4suC4meC4quC4suC4ouC4peC4oQ!3m6!1s0x30e2a74fea35dd8b:0xb7146605b32b9914!8m2!3d13.5383587!4d100.6128887!15sCjTguYLguKXguYDguITguIrguLHguYjguJkg4Lij4LmJ4Liy4LiZ4Liq4Liy4Lii4Lil4LihWjciNeC5guC4peC5gOC4hOC4iuC4seC5iOC4mSDguKPguYnguLLguJkg4Liq4Liy4Lii4Lil4LihkgESc2VhZm9vZF9yZXN0YXVyYW50mgEkQ2hkRFNVaE5NRzluUzBWSlEwRm5TVU5VTTNaZk5HbDNSUkFC4AEA-gEECHsQSQ!16s%2Fg%2F1pzw399w2?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D';
+const SAILOM_MAPS_EMBED =
+  'https://maps.google.com/maps?q=13.5383587,100.6128887&hl=th&z=15&output=embed';
 import { api } from '../api/client';
 import { useTableSession } from '../context/TableSessionContext';
 import ItemCustomizeModal from '../components/ItemCustomizeModal';
@@ -201,7 +207,7 @@ export default function MenuPage() {
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="font-display font-extrabold text-base sm:text-lg tracking-tight text-white shrink-0 cursor-pointer"
             >
-              {restaurant?.name?.split('(')[0]?.trim() || 'คราม โภชนา'}
+              {restaurant?.name?.split('(')[0]?.trim() || 'สายลม'}
             </button>
 
             <nav className="hidden md:flex items-center gap-5 text-[11px] font-semibold tracking-wider text-white/85">
@@ -251,18 +257,25 @@ export default function MenuPage() {
             </nav>
           </div>
 
-          {/* Right: Table Location Meta + Crisp White Pill Table Button */}
+          {/* Right: Sailom Bangpu Location Meta + Crisp White Pill Table Button */}
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <div className="hidden lg:block text-[10px] leading-tight text-sky-100/85 text-right">
-              <p className="font-semibold text-white tracking-wide">
-                {tableSession?.table?.zone || 'โซนหลัก · กรุงเทพฯ'}
-              </p>
-              <p className="tabular-nums">
-                {tableSession?.table?.seats
-                  ? `รองรับ ${tableSession.table.seats} ที่นั่ง · สั่งรวมบิลเดียว`
-                  : 'สั่งอาหารที่โต๊ะได้ทันที'}
-              </p>
-            </div>
+            <a
+              href={SAILOM_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden lg:flex items-center gap-1.5 text-[10px] leading-tight text-sky-100/90 hover:text-white text-right transition group"
+              title="เปิดแผนที่ร้าน สายลม บางปู บน Google Maps"
+            >
+              <div>
+                <p className="font-bold text-white tracking-wide flex items-center justify-end gap-1">
+                  <MapPin className="w-3 h-3 text-sky-300" />
+                  <span>สายลม บางปู</span>
+                </p>
+                <p className="text-sky-200/85 group-hover:underline">
+                  บางปู สมุทรปราการ · เปิดแผนที่ ↗
+                </p>
+              </div>
+            </a>
 
             {/* Mobile Quick Utility Buttons */}
             <button
@@ -803,21 +816,48 @@ export default function MenuPage() {
 
             <div className="space-y-2.5">
               <h4 className="font-display font-bold text-white text-sm">
-                {restaurant?.name || 'คราม โภชนา (KRAM Kitchen)'}
+                {restaurant?.name || 'สายลม'} · โลเคชั่นร้าน
               </h4>
-              <p className="leading-relaxed text-sky-100/65">
-                อาหารไทยร่วมสมัยรสจัดจ้าน ปรุงสดใหม่ทุกจาน พร้อมระบบสั่งอาหารที่โต๊ะแบบเรียลไทม์
+              <p className="leading-relaxed text-sky-100/75 flex items-start gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-sky-300 shrink-0 mt-0.5" />
+                <span>สายลม บางปู · สมุทรปราการ (ริมทะเลบางปู)</span>
               </p>
-              <p className="text-sky-300 font-medium tabular-nums">
+              <a
+                href={SAILOM_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/12 hover:bg-white/22 text-sky-200 hover:text-white font-display font-semibold text-[11px] transition"
+              >
+                <span>เปิดแผนที่ Google Maps</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+              <div className="mt-2 rounded-xl overflow-hidden border border-white/15 bg-[#071530]">
+                <iframe
+                  title="แผนที่ร้าน สายลม บางปู"
+                  src={SAILOM_MAPS_EMBED}
+                  className="w-full h-28 border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+              <p className="text-sky-300 font-medium tabular-nums pt-0.5">
                 เปิดบริการทุกวัน 11:00 – 22:00 น.
               </p>
             </div>
           </div>
 
           <div className="mt-10 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-sky-100/50">
-            <span>ระบบสั่งอาหารประจำโต๊ะ</span>
+            <a
+              href={SAILOM_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-sky-300 transition flex items-center gap-1"
+            >
+              <MapPin className="w-3 h-3" />
+              <span>สายลม บางปู · ดูเส้นทาง Google Maps</span>
+            </a>
             <span className="font-display font-bold text-white/80">
-              คราม โภชนา (KRAM Kitchen) © 2026
+              {restaurant?.name || 'สายลม'} © 2026
             </span>
             <span>Service Charge {restaurant?.service_charge_rate ?? 10}% · VAT {restaurant?.vat_rate ?? 7}%</span>
           </div>
