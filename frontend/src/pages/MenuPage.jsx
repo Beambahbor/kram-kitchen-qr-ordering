@@ -243,13 +243,6 @@ export default function MenuPage() {
               >
                 เรียกพนักงาน
               </button>
-              <button
-                type="button"
-                onClick={() => navigate('/admin')}
-                className="hover:text-white transition cursor-pointer"
-              >
-                หลังบ้าน
-              </button>
             </nav>
           </div>
 
@@ -297,6 +290,12 @@ export default function MenuPage() {
           </div>
         </div>
       </header>
+
+      {restaurant && restaurant.is_open === false && (
+        <div className="bg-amber-400 text-[#061126] text-xs sm:text-sm font-display font-bold text-center px-4 py-2.5">
+          ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว หากต้องการสอบถามสามารถกดเรียกพนักงานที่โต๊ะได้ครับ
+        </div>
+      )}
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-24">
         {/* Hero: Pure Stacked Editorial Typography Left + Bespoke Culinary Photograph Right */}
@@ -689,26 +688,11 @@ export default function MenuPage() {
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-display font-bold text-white text-sm">สำหรับร้าน</h4>
-              <ul className="space-y-1.5">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/admin')}
-                    className="hover:text-white transition cursor-pointer"
-                  >
-                    หน้าจอครัว
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/admin')}
-                    className="hover:text-white transition cursor-pointer"
-                  >
-                    จัดการโต๊ะและเมนู
-                  </button>
-                </li>
+              <h4 className="font-display font-bold text-white text-sm">ข้อมูลบริการ</h4>
+              <ul className="space-y-1.5 text-sky-100/70">
+                <li>ปรุงสดใหม่ทุกจานตามออเดอร์</li>
+                <li>สั่งเพิ่มได้หลายรอบในบิลเดียว</li>
+                <li>รองรับ PromptPay บัตร และเงินสด</li>
               </ul>
             </div>
 

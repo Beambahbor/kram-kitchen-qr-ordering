@@ -1,10 +1,11 @@
 const express = require('express');
 const { db } = require('../db/database');
+const { requireStaffAuth } = require('../middleware/staffAuth');
 
 const router = express.Router();
 
-// GET /api/service-calls
-router.get('/', (req, res) => {
+// GET /api/service-calls (Staff only)
+router.get('/', requireStaffAuth(), (req, res) => {
   const { status } = req.query;
   let sql = 'SELECT * FROM service_calls';
   const params = [];
@@ -38,8 +39,8 @@ router.post('/', (req, res) => {
   res.status(201).json(created);
 });
 
-// PATCH /api/service-calls/:id/resolve
-router.patch('/:id/resolve', (req, res) => {
+// PATCH /api/service-calls/:id/resolve (Staff only)
+router.patch('/:id/resolve', requireStaffAuth(['owner', 'staff', 'kitchen']), (req, res) => {
   const id = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM service_calls WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'ไม่พบรายการเรียกพนักงาน' });

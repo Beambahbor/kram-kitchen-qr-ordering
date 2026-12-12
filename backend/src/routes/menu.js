@@ -1,5 +1,6 @@
 const express = require('express');
 const { db } = require('../db/database');
+const { requireStaffAuth } = require('../middleware/staffAuth');
 
 const router = express.Router();
 
@@ -29,8 +30,8 @@ router.get('/restaurant', (req, res) => {
   });
 });
 
-// PUT /api/restaurant
-router.put('/restaurant', (req, res) => {
+// PUT /api/restaurant (Owner only)
+router.put('/restaurant', requireStaffAuth(['owner']), (req, res) => {
   const { name, tagline, service_charge_rate, vat_rate, is_open } = req.body;
   const current = db.prepare('SELECT * FROM restaurant_settings WHERE id = 1').get();
 
@@ -84,8 +85,8 @@ router.get('/menu', (req, res) => {
   res.json({ categories, items });
 });
 
-// POST /api/menu
-router.post('/menu', (req, res) => {
+// POST /api/menu (Owner only)
+router.post('/menu', requireStaffAuth(['owner']), (req, res) => {
   const {
     category_id,
     name,
@@ -129,8 +130,8 @@ router.post('/menu', (req, res) => {
   res.status(201).json(parseMenuItem(created));
 });
 
-// PUT /api/menu/:id
-router.put('/menu/:id', (req, res) => {
+// PUT /api/menu/:id (Owner only)
+router.put('/menu/:id', requireStaffAuth(['owner']), (req, res) => {
   const id = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'ไม่พบเมนูที่ต้องการแก้ไข' });
@@ -175,8 +176,8 @@ router.put('/menu/:id', (req, res) => {
   res.json(parseMenuItem(updated));
 });
 
-// PATCH /api/menu/:id/availability
-router.patch('/menu/:id/availability', (req, res) => {
+// PATCH /api/menu/:id/availability (Owner, Staff, Kitchen)
+router.patch('/menu/:id/availability', requireStaffAuth(['owner', 'staff', 'kitchen']), (req, res) => {
   const id = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'ไม่พบเมนู' });
@@ -194,8 +195,8 @@ router.patch('/menu/:id/availability', (req, res) => {
   res.json(parseMenuItem(updated));
 });
 
-// DELETE /api/menu/:id
-router.delete('/menu/:id', (req, res) => {
+// DELETE /api/menu/:id (Owner only)
+router.delete('/menu/:id', requireStaffAuth(['owner']), (req, res) => {
   const id = Number(req.params.id);
   const result = db.prepare('DELETE FROM menu_items WHERE id = ?').run(id);
   if (result.changes === 0) return res.status(404).json({ error: 'ไม่พบเมนู' });

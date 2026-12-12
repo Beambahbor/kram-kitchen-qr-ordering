@@ -1,5 +1,6 @@
 const express = require('express');
 const { db } = require('../db/database');
+const { requireStaffAuth } = require('../middleware/staffAuth');
 
 const router = express.Router();
 
@@ -20,9 +21,9 @@ function attachItems(orders) {
   }));
 }
 
-// GET /api/orders
-router.get('/', (req, res) => {
-  const { table, status, activeOnly } = req.query;
+// GET /api/orders (Staff only — customers use GET /api/tables/:code)
+router.get('/', requireStaffAuth(), (req, res) => {
+  const { table, status, paymentStatus, search, activeOnly } = req.query;
   let sql = 'SELECT * FROM orders WHERE 1=1';
   const params = [];
 
@@ -34,11 +35,20 @@ router.get('/', (req, res) => {
     sql += ' AND order_status = ?';
     params.push(status);
   }
+  if (paymentStatus && paymentStatus !== 'all') {
+    sql += ' AND payment_status = ?';
+    params.push(paymentStatus);
+  }
+  if (search && search.trim()) {
+    sql += ' AND (UPPER(order_code) LIKE ? OR UPPER(table_code) LIKE ?)';
+    const kw = `%${search.trim().toUpperCase()}%`;
+    params.push(kw, kw);
+  }
   if (activeOnly === 'true') {
     sql += ' AND session_closed = 0';
   }
 
-  sql += ' ORDER BY id DESC LIMIT 100';
+  sql += ' ORDER BY id DESC LIMIT 150';
   const orders = db.prepare(sql).all(...params);
   res.json(attachItems(orders));
 });
@@ -182,8 +192,8 @@ router.post('/', (req, res) => {
   res.status(201).json(attachItems([createdOrder])[0]);
 });
 
-// PATCH /api/orders/:id/status
-router.patch('/:id/status', (req, res) => {
+// PATCH /api/orders/:id/status (Staff only + Audit Log)
+router.patch('/:id/status', requireStaffAuth(['owner', 'staff', 'kitchen']), (req, res) => {
   const id = Number(req.params.id);
   const { order_status, payment_status } = req.body;
   const existing = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
@@ -194,17 +204,32 @@ router.patch('/:id/status', (req, res) => {
     return res.status(400).json({ error: 'สถานะออเดอร์ไม่ถูกต้อง' });
   }
 
+  const nextStatus = order_status || existing.order_status;
+  const nextPayment = payment_status || existing.payment_status;
+
   db.prepare(`
     UPDATE orders
     SET order_status = ?,
         payment_status = ?,
         updated_at = datetime('now', 'localtime')
     WHERE id = ?
-  `).run(
-    order_status || existing.order_status,
-    payment_status || existing.payment_status,
-    id
-  );
+  `).run(nextStatus, nextPayment, id);
+
+  if (nextStatus !== existing.order_status) {
+    db.prepare(`
+      INSERT INTO order_audit_logs (
+        order_id, order_code, table_code, action, from_status, to_status, staff_name, staff_role
+      ) VALUES (?, ?, ?, 'status_change', ?, ?, ?, ?)
+    `).run(
+      existing.id,
+      existing.order_code,
+      existing.table_code,
+      existing.order_status,
+      nextStatus,
+      req.staff.display_name,
+      req.staff.role
+    );
+  }
 
   const updated = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
   res.json(attachItems([updated])[0]);

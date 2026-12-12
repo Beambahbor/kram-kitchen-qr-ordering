@@ -1,5 +1,6 @@
 const express = require('express');
 const { db } = require('../db/database');
+const { requireStaffAuth } = require('../middleware/staffAuth');
 
 const router = express.Router();
 
@@ -79,8 +80,8 @@ router.get('/:code', (req, res) => {
   });
 });
 
-// POST /api/tables
-router.post('/', (req, res) => {
+// POST /api/tables (Owner & Staff only)
+router.post('/', requireStaffAuth(['owner', 'staff']), (req, res) => {
   const { table_code, zone = 'โซนหลัก', seats = 4 } = req.body;
   if (!table_code || !table_code.trim()) {
     return res.status(400).json({ error: 'กรุณาระบุเลขโต๊ะ เช่น A05' });
@@ -149,8 +150,8 @@ router.post('/:code/pay', (req, res) => {
   });
 });
 
-// POST /api/tables/:code/clear
-router.post('/:code/clear', (req, res) => {
+// POST /api/tables/:code/clear (Owner & Staff only)
+router.post('/:code/clear', requireStaffAuth(['owner', 'staff']), (req, res) => {
   const code = req.params.code.trim().toUpperCase();
   const table = db.prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?').get(code);
   if (!table) return res.status(404).json({ error: 'ไม่พบโต๊ะที่ระบุ' });

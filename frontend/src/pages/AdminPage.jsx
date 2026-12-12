@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -18,9 +18,25 @@ import {
   TrendingUp,
   Users,
   Clock,
+  LogOut,
+  Volume2,
+  VolumeX,
+  BarChart3,
+  History,
+  UserCog,
+  Search,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, getStaffToken, setStaffToken } from '../api/client';
 import { useTableSession } from '../context/TableSessionContext';
+import StaffLoginView from '../components/StaffLoginView';
+
+const ROLE_LABELS = {
+  owner: { label: 'ผู้จัดการร้าน', cls: 'bg-[#FDE68A] text-[#061126]' },
+  staff: { label: 'พนักงานหน้าร้าน', cls: 'bg-sky-200 text-[#061126]' },
+  kitchen: { label: 'หัวหน้าครัว', cls: 'bg-emerald-200 text-[#061126]' },
+};
 
 const SERVICE_LABELS = {
   refill_water: 'ขอเติมน้ำดื่มและน้ำแข็ง',
@@ -62,20 +78,75 @@ const ORDER_STATUS_META = {
   },
 };
 
+const PAYMENT_METHOD_LABELS = {
+  promptpay: 'PromptPay QR',
+  credit_card: 'บัตรเครดิตหรือเดบิต',
+  cash: 'เงินสด',
+  unpaid: 'รอชำระเงิน',
+};
+
+function playKitchenChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1174.66];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.14);
+      osc.stop(ctx.currentTime + idx * 0.14 + 0.26);
+    });
+  } catch {
+    // Ignore autoplay restriction before interaction
+  }
+}
+
+function getElapsedMinutes(createdAt) {
+  if (!createdAt) return 0;
+  const parsed = new Date(createdAt.replace(' ', 'T'));
+  if (Number.isNaN(parsed.getTime())) return 0;
+  return Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 60000));
+}
+
 export default function AdminPage() {
   const navigate = useNavigate();
   const { showToast, loadRestaurant } = useTableSession();
 
+  // Auth state
+  const [staff, setStaff] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+
+  // Operational states
   const [activeTab, setActiveTab] = useState('kitchen');
+  const [kitchenFilter, setKitchenFilter] = useState('all');
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyStatus, setHistoryStatus] = useState('all');
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [allOrders, setAllOrders] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [serviceCalls, setServiceCalls] = useState([]);
   const [tables, setTables] = useState([]);
   const [categories, setCategories] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [settings, setSettings] = useState(null);
+  const [staffUsers, setStaffUsers] = useState([]);
   const [printTable, setPrintTable] = useState(null);
+  const [, setClockTick] = useState(0);
 
+  const prevCountRef = useRef({ orders: null, calls: null });
+
+  // Forms
   const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: 4 });
   const [newMenu, setNewMenu] = useState({
     name: '',
@@ -86,10 +157,44 @@ export default function AdminPage() {
     is_popular: false,
     is_spicy: false,
   });
+  const [newStaff, setNewStaff] = useState({
+    username: '',
+    display_name: '',
+    role: 'staff',
+    pin: '',
+  });
+
+  // Verify existing staff token on mount
+  useEffect(() => {
+    const token = getStaffToken();
+    if (!token) {
+      setAuthChecking(false);
+      return;
+    }
+    api
+      .staffMe()
+      .then((res) => setStaff(res.staff))
+      .catch(() => {
+        setStaffToken('');
+        setStaff(null);
+      })
+      .finally(() => setAuthChecking(false));
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    setStaffToken('');
+    setStaff(null);
+    setActiveTab('kitchen');
+    showToast('ออกจากระบบพนักงานแล้ว');
+  }, [showToast]);
 
   const loadAll = useCallback(async () => {
+    if (!staff) return;
     try {
-      const [s, o, sc, t, m, r] = await Promise.all([
+      const canManageTables = staff.role === 'owner' || staff.role === 'staff';
+      const isOwner = staff.role === 'owner';
+
+      const [s, activeO, sc, t, m, r] = await Promise.all([
         api.getAdminStats(),
         api.getOrders({ activeOnly: 'true' }),
         api.getServiceCalls('pending'),
@@ -97,8 +202,20 @@ export default function AdminPage() {
         api.getMenu(),
         api.getRestaurant(),
       ]);
+
+      // Sound notification when new orders or service calls arrive
+      const activeReceivedCount = activeO.filter((o) => o.order_status === 'received').length;
+      if (
+        soundEnabled &&
+        prevCountRef.current.orders !== null &&
+        (activeReceivedCount > prevCountRef.current.orders || sc.length > prevCountRef.current.calls)
+      ) {
+        playKitchenChime();
+      }
+      prevCountRef.current = { orders: activeReceivedCount, calls: sc.length };
+
       setStats(s);
-      setOrders(o);
+      setOrders(activeO);
       setServiceCalls(sc);
       setTables(t);
       setCategories(m.categories || []);
@@ -108,16 +225,43 @@ export default function AdminPage() {
         ...prev,
         category_id: prev.category_id || (m.categories?.[0]?.id ? String(m.categories[0].id) : ''),
       }));
+
+      if (canManageTables) {
+        const [hist, ana] = await Promise.all([
+          api.getOrders({
+            status: historyStatus,
+            search: historySearch,
+          }),
+          api.getAdminAnalytics(),
+        ]);
+        setAllOrders(hist);
+        setAnalytics(ana);
+      }
+
+      if (isOwner) {
+        const users = await api.getStaffUsers();
+        setStaffUsers(users);
+      }
     } catch (err) {
-      console.error(err);
+      if (err.status === 401) {
+        setStaffToken('');
+        setStaff(null);
+      } else {
+        console.error(err);
+      }
     }
-  }, []);
+  }, [staff, soundEnabled, historyStatus, historySearch]);
 
   useEffect(() => {
+    if (!staff) return;
     loadAll();
     const timer = setInterval(loadAll, 5000);
-    return () => clearInterval(timer);
-  }, [loadAll]);
+    const clock = setInterval(() => setClockTick((n) => n + 1), 30000);
+    return () => {
+      clearInterval(timer);
+      clearInterval(clock);
+    };
+  }, [staff, loadAll]);
 
   const handleAdvanceStatus = async (orderId, nextStatus) => {
     try {
@@ -133,6 +277,19 @@ export default function AdminPage() {
     try {
       await api.resolveServiceCall(id);
       showToast('รับทราบคำขอเรียกพนักงานแล้ว');
+      loadAll();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleToggleStoreOpen = async () => {
+    if (!settings) return;
+    try {
+      const nextOpen = !settings.is_open;
+      await api.updateRestaurant({ ...settings, is_open: nextOpen });
+      await loadRestaurant();
+      showToast(nextOpen ? 'เปิดรับออเดอร์หน้าร้านแล้ว' : 'ปิดรับออเดอร์ชั่วคราวแล้ว');
       loadAll();
     } catch (err) {
       showToast(err.message, 'error');
@@ -215,17 +372,106 @@ export default function AdminPage() {
       await api.updateRestaurant(settings);
       await loadRestaurant();
       showToast('บันทึกข้อมูลร้านแล้ว');
+      loadAll();
     } catch (err) {
       showToast(err.message, 'error');
     }
   };
 
+  const handleCreateStaff = async (e) => {
+    e.preventDefault();
+    try {
+      await api.createStaffUser(newStaff);
+      showToast(`เพิ่มพนักงาน "${newStaff.display_name}" แล้ว`);
+      setNewStaff({ username: '', display_name: '', role: 'staff', pin: '' });
+      loadAll();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleDeleteStaff = async (user) => {
+    try {
+      await api.deleteStaffUser(user.id);
+      showToast(`ลบบัญชี "${user.display_name}" แล้ว`);
+      loadAll();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-sailom-flow text-white flex items-center justify-center">
+        <p className="font-display font-semibold text-sm text-sky-100">กำลังตรวจสอบสิทธิ์พนักงาน...</p>
+      </div>
+    );
+  }
+
+  if (!staff) {
+    return <StaffLoginView onLoginSuccess={(loggedInStaff) => setStaff(loggedInStaff)} />;
+  }
+
+  const isOwner = staff.role === 'owner';
+  const canManageTables = staff.role === 'owner' || staff.role === 'staff';
+  const roleBadge = ROLE_LABELS[staff.role] || ROLE_LABELS.staff;
   const origin = window.location.origin;
+
+  const visibleKitchenOrders = orders.filter((o) =>
+    kitchenFilter === 'all' ? true : o.order_status === kitchenFilter
+  );
+
+  const tabs = [
+    {
+      id: 'kitchen',
+      label: 'กระดานครัว',
+      icon: ChefHat,
+      badge:
+        orders.filter((o) => o.order_status !== 'served' && o.order_status !== 'cancelled').length +
+        serviceCalls.length,
+      show: true,
+    },
+    {
+      id: 'history',
+      label: 'ประวัติออเดอร์',
+      icon: History,
+      badge: allOrders.length,
+      show: canManageTables,
+    },
+    {
+      id: 'analytics',
+      label: 'สรุปยอดขาย',
+      icon: BarChart3,
+      badge: null,
+      show: canManageTables,
+    },
+    {
+      id: 'tables',
+      label: 'ผังโต๊ะและป้ายโต๊ะ',
+      icon: QrCode,
+      badge: tables.length,
+      show: canManageTables,
+    },
+    {
+      id: 'menu',
+      label: isOwner ? 'เมนูและตั้งค่าร้าน' : 'สถานะเมนูหมด',
+      icon: Utensils,
+      badge: menuItems.length,
+      show: true,
+    },
+    {
+      id: 'staff',
+      label: 'พนักงานและสิทธิ์',
+      icon: UserCog,
+      badge: staffUsers.length,
+      show: isOwner,
+    },
+  ].filter((t) => t.show);
 
   return (
     <div className="min-h-screen bg-sailom-flow text-white pb-16">
-      <header className="bg-[#0B2259]/35 backdrop-blur-md sticky top-0 z-30 no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <header className="bg-[#0B2259]/40 backdrop-blur-md sticky top-0 z-30 no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -236,21 +482,81 @@ export default function AdminPage() {
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display font-extrabold text-lg text-white truncate">
-                หลังบ้านและครัว {settings?.name || 'สายลม'}
-              </h1>
-              <p className="text-xs text-sky-100/80">ซิงค์ข้อมูลอัตโนมัติทุก 5 วินาที</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-display font-extrabold text-base sm:text-lg text-white truncate">
+                  หลังบ้าน {settings?.name || 'สายลม'}
+                </h1>
+                <span className={`px-2 py-0.5 rounded-[5px] text-[11px] font-bold ${roleBadge.cls}`}>
+                  {staff.display_name} ({roleBadge.label})
+                </span>
+              </div>
+              <p className="text-[11px] text-sky-100/80">
+                อัปเดตอัตโนมัติทุก 5 วินาที
+              </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={loadAll}
-            className="h-9 px-4 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-bold flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-[#1D4ED8]" />
-            รีเฟรช
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {isOwner && settings && (
+              <button
+                type="button"
+                onClick={handleToggleStoreOpen}
+                className={`h-9 px-3.5 rounded-full text-xs font-display font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                  settings.is_open
+                    ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-400/40 hover:bg-emerald-500/30'
+                    : 'bg-amber-400 text-[#061126] hover:bg-amber-300'
+                }`}
+              >
+                {settings.is_open ? (
+                  <>
+                    <PauseCircle className="w-3.5 h-3.5" />
+                    <span>เปิดรับออเดอร์</span>
+                  </>
+                ) : (
+                  <>
+                    <PlayCircle className="w-3.5 h-3.5" />
+                    <span>ปิดรับชั่วคราว (กดเปิด)</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) playKitchenChime();
+              }}
+              title={soundEnabled ? 'ปิดเสียงเตือนออเดอร์' : 'เปิดเสียงเตือนออเดอร์'}
+              className={`h-9 px-3 rounded-full text-xs font-medium flex items-center gap-1.5 transition cursor-pointer ${
+                soundEnabled
+                  ? 'bg-white/15 text-white hover:bg-white/25'
+                  : 'bg-white/5 text-sky-200/60 hover:bg-white/15'
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              <span className="hidden sm:inline">{soundEnabled ? 'เปิดเสียงเตือน' : 'ปิดเสียง'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={loadAll}
+              className="h-9 px-3.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-bold flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span className="hidden sm:inline">รีเฟรช</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="h-9 px-3 rounded-full bg-white/12 hover:bg-rose-600 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>ออก</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -264,6 +570,9 @@ export default function AdminPage() {
             </div>
             <p className="font-display font-extrabold text-2xl text-[#0D1B36] mt-1.5">
               ฿{(stats?.today_revenue || 0).toLocaleString()}
+            </p>
+            <p className="text-[11px] text-[#4B5870] mt-0.5">
+              {stats?.today_orders || 0} ออเดอร์ เฉลี่ย ฿{(stats?.avg_order_value || 0).toLocaleString()}
             </p>
           </div>
           <div className="card-shell rounded-[14px] p-4">
@@ -300,20 +609,9 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Clean Underline Tabs */}
+        {/* Underline Tabs */}
         <div className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-white/15 pb-2.5">
-          {[
-            {
-              id: 'kitchen',
-              label: 'กระดานครัวและเรียกพนักงาน',
-              icon: ChefHat,
-              badge:
-                orders.filter((o) => o.order_status !== 'served' && o.order_status !== 'cancelled')
-                  .length + serviceCalls.length,
-            },
-            { id: 'tables', label: 'ผังโต๊ะและป้ายโต๊ะ', icon: QrCode, badge: tables.length },
-            { id: 'menu', label: 'จัดการเมนูและร้าน', icon: Utensils, badge: menuItems.length },
-          ].map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -329,15 +627,17 @@ export default function AdminPage() {
               >
                 <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
-                <span className="text-xs opacity-80 tabular-nums">({tab.badge})</span>
+                {tab.badge !== null && (
+                  <span className="text-xs opacity-80 tabular-nums">({tab.badge})</span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* TAB 1: KITCHEN & SERVICE CALLS */}
+        {/* TAB 1: KITCHEN DISPLAY (KDS) */}
         {activeTab === 'kitchen' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {serviceCalls.length > 0 && (
               <div className="bg-amber-50 border border-amber-300 rounded-[14px] p-4 sm:p-5 space-y-3 text-[#0D1B36]">
                 <div className="flex items-center gap-2 text-amber-900 font-display font-extrabold text-sm">
@@ -374,20 +674,55 @@ export default function AdminPage() {
               </div>
             )}
 
-            {orders.length === 0 ? (
+            {/* KDS Status Filter */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {[
+                { key: 'all', label: `ทั้งหมด (${orders.length})` },
+                { key: 'received', label: `ออเดอร์ใหม่ (${orders.filter((o) => o.order_status === 'received').length})` },
+                { key: 'preparing', label: `กำลังปรุง (${orders.filter((o) => o.order_status === 'preparing').length})` },
+                { key: 'ready', label: `พร้อมเสิร์ฟ (${orders.filter((o) => o.order_status === 'ready').length})` },
+              ].map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setKitchenFilter(f.key)}
+                  className={`px-3.5 py-1.5 rounded-[8px] text-xs font-display font-bold transition cursor-pointer tabular-nums ${
+                    kitchenFilter === f.key
+                      ? 'bg-[#FAF8EC] text-[#0D1B36]'
+                      : 'bg-white/12 text-white hover:bg-white/22'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {visibleKitchenOrders.length === 0 ? (
               <div className="card-shell rounded-[16px] p-14 text-center">
                 <ChefHat className="w-10 h-10 text-[#4B5870] mx-auto mb-3" />
                 <h3 className="font-display font-extrabold text-lg text-[#0D1B36]">
-                  ยังไม่มีออเดอร์เข้าครัวในขณะนี้
+                  ยังไม่มีออเดอร์ในหมวดนี้
                 </h3>
                 <p className="text-sm text-[#4B5870] mt-1">
-                  เมื่อลูกค้าเลือกโต๊ะและกดส่งอาหาร ออเดอร์จะแสดงที่นี่อัตโนมัติ
+                  เมื่อลูกค้ากดส่งอาหารจากโต๊ะ ออเดอร์จะเด้งขึ้นที่นี่พร้อมเสียงแจ้งเตือนอัตโนมัติ
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {orders.map((order) => {
+                {visibleKitchenOrders.map((order) => {
                   const meta = ORDER_STATUS_META[order.order_status] || ORDER_STATUS_META.received;
+                  const elapsedMin = getElapsedMinutes(order.created_at);
+                  const isActiveTicket =
+                    order.order_status === 'received' || order.order_status === 'preparing';
+                  const waitColor =
+                    !isActiveTicket
+                      ? 'text-[#4B5870]'
+                      : elapsedMin >= 15
+                      ? 'text-rose-700 font-bold'
+                      : elapsedMin >= 10
+                      ? 'text-amber-700 font-bold'
+                      : 'text-[#4B5870]';
+
                   return (
                     <div
                       key={order.id}
@@ -446,9 +781,11 @@ export default function AdminPage() {
                       </div>
 
                       <div className="space-y-2.5">
-                        <div className="flex items-center justify-between text-xs text-[#4B5870] tabular-nums">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" /> {order.created_at?.slice(11, 16)}
+                        <div className="flex items-center justify-between text-xs tabular-nums">
+                          <span className={`flex items-center gap-1 ${waitColor}`}>
+                            <Clock className="w-3.5 h-3.5" />
+                            {order.created_at?.slice(11, 16)}
+                            {isActiveTicket && ` (รอ ${elapsedMin} นาที)`}
                           </span>
                           <span
                             className={`font-bold ${
@@ -489,8 +826,197 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB 2: TABLES */}
-        {activeTab === 'tables' && (
+        {/* TAB 2: ORDER HISTORY & TRACKING */}
+        {activeTab === 'history' && canManageTables && (
+          <div className="space-y-4">
+            <div className="card-shell rounded-[14px] p-4 flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-[#4B5870] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="ค้นหารหัสออเดอร์ (ORD-0001) หรือเลขโต๊ะ (A01)"
+                  className="w-full pl-10 pr-3.5 py-2 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                />
+              </div>
+              <select
+                value={historyStatus}
+                onChange={(e) => setHistoryStatus(e.target.value)}
+                className="px-3.5 py-2 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+              >
+                <option value="all">ทุกสถานะ</option>
+                <option value="received">รับออเดอร์ใหม่</option>
+                <option value="preparing">กำลังปรุง</option>
+                <option value="ready">พร้อมเสิร์ฟ</option>
+                <option value="served">เสิร์ฟแล้ว</option>
+                <option value="cancelled">ยกเลิกแล้ว</option>
+              </select>
+            </div>
+
+            {allOrders.length === 0 ? (
+              <div className="card-shell rounded-[14px] p-12 text-center text-sm text-[#4B5870]">
+                ยังไม่พบประวัติออเดอร์ที่ตรงกับเงื่อนไข
+              </div>
+            ) : (
+              <div className="card-shell rounded-[14px] overflow-hidden">
+                <div className="divide-y divide-[#EAE6D1]">
+                  {allOrders.map((order) => {
+                    const meta = ORDER_STATUS_META[order.order_status] || ORDER_STATUS_META.received;
+                    return (
+                      <div
+                        key={order.id}
+                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-display font-extrabold text-sm text-[#0D1B36] tabular-nums">
+                              {order.order_code}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-[5px] bg-[#0D1F4D] text-white text-xs font-bold tabular-nums">
+                              โต๊ะ {order.table_code} รอบ {order.round_number}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-[5px] text-xs font-bold ${meta.cls}`}>
+                              {meta.label}
+                            </span>
+                            <span className="text-xs text-[#4B5870] tabular-nums">
+                              {order.created_at}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#4B5870] truncate">
+                            {order.items.map((it) => `${it.quantity}× ${it.item_name}`).join(', ')}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 tabular-nums">
+                          <div className="text-right">
+                            <p className="font-display font-extrabold text-base text-[#0D1B36]">
+                              ฿{Number(order.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            </p>
+                            <p className="text-[11px] text-[#4B5870]">
+                              {PAYMENT_METHOD_LABELS[order.payment_method] || order.payment_method}{' '}
+                              ({order.payment_status === 'paid' ? 'ชำระแล้ว' : 'รอชำระ'})
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: SALES ANALYTICS & AUDIT LOG */}
+        {activeTab === 'analytics' && canManageTables && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Top Selling Dishes */}
+            <div className="card-shell rounded-[14px] p-5 space-y-4">
+              <h3 className="font-display font-extrabold text-base text-[#0D1B36]">
+                เมนูขายดีที่สุด
+              </h3>
+              {!analytics?.top_dishes?.length ? (
+                <p className="text-sm text-[#4B5870] py-6 text-center">
+                  ยังไม่มีข้อมูลการสั่งซื้อ
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {analytics.top_dishes.map((dish, idx) => {
+                    const maxQty = analytics.top_dishes[0]?.total_qty || 1;
+                    const pct = Math.max(8, Math.round((dish.total_qty / maxQty) * 100));
+                    return (
+                      <div key={dish.item_name} className="space-y-1">
+                        <div className="flex items-center justify-between text-sm gap-2">
+                          <span className="font-semibold text-[#0D1B36] truncate">
+                            {idx + 1}. {dish.item_name}
+                          </span>
+                          <span className="text-xs font-bold text-[#1D4ED8] shrink-0 tabular-nums">
+                            {dish.total_qty} จาน (฿{dish.total_revenue.toLocaleString()})
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[#E4E0CC] overflow-hidden">
+                          <div
+                            className="h-full bg-[#1D4ED8] rounded-full"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Payment Method Breakdown */}
+            <div className="card-shell rounded-[14px] p-5 space-y-4">
+              <h3 className="font-display font-extrabold text-base text-[#0D1B36]">
+                สรุปตามช่องทางชำระเงิน
+              </h3>
+              {!analytics?.payment_breakdown?.length ? (
+                <p className="text-sm text-[#4B5870] py-6 text-center">
+                  ยังไม่มีข้อมูลการชำระเงิน
+                </p>
+              ) : (
+                <div className="divide-y divide-[#EAE6D1]">
+                  {analytics.payment_breakdown.map((row) => (
+                    <div
+                      key={row.method}
+                      className="py-3 flex items-center justify-between text-sm tabular-nums"
+                    >
+                      <div>
+                        <p className="font-bold text-[#0D1B36]">
+                          {PAYMENT_METHOD_LABELS[row.method] || row.method}
+                        </p>
+                        <p className="text-xs text-[#4B5870]">{row.order_count} ออเดอร์</p>
+                      </div>
+                      <span className="font-display font-extrabold text-base text-[#0D1B36]">
+                        ฿{row.total_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Staff Audit Trail */}
+            <div className="card-shell rounded-[14px] p-5 space-y-3 lg:col-span-2">
+              <h3 className="font-display font-extrabold text-base text-[#0D1B36]">
+                บันทึกการอัปเดตสถานะโดยพนักงาน (Audit Log)
+              </h3>
+              {!analytics?.audit_logs?.length ? (
+                <p className="text-sm text-[#4B5870] py-6 text-center">
+                  ยังไม่มีบันทึกการเปลี่ยนสถานะ
+                </p>
+              ) : (
+                <div className="divide-y divide-[#EAE6D1] max-h-72 overflow-y-auto">
+                  {analytics.audit_logs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-[#0D1B36]">{log.staff_name}</span>{' '}
+                        <span className="text-[#4B5870]">
+                          เปลี่ยน {log.order_code} (โต๊ะ {log.table_code}) เป็น{' '}
+                        </span>
+                        <span className="font-bold text-[#1D4ED8]">
+                          {ORDER_STATUS_META[log.to_status]?.label || log.to_status}
+                        </span>
+                      </div>
+                      <span className="text-xs text-[#4B5870] shrink-0 tabular-nums">
+                        {log.created_at?.slice(11, 19)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: TABLES */}
+        {activeTab === 'tables' && canManageTables && (
           <div className="space-y-6">
             <form
               onSubmit={handleCreateTable}
@@ -611,10 +1137,10 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB 3: MENU & SETTINGS */}
+        {/* TAB 5: MENU & SETTINGS */}
         {activeTab === 'menu' && (
           <div className="space-y-6">
-            {settings && (
+            {isOwner && settings && (
               <form onSubmit={handleSaveSettings} className="card-shell rounded-[14px] p-5 space-y-4">
                 <div className="flex items-center gap-2 font-display font-extrabold text-[#0D1B36]">
                   <Store className="w-5 h-5 text-[#1D4ED8]" /> ตั้งค่าข้อมูลร้านอาหาร
@@ -667,81 +1193,83 @@ export default function AdminPage() {
               </form>
             )}
 
-            <form onSubmit={handleCreateMenu} className="card-shell rounded-[14px] p-5 space-y-4">
-              <div className="flex items-center gap-2 font-display font-extrabold text-[#0D1B36]">
-                <Plus className="w-5 h-5 text-[#1D4ED8]" /> เพิ่มเมนูอาหารใหม่
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
-                  placeholder="ชื่อเมนูอาหาร *"
-                  value={newMenu.name}
-                  onChange={(e) => setNewMenu({ ...newMenu, name: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
-                />
-                <select
-                  value={newMenu.category_id}
-                  onChange={(e) => setNewMenu({ ...newMenu, category_id: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  required
-                  min="0"
-                  placeholder="ราคา (บาท) *"
-                  value={newMenu.price}
-                  onChange={(e) => setNewMenu({ ...newMenu, price: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
-                />
-                <input
-                  type="text"
-                  placeholder="คำอธิบายเมนู"
-                  value={newMenu.description}
-                  onChange={(e) => setNewMenu({ ...newMenu, description: e.target.value })}
-                  className="md:col-span-2 px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
-                />
-                <input
-                  type="url"
-                  placeholder="URL รูปอาหาร"
-                  value={newMenu.image_url}
-                  onChange={(e) => setNewMenu({ ...newMenu, image_url: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
-                />
-              </div>
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-4 text-sm text-[#4B5870]">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={newMenu.is_popular}
-                      onChange={(e) => setNewMenu({ ...newMenu, is_popular: e.target.checked })}
-                    />
-                    เมนูแนะนำ
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={newMenu.is_spicy}
-                      onChange={(e) => setNewMenu({ ...newMenu, is_spicy: e.target.checked })}
-                    />
-                    รสเผ็ด
-                  </label>
+            {isOwner && (
+              <form onSubmit={handleCreateMenu} className="card-shell rounded-[14px] p-5 space-y-4">
+                <div className="flex items-center gap-2 font-display font-extrabold text-[#0D1B36]">
+                  <Plus className="w-5 h-5 text-[#1D4ED8]" /> เพิ่มเมนูอาหารใหม่
                 </div>
-                <button
-                  type="submit"
-                  className="btn-sailom px-5 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
-                >
-                  เพิ่มเมนูลงหน้าร้าน
-                </button>
-              </div>
-            </form>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="ชื่อเมนูอาหาร *"
+                    value={newMenu.name}
+                    onChange={(e) => setNewMenu({ ...newMenu, name: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  />
+                  <select
+                    value={newMenu.category_id}
+                    onChange={(e) => setNewMenu({ ...newMenu, category_id: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    placeholder="ราคา (บาท) *"
+                    value={newMenu.price}
+                    onChange={(e) => setNewMenu({ ...newMenu, price: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
+                  />
+                  <input
+                    type="text"
+                    placeholder="คำอธิบายเมนู"
+                    value={newMenu.description}
+                    onChange={(e) => setNewMenu({ ...newMenu, description: e.target.value })}
+                    className="md:col-span-2 px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  />
+                  <input
+                    type="url"
+                    placeholder="URL รูปอาหาร"
+                    value={newMenu.image_url}
+                    onChange={(e) => setNewMenu({ ...newMenu, image_url: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  />
+                </div>
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                  <div className="flex items-center gap-4 text-sm text-[#4B5870]">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newMenu.is_popular}
+                        onChange={(e) => setNewMenu({ ...newMenu, is_popular: e.target.checked })}
+                      />
+                      เมนูแนะนำ
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newMenu.is_spicy}
+                        onChange={(e) => setNewMenu({ ...newMenu, is_spicy: e.target.checked })}
+                      />
+                      รสเผ็ด
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn-sailom px-5 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
+                  >
+                    เพิ่มเมนูลงหน้าร้าน
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="card-shell rounded-[14px] overflow-hidden">
               <div className="divide-y divide-[#EAE6D1]">
@@ -781,18 +1309,132 @@ export default function AdminPage() {
                       >
                         {item.is_available ? 'พร้อมขาย' : 'หมดชั่วคราว'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMenu(item)}
-                        className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-                        title="ลบเมนู"
-                        aria-label={`ลบ ${item.name}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMenu(item)}
+                          className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                          title="ลบเมนู"
+                          aria-label={`ลบ ${item.name}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: STAFF ACCOUNTS & ROLES (Owner only) */}
+        {activeTab === 'staff' && isOwner && (
+          <div className="space-y-6">
+            <form onSubmit={handleCreateStaff} className="card-shell rounded-[14px] p-5 space-y-4">
+              <div className="flex items-center gap-2 font-display font-extrabold text-[#0D1B36]">
+                <UserCog className="w-5 h-5 text-[#1D4ED8]" /> เพิ่มบัญชีพนักงานใหม่
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#0D1B36] mb-1">
+                    ชื่อผู้ใช้ (อังกฤษ)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="เช่น somchai"
+                    value={newStaff.username}
+                    onChange={(e) => setNewStaff({ ...newStaff, username: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0D1B36] mb-1">ชื่อแสดงผล</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="เช่น พี่สมชาย (ครัวร้อน)"
+                    value={newStaff.display_name}
+                    onChange={(e) => setNewStaff({ ...newStaff, display_name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0D1B36] mb-1">ตำแหน่งสิทธิ์</label>
+                  <select
+                    value={newStaff.role}
+                    onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                  >
+                    <option value="staff">พนักงานหน้าร้าน / แคชเชียร์</option>
+                    <option value="kitchen">หัวหน้าครัว / พนักงานครัว</option>
+                    <option value="owner">ผู้จัดการร้าน (สิทธิ์เต็ม)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0D1B36] mb-1">
+                    รหัส PIN (4–6 หลัก)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    maxLength={6}
+                    placeholder="เช่น 4567"
+                    value={newStaff.pin}
+                    onChange={(e) =>
+                      setNewStaff({ ...newStaff, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36] tabular-nums"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="btn-sailom px-5 py-2.5 rounded-[10px] font-display font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> เพิ่มพนักงาน
+                </button>
+              </div>
+            </form>
+
+            <div className="card-shell rounded-[14px] overflow-hidden">
+              <div className="divide-y divide-[#EAE6D1]">
+                {staffUsers.map((u) => {
+                  const badge = ROLE_LABELS[u.role] || ROLE_LABELS.staff;
+                  return (
+                    <div
+                      key={u.id}
+                      className="p-4 flex items-center justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-display font-bold text-sm text-[#0D1B36]">
+                            {u.display_name}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-[5px] text-[11px] font-bold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#4B5870] mt-0.5">
+                          ชื่อผู้ใช้: {u.username}
+                        </p>
+                      </div>
+                      {u.id !== staff.id && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStaff(u)}
+                          className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                          title="ลบบัญชีพนักงาน"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

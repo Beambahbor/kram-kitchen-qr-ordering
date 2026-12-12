@@ -1,4 +1,5 @@
 const { db } = require('./database');
+const { hashPin } = require('../middleware/staffAuth');
 
 const SPICE_OPTION = {
   id: 'spice',
@@ -403,6 +404,21 @@ function seedDatabase() {
     const insertTable = db.prepare('INSERT INTO tables (table_code, zone, seats, status) VALUES (?, ?, ?, ?)');
     for (const t of tables) {
       insertTable.run(t.code, t.zone, t.seats, 'available');
+    }
+  }
+
+  const staffCount = db.prepare('SELECT COUNT(*) as count FROM staff_users').get().count;
+  if (staffCount === 0) {
+    const defaultStaff = [
+      { username: 'owner', display_name: 'ผู้จัดการร้าน', role: 'owner', pin: '1111' },
+      { username: 'staff', display_name: 'พนักงานหน้าร้าน', role: 'staff', pin: '2222' },
+      { username: 'kitchen', display_name: 'หัวหน้าครัว', role: 'kitchen', pin: '3333' },
+    ];
+    const insertStaff = db.prepare(
+      'INSERT INTO staff_users (username, display_name, role, pin_hash, is_active) VALUES (?, ?, ?, ?, 1)'
+    );
+    for (const s of defaultStaff) {
+      insertStaff.run(s.username, s.display_name, s.role, hashPin(s.pin));
     }
   }
 }

@@ -45,6 +45,7 @@ export default function App() {
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/bill" element={<BillAndTrackingPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/staff" element={<AdminPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </TableSessionProvider>
