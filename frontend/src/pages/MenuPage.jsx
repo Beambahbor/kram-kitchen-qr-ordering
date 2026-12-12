@@ -307,7 +307,7 @@ export default function MenuPage() {
               <br />
               รสจัดจ้าน
               <br />
-              ถึงโต๊ะ.
+              ถึงโต๊ะ
             </h1>
           </div>
 
