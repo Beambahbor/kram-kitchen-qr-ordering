@@ -18,10 +18,10 @@ function ToastBanner() {
       className="fixed top-4 inset-x-4 sm:inset-x-auto sm:right-5 z-[60] flex justify-center sm:justify-end pointer-events-none"
     >
       <div
-        className={`animate-sheet-up pointer-events-auto max-w-sm px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 border ${
+        className={`animate-sheet-open pointer-events-auto max-w-sm px-4 py-2.5 rounded-[10px] shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 border ${
           isError
-            ? 'bg-rose-700 border-rose-500/50 text-white'
-            : 'bg-[#071530]/95 border-sky-400/40 text-white backdrop-blur-md'
+            ? 'bg-rose-700 border-rose-500/40 text-white'
+            : 'bg-[#061126] border-sky-400/30 text-white'
         }`}
       >
         {isError ? (

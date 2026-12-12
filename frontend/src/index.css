@@ -1,17 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --kram-sky: #38bdf8;
-  --kram-cyan: #0ea5e9;
-  --kram-azure: #0284c7;
-  --kram-royal: #1d4ed8;
-  --kram-deep: #1e3a8a;
-  --kram-midnight: #0b1e4a;
-  --kram-footer: #040e1f;
-  --card-cream: #fdfceb;
-  --card-cream-hover: #fffef5;
-  --ink-dark: #0f172a;
-  --ink-muted: #475569;
+  --gulf-sky: #0ea5e9;
+  --sea-azure: #0284c7;
+  --coastal-cobalt: #1d4ed8;
+  --twilight-navy: #0d1f4d;
+  --deep-pier: #061126;
+  --warm-shell: #faf8ec;
+  --warm-shell-border: #e4e0cc;
+  --ink-navy: #0d1b36;
+  --ink-slate: #4b5870;
+  --sand-gold: #fde68a;
 }
 
 html {
@@ -21,15 +20,15 @@ html {
 
 body {
   font-family: 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: var(--kram-midnight);
+  background-color: var(--twilight-navy);
   color: #ffffff;
-  caret-color: var(--kram-sky);
+  caret-color: var(--gulf-sky);
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background-color: #38bdf8;
-  color: #061326;
+  background-color: #7dd3fc;
+  color: var(--deep-pier);
 }
 
 :focus-visible {
@@ -45,20 +44,8 @@ h1, h2, h3, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Main Animated Flowing Sky-Blue to Deep-Navy Gradient */
-@keyframes kramFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes kramFlowDiagonal {
+/* Signature kinetic surface: smooth oceanic sky-to-navy flow */
+@keyframes sailomTide {
   0% {
     background-position: 0% 0%;
   }
@@ -70,96 +57,73 @@ h1, h2, h3, .font-display {
   }
 }
 
-.bg-kram-flow {
+@keyframes sailomWave {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.bg-sailom-flow {
   background: linear-gradient(
     135deg,
     #38bdf8 0%,
-    #0284c7 16%,
-    #1d4ed8 34%,
-    #172554 52%,
-    #1e40af 68%,
-    #0ea5e9 84%,
-    #1e3a8a 100%
+    #0284c7 18%,
+    #1d4ed8 38%,
+    #0f2454 58%,
+    #1e40af 76%,
+    #0ea5e9 92%,
+    #172554 100%
   );
   background-size: 280% 280%;
-  animation: kramFlowDiagonal 9s ease-in-out infinite;
+  animation: sailomTide 12s ease-in-out infinite;
 }
 
-/* Brighter Electric Sky-to-Cobalt Flowing Gradient for Feature Banner & Highlights */
-.bg-kram-flow-bright {
+/* Luminous coastal sky banner — distinct tonal separation from the deep canvas */
+.bg-sailom-banner {
   background: linear-gradient(
-    115deg,
+    118deg,
     #7dd3fc 0%,
-    #0ea5e9 26%,
-    #2563eb 58%,
-    #1e40af 82%,
+    #38bdf8 26%,
+    #0ea5e9 58%,
+    #0284c7 84%,
     #38bdf8 100%
   );
   background-size: 240% 240%;
-  animation: kramFlow 6s ease-in-out infinite;
+  animation: sailomWave 8s ease-in-out infinite;
 }
 
-/* Flowing Blue Gradient Button */
-.btn-kram-flow {
-  background: linear-gradient(
-    110deg,
-    #0ea5e9 0%,
-    #2563eb 48%,
-    #1e3a8a 75%,
-    #0ea5e9 100%
-  );
-  background-size: 260% 260%;
-  animation: kramFlow 5.5s ease-in-out infinite;
+/* Decisive solid primary CTA — quiet, crisp, non-spinning */
+.btn-sailom {
+  background-color: var(--twilight-navy);
   color: #ffffff;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.18s ease,
-    box-shadow 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
-.btn-kram-flow:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow: 0 12px 26px -10px rgba(14, 165, 233, 0.55);
+.btn-sailom:hover:not(:disabled) {
+  background-color: var(--coastal-cobalt);
 }
 
-.btn-kram-flow:active:not(:disabled) {
-  transform: scale(0.98);
+.btn-sailom:active:not(:disabled) {
+  background-color: var(--deep-pier);
 }
 
-/* Signature LITE BITE Cream-Ivory Card */
-.card-cream {
-  background-color: var(--card-cream);
-  color: var(--ink-dark);
-  box-shadow: 0 14px 30px -16px rgba(4, 14, 31, 0.55);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.18s ease,
-    box-shadow 0.22s ease;
+/* Editorial warm-shell card (quiet, zero bounce) */
+.card-shell {
+  background-color: var(--warm-shell);
+  color: var(--ink-navy);
 }
 
-.card-cream-interactive:hover {
-  background-color: var(--card-cream-hover);
-  transform: translateY(-3px);
-  box-shadow: 0 22px 38px -16px rgba(4, 14, 31, 0.65);
-}
-
-/* Gentle floating dish animation in Hero */
-@keyframes heroPlateFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.animate-hero-float {
-  animation: heroPlateFloat 6s ease-in-out infinite;
-}
-
-/* Sheet / modal entrance */
-@keyframes sheetUp {
+/* Modal entrance (user-triggered only) */
+@keyframes sheetOpen {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -167,22 +131,21 @@ h1, h2, h3, .font-display {
   }
 }
 
-.animate-sheet-up {
-  animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-sheet-open {
+  animation: sheetOpen 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #08183a;
+  background: var(--deep-pier);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1d4ed8;
+  background: #1e40af;
   border-radius: 9999px;
 }
 
@@ -200,10 +163,8 @@ h1, h2, h3, .font-display {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-kram-flow,
-  .bg-kram-flow-bright,
-  .btn-kram-flow,
-  .animate-hero-float {
+  .bg-sailom-flow,
+  .bg-sailom-banner {
     animation: none;
   }
 }

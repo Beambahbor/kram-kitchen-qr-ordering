@@ -63,27 +63,23 @@ export default function BillAndTrackingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-kram-flow text-white pb-28">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#0B2259]/80 backdrop-blur-md border-b border-white/10">
+    <div className="min-h-screen bg-sailom-flow text-white pb-28">
+      <header className="sticky top-0 z-30 bg-[#0B2259]/35 backdrop-blur-md">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate(`/?table=${activeTable}`)}
               aria-label="กลับหน้าเมนู"
-              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+              className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display font-extrabold text-base sm:text-lg text-white truncate">
-                ออเดอร์ & บิล · โต๊ะ {activeTable}
+              <h1 className="font-display font-extrabold text-base sm:text-lg text-white truncate tabular-nums">
+                ออเดอร์และบิลโต๊ะ {activeTable}
               </h1>
-              <p className="text-xs text-sky-200 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                อัปเดตสถานะครัวอัตโนมัติทุก 5 วินาที
-              </p>
+              <p className="text-xs text-sky-100/80">อัปเดตสถานะครัวอัตโนมัติ</p>
             </div>
           </div>
 
@@ -91,7 +87,7 @@ export default function BillAndTrackingPage() {
             <button
               type="button"
               onClick={() => setCallOpen(true)}
-              className="h-9 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-display font-semibold flex items-center gap-1.5 transition cursor-pointer"
+              className="h-9 px-3 rounded-full bg-white/12 hover:bg-white/22 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
             >
               <BellRing className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">เรียกพนักงาน</span>
@@ -99,7 +95,7 @@ export default function BillAndTrackingPage() {
             <button
               type="button"
               onClick={() => setTablePickerOpen(true)}
-              className="h-9 px-3.5 rounded-full bg-white text-[#0F172A] hover:bg-sky-50 text-xs font-display font-bold flex items-center gap-1 transition cursor-pointer tabular-nums"
+              className="h-9 px-3.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-bold flex items-center gap-1 transition cursor-pointer tabular-nums"
             >
               <span>โต๊ะ {activeTable}</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
@@ -110,75 +106,73 @@ export default function BillAndTrackingPage() {
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {orders.length === 0 ? (
-          <div className="card-cream rounded-3xl p-10 text-center space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-sky-100 text-[#1D4ED8] flex items-center justify-center mx-auto">
-              <ChefHat className="w-8 h-8" />
+          <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
+            <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#0D1B36] flex items-center justify-center mx-auto">
+              <ChefHat className="w-7 h-7" />
             </div>
             <div>
-              <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
+              <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
                 ยังไม่มีออเดอร์สำหรับโต๊ะ {activeTable}
               </h2>
-              <p className="text-sm text-[#475569] mt-1">
-                กลับไปเลือกเมนูอร่อยๆ จากหน้าเมนูแล้วส่งเข้าครัวได้เลยครับ
+              <p className="text-sm text-[#4B5870] mt-1">
+                เลือกเมนูอาหารจากหน้าร้านแล้วส่งเข้าครัวได้เลย
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate(`/?table=${activeTable}`)}
-              className="btn-kram-flow px-6 py-3 rounded-full font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+              className="btn-sailom px-6 py-3 rounded-[10px] font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              กลับไปสั่งอาหาร
+              เลือกเมนูอาหาร
             </button>
           </div>
         ) : (
           <>
-            {/* Order Rounds */}
             <div className="space-y-4">
               {orders.map((order) => {
                 const currentIdx = getStepIndex(order.order_status);
                 return (
-                  <div key={order.id} className="card-cream rounded-2xl p-5 space-y-4">
+                  <div key={order.id} className="card-shell rounded-[14px] p-5 space-y-4">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-3 py-1 rounded-full btn-kram-flow font-display font-bold text-xs tabular-nums">
+                      <div className="flex items-center gap-2.5">
+                        <span className="px-2.5 py-1 rounded-[6px] bg-[#0D1F4D] text-white font-display font-bold text-xs tabular-nums">
                           รอบที่ {order.round_number}
                         </span>
-                        <span className="font-display font-bold text-sm text-[#0F172A] tabular-nums">
+                        <span className="font-display font-bold text-sm text-[#0D1B36] tabular-nums">
                           {order.order_code}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2.5 text-xs">
+                      <div className="flex items-center gap-3 text-xs">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-bold ${
+                          className={`px-2.5 py-0.5 rounded-[6px] font-semibold ${
                             order.payment_status === 'paid'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
+                              ? 'bg-emerald-100 text-emerald-900'
+                              : 'bg-amber-100 text-amber-900'
                           }`}
                         >
                           {order.payment_status === 'paid' ? 'ชำระแล้ว' : 'รอชำระเงิน'}
                         </span>
-                        <span className="text-[#64748B] flex items-center gap-1 tabular-nums">
+                        <span className="text-[#4B5870] flex items-center gap-1 tabular-nums">
                           <Clock className="w-3.5 h-3.5" />
                           {order.created_at?.slice(11, 16)}
                         </span>
                       </div>
                     </div>
 
-                    {/* Progress Stepper */}
                     <div className="grid grid-cols-4 gap-2 pt-1">
                       {STATUS_STEPS.map((step, idx) => {
                         const done = idx <= currentIdx;
                         return (
                           <div key={step.key} className="text-center">
                             <div
-                              className={`h-2 rounded-full mb-1.5 transition-all ${
-                                done ? 'bg-kram-flow-bright' : 'bg-[#E2DEC8]'
+                              className={`h-1.5 rounded-full mb-1.5 ${
+                                done ? 'bg-[#1D4ED8]' : 'bg-[#E4E0CC]'
                               }`}
                             />
                             <span
                               className={`text-[11px] font-display ${
-                                done ? 'font-bold text-[#1D4ED8]' : 'font-medium text-[#94A3B8]'
+                                done ? 'font-bold text-[#0D1B36]' : 'font-normal text-[#94A3B8]'
                               }`}
                             >
                               {step.label}
@@ -188,20 +182,19 @@ export default function BillAndTrackingPage() {
                       })}
                     </div>
 
-                    {/* Items list */}
                     <div className="divide-y divide-[#EAE6D1] border-t border-[#EAE6D1] pt-1">
                       {order.items.map((it) => (
                         <div key={it.id} className="py-2.5 flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#0F172A]">
+                            <p className="text-sm font-semibold text-[#0D1B36]">
                               <span className="font-display font-extrabold text-[#1D4ED8] mr-1.5 tabular-nums">
                                 {it.quantity}×
                               </span>
                               {it.item_name}
                             </p>
                             {it.selected_options?.length > 0 && (
-                              <p className="text-xs text-[#64748B] mt-0.5">
-                                {it.selected_options.map((o) => o.label).join(' · ')}
+                              <p className="text-xs text-[#4B5870] mt-0.5">
+                                {it.selected_options.map((o) => o.label).join(', ')}
                               </p>
                             )}
                             {it.item_note && (
@@ -210,7 +203,7 @@ export default function BillAndTrackingPage() {
                               </p>
                             )}
                           </div>
-                          <span className="font-display font-bold text-sm text-[#0F172A] shrink-0 tabular-nums">
+                          <span className="font-display font-bold text-sm text-[#0D1B36] shrink-0 tabular-nums">
                             ฿{(it.unit_price * it.quantity).toLocaleString()}
                           </span>
                         </div>
@@ -221,42 +214,41 @@ export default function BillAndTrackingPage() {
               })}
             </div>
 
-            {/* Consolidated Table Bill Card */}
-            <div className="card-cream rounded-2xl p-5 space-y-3.5">
-              <h3 className="font-display font-extrabold text-lg text-[#0F172A]">
-                สรุปบิลรวม · โต๊ะ {activeTable}
+            <div className="card-shell rounded-[14px] p-5 space-y-3.5">
+              <h3 className="font-display font-extrabold text-lg text-[#0D1B36]">
+                สรุปบิลรวมโต๊ะ {activeTable}
               </h3>
               <div className="space-y-1.5 text-sm tabular-nums">
-                <div className="flex justify-between text-[#334155]">
+                <div className="flex justify-between text-[#0D1B36]">
                   <span>รวมค่าอาหาร ({orders.length} รอบ)</span>
                   <span>
                     ฿{summary.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#64748B] text-xs">
-                  <span>Service Charge ({restaurant?.service_charge_rate ?? 10}%)</span>
+                <div className="flex justify-between text-[#4B5870] text-xs">
+                  <span>ค่าบริการ ({restaurant?.service_charge_rate ?? 10}%)</span>
                   <span>
                     ฿{summary.service_charge.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#64748B] text-xs">
-                  <span>VAT ({restaurant?.vat_rate ?? 7}%)</span>
+                <div className="flex justify-between text-[#4B5870] text-xs">
+                  <span>ภาษีมูลค่าเพิ่ม ({restaurant?.vat_rate ?? 7}%)</span>
                   <span>
                     ฿{summary.vat_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="flex justify-between font-display font-extrabold text-xl text-[#0F172A] pt-3 border-t border-[#E2DEC8]">
+                <div className="flex justify-between font-display font-extrabold text-xl text-[#0D1B36] pt-3 border-t border-[#E4E0CC]">
                   <span>ยอดสุทธิทั้งหมด</span>
-                  <span className="text-[#1D4ED8]">
+                  <span>
                     ฿{summary.total_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
 
               {summary.is_fully_paid && (
-                <div className="p-3.5 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-sm font-semibold flex items-center gap-2">
+                <div className="p-3.5 rounded-[10px] bg-emerald-100 border border-emerald-300 text-emerald-900 text-sm font-semibold flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                  ชำระเงินครบเรียบร้อยแล้ว ขอบคุณที่ใช้บริการครับ! (สามารถสั่งเพิ่มได้หากต้องการ)
+                  ชำระเงินครบเรียบร้อยแล้ว ขอบคุณที่ใช้บริการครับ
                 </div>
               )}
             </div>
@@ -264,14 +256,13 @@ export default function BillAndTrackingPage() {
         )}
       </main>
 
-      {/* Bottom Sticky Action Bar */}
       {orders.length > 0 && (
-        <div className="fixed bottom-0 inset-x-0 z-30 bg-[#040E1F]/92 backdrop-blur-md border-t border-white/15 px-4 py-3">
+        <div className="fixed bottom-0 inset-x-0 z-30 bg-[#061126]/95 border-t border-white/10 px-4 py-3">
           <div className="max-w-3xl mx-auto flex gap-2.5">
             <button
               type="button"
               onClick={() => navigate(`/?table=${activeTable}`)}
-              className="px-4 py-3 rounded-full bg-white text-[#0F172A] font-display font-bold text-sm hover:bg-sky-50 flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="px-4 py-3 rounded-[10px] bg-white text-[#0D1B36] font-display font-bold text-sm hover:bg-[#FAF8EC] flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
               สั่งเพิ่ม
@@ -280,13 +271,13 @@ export default function BillAndTrackingPage() {
               <button
                 type="button"
                 onClick={() => setPayOpen(true)}
-                className="flex-1 btn-kram-flow px-5 py-3 rounded-full font-display font-bold text-sm flex items-center justify-between cursor-pointer"
+                className="flex-1 bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] px-5 py-3 rounded-[10px] font-display font-extrabold text-sm flex items-center justify-between transition cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <CreditCard className="w-4 h-4" />
-                  เช็กบิล / ชำระเงิน
+                  ชำระเงิน
                 </span>
-                <span className="tabular-nums font-extrabold">
+                <span className="tabular-nums">
                   ฿{summary.unpaid_total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </button>

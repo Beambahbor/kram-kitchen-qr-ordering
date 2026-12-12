@@ -44,7 +44,7 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
       clearCart();
       setCustomerNote('');
       await refreshTableSession(activeTable);
-      showToast(`ส่งออเดอร์รอบที่ ${order.round_number} โต๊ะ ${activeTable} เข้าครัวแล้ว`);
+      showToast(`ส่งออเดอร์รอบที่ ${order.round_number} เข้าครัวแล้ว`);
       onClose();
       if (onOrderSuccess) onOrderSuccess(order);
     } catch (err) {
@@ -56,68 +56,66 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#040E1F]/70 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-[#061126]/70"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#FDFCEB] text-[#0F172A] h-full flex flex-col shadow-2xl"
+        className="w-full max-w-md bg-[#FAF8EC] text-[#0D1B36] h-full flex flex-col shadow-2xl"
       >
-        {/* Flowing Blue Header */}
-        <div className="bg-kram-flow px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 border-b border-[#E4E0CC] bg-white flex items-center justify-between shrink-0">
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-display font-bold text-lg tabular-nums">
-                ตะกร้า · โต๊ะ {activeTable}
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-display font-extrabold text-lg text-[#0D1B36] tabular-nums">
+                ตะกร้าโต๊ะ {activeTable}
               </h3>
               {onChangeTable && (
                 <button
                   type="button"
                   onClick={onChangeTable}
-                  className="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-semibold transition cursor-pointer"
+                  className="text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
                 >
                   เปลี่ยนโต๊ะ
                 </button>
               )}
             </div>
-            <p className="text-xs text-sky-100 mt-0.5">ตรวจสอบรายการก่อนกดส่งเข้าครัว</p>
+            <p className="text-xs text-[#4B5870] mt-0.5">ตรวจสอบรายการก่อนส่งเข้าครัว</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิดตะกร้า"
-            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Cart Items */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-16">
-              <div className="w-14 h-14 rounded-2xl bg-[#EFECE0] text-[#475569] flex items-center justify-center mb-3.5">
+              <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#4B5870] flex items-center justify-center mb-3.5">
                 <ShoppingBag className="w-6 h-6" />
               </div>
-              <p className="font-display font-bold text-base text-[#0F172A]">
-                ยังไม่มีรายการในตะกร้า
+              <p className="font-display font-bold text-base text-[#0D1B36]">
+                ยังไม่มีอาหารในตะกร้า
               </p>
-              <p className="text-sm text-[#475569] mt-1">
-                เลือกเมนูอร่อยจากหน้าร้านได้เลยครับ
+              <p className="text-sm text-[#4B5870] mt-1">
+                เลือกเมนูที่ต้องการจากหน้าร้านได้เลย
               </p>
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#475569] tabular-nums">
+                <span className="text-xs font-semibold text-[#4B5870] tabular-nums">
                   {cart.length} รายการ
                 </span>
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="text-xs text-[#64748B] hover:text-rose-600 flex items-center gap-1 cursor-pointer transition"
+                  className="text-xs text-[#64748B] hover:text-rose-700 flex items-center gap-1 cursor-pointer transition"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> ล้างตะกร้า
+                  <Trash2 className="w-3.5 h-3.5" /> ล้างทั้งหมด
                 </button>
               </div>
 
@@ -125,30 +123,30 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
                 {cart.map((item) => (
                   <div
                     key={item.key}
-                    className="p-3.5 rounded-2xl bg-white border border-[#E7E4D0] flex gap-3"
+                    className="p-3.5 rounded-[12px] bg-white border border-[#E4E0CC] flex gap-3"
                   >
                     <img
                       src={item.image_url}
                       alt={item.name}
-                      className="w-16 h-16 rounded-xl object-cover bg-[#EFECE0] shrink-0"
+                      className="w-16 h-16 rounded-[8px] object-cover bg-[#EFECE0] shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-display font-bold text-sm text-[#0F172A] leading-snug">
+                      <h4 className="font-display font-bold text-sm text-[#0D1B36] leading-snug">
                         {item.name}
                       </h4>
                       {item.selected_options?.length > 0 && (
                         <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
-                          {item.selected_options.map((o) => o.label).join(' · ')}
+                          {item.selected_options.map((o) => o.label).join(', ')}
                         </p>
                       )}
                       {item.item_note && (
                         <p className="text-xs text-[#1D4ED8] mt-0.5">หมายเหตุ: {item.item_note}</p>
                       )}
                       <div className="flex items-center justify-between mt-2.5">
-                        <span className="font-display font-extrabold text-sm text-[#1D4ED8] tabular-nums">
+                        <span className="font-display font-extrabold text-sm text-[#0D1B36] tabular-nums">
                           ฿{(item.unit_price * item.quantity).toLocaleString()}
                         </span>
-                        <div className="flex items-center bg-[#FDFCEB] border border-[#D8D4BC] rounded-full p-0.5">
+                        <div className="flex items-center bg-[#FAF8EC] border border-[#D4CEB6] rounded-full p-0.5">
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.key, -1)}
@@ -157,14 +155,14 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="w-7 text-center text-xs font-extrabold text-[#0F172A] tabular-nums">
+                          <span className="w-7 text-center text-xs font-extrabold text-[#0D1B36] tabular-nums">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.key, 1)}
                             aria-label={`เพิ่ม ${item.name}`}
-                            className="w-7 h-7 rounded-full btn-kram-flow flex items-center justify-center cursor-pointer"
+                            className="w-7 h-7 rounded-full bg-[#0D1F4D] text-white hover:bg-[#1D4ED8] flex items-center justify-center cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
@@ -178,7 +176,7 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
               <div className="pt-1">
                 <label
                   htmlFor="cart-order-note"
-                  className="block text-xs font-bold text-[#334155] mb-1.5"
+                  className="block text-xs font-bold text-[#0D1B36] mb-1.5"
                 >
                   หมายเหตุถึงครัวสำหรับออเดอร์รอบนี้
                 </label>
@@ -187,33 +185,32 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
                   type="text"
                   value={customerNote}
                   onChange={(e) => setCustomerNote(e.target.value)}
-                  placeholder="เช่น ขอเสิร์ฟเครื่องดื่มก่อน, ขอจานแบ่ง 2 ใบ"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8D4BC] focus:border-[#1D4ED8] outline-none text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition"
+                  placeholder="เช่น ขอเสิร์ฟเครื่องดื่มก่อน ขอจานแบ่ง 2 ใบ"
+                  className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36] placeholder:text-[#94A3B8]"
                 />
               </div>
             </>
           )}
         </div>
 
-        {/* Summary Footer */}
         {cart.length > 0 && (
-          <div className="p-5 border-t border-[#E7E4D0] bg-white space-y-3.5 shrink-0">
+          <div className="p-5 border-t border-[#E4E0CC] bg-white space-y-3.5 shrink-0">
             <div className="space-y-1.5 text-sm tabular-nums">
-              <div className="flex justify-between text-[#475569]">
+              <div className="flex justify-between text-[#4B5870]">
                 <span>ค่าอาหารรอบนี้</span>
                 <span>฿{cartSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between text-[#64748B] text-xs">
-                <span>Service Charge ({scRate}%)</span>
+                <span>ค่าบริการ ({scRate}%)</span>
                 <span>฿{serviceCharge.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between text-[#64748B] text-xs">
-                <span>VAT ({vatRate}%)</span>
+                <span>ภาษีมูลค่าเพิ่ม ({vatRate}%)</span>
                 <span>฿{vatAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
-              <div className="flex justify-between font-display font-extrabold text-base text-[#0F172A] pt-2.5 border-t border-[#EFECE0]">
+              <div className="flex justify-between font-display font-extrabold text-base text-[#0D1B36] pt-2.5 border-t border-[#EFECE0]">
                 <span>ยอดรวมรอบนี้</span>
-                <span className="text-[#1D4ED8]">
+                <span>
                   ฿{total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </div>
@@ -223,10 +220,10 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
               type="button"
               onClick={handleSubmitOrder}
               disabled={submitting}
-              className="w-full btn-kram-flow py-3.5 rounded-full font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <ChefHat className="w-4 h-4" />
-              {submitting ? 'กำลังส่งออเดอร์เข้าครัว...' : `ยืนยันส่งเข้าครัว (โต๊ะ ${activeTable})`}
+              {submitting ? 'กำลังส่งเข้าครัว...' : `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`}
             </button>
           </div>
         )}

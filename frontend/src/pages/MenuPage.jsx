@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -6,20 +6,12 @@ import {
   Receipt,
   Plus,
   Minus,
-  Flame,
   ChevronDown,
-  ChevronRight,
   UtensilsCrossed,
   X,
   ShoppingBag,
-  ArrowUpRight,
   MapPin,
 } from 'lucide-react';
-
-const SAILOM_MAPS_URL =
-  'https://www.google.com/maps/place/%E0%B8%AA%E0%B8%B2%E0%B8%A2%E0%B8%A5%E0%B8%A1+%E0%B8%9A%E0%B8%B2%E0%B8%87%E0%B8%9B%E0%B8%B9/@13.5383587,95.734959,7z/data=!4m10!1m2!2m1!1z4LmC4Lil4LmA4LiE4LiK4Lix4LmI4LiZIOC4o-C5ieC4suC4meC4quC4suC4ouC4peC4oQ!3m6!1s0x30e2a74fea35dd8b:0xb7146605b32b9914!8m2!3d13.5383587!4d100.6128887!15sCjTguYLguKXguYDguITguIrguLHguYjguJkg4Lij4LmJ4Liy4LiZ4Liq4Liy4Lii4Lil4LihWjciNeC5guC4peC5gOC4hOC4iuC4seC5iOC4mSDguKPguYnguLLguJkg4Liq4Liy4Lii4Lil4LihkgESc2VhZm9vZF9yZXN0YXVyYW50mgEkQ2hkRFNVaE5NRzluUzBWSlEwRm5TVU5VTTNaZk5HbDNSUkFC4AEA-gEECHsQSQ!16s%2Fg%2F1pzw399w2?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D';
-const SAILOM_MAPS_EMBED =
-  'https://maps.google.com/maps?q=13.5383587,100.6128887&hl=th&z=15&output=embed';
 import { api } from '../api/client';
 import { useTableSession } from '../context/TableSessionContext';
 import ItemCustomizeModal from '../components/ItemCustomizeModal';
@@ -27,13 +19,18 @@ import CartDrawer from '../components/CartDrawer';
 import CallStaffModal from '../components/CallStaffModal';
 import TablePickerModal from '../components/TablePickerModal';
 
+const SAILOM_MAPS_URL =
+  'https://www.google.com/maps/place/%E0%B8%AA%E0%B8%B2%E0%B8%A2%E0%B8%A5%E0%B8%A1+%E0%B8%9A%E0%B8%B2%E0%B8%87%E0%B8%9B%E0%B8%B9/@13.5383587,95.734959,7z/data=!4m10!1m2!2m1!1z4LmC4Lil4LmA4LiE4LiK4Lix4LmI4LiZIOC4o-C5ieC4suC4meC4quC4suC4ouC4peC4oQ!3m6!1s0x30e2a74fea35dd8b:0xb7146605b32b9914!8m2!3d13.5383587!4d100.6128887!15sCjTguYLguKXguYDguITguIrguLHguYjguJkg4Lij4LmJ4Liy4LiZ4Liq4Liy4Lii4Lil4LihWjciNeC5guC4peC5gOC4hOC4iuC4seC5iOC4mSDguKPguYnguLLguJkg4Liq4Liy4Lii4Lil4LihkgESc2VhZm9vZF9yZXN0YXVyYW50mgEkQ2hkRFNVaE5NRzluUzBWSlEwRm5TVU5VTTNaZk5HbDNSUkFC4AEA-gEECHsQSQ!16s%2Fg%2F1pzw399w2?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D';
+const SAILOM_MAPS_EMBED =
+  'https://maps.google.com/maps?q=13.5383587,100.6128887&hl=th&z=15&output=embed';
+
 function DishImage({ src, alt, className, eager = true }) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-[#EFECE0] text-[#94A3B8]">
-        <UtensilsCrossed className="w-7 h-7 opacity-60" />
+        <UtensilsCrossed className="w-6 h-6 opacity-50" />
       </div>
     );
   }
@@ -53,6 +50,7 @@ function DishImage({ src, alt, className, eager = true }) {
 export default function MenuPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const searchInputRef = useRef(null);
   const {
     restaurant,
     tableCode,
@@ -70,16 +68,15 @@ export default function MenuPage() {
   const [items, setItems] = useState([]);
   const [activeCat, setActiveCat] = useState('all');
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [showAllMenu, setShowAllMenu] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [heroSlide, setHeroSlide] = useState(0);
 
   const [selectedItem, setSelectedItem] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [callStaffOpen, setCallStaffOpen] = useState(false);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
 
-  // Sync URL ?table= param
   useEffect(() => {
     const fromUrl = searchParams.get('table');
     if (fromUrl && fromUrl.toUpperCase() !== tableCode) {
@@ -108,6 +105,12 @@ export default function MenuPage() {
     };
   }, [showToast]);
 
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
+
   const cartByItemId = useMemo(() => {
     const map = {};
     for (const entry of cart) {
@@ -132,8 +135,6 @@ export default function MenuPage() {
     });
   }, [items, activeCat, search]);
 
-  // Show exact 6-card LITE BITE showcase grid by default when viewing "ทั้งหมด" with no search,
-  // expandable to all 20 items in 1 click (or immediately shows all items of a selected category).
   const displayedItems = useMemo(() => {
     if (activeCat === 'all' && !search.trim() && !showAllMenu) {
       return filteredItems.slice(0, 6);
@@ -141,15 +142,10 @@ export default function MenuPage() {
     return filteredItems;
   }, [filteredItems, activeCat, search, showAllMenu]);
 
-  // Hero signature dishes (3 round/plated dishes)
-  const heroDishes = useMemo(() => {
-    const picks = items.filter((i) => i.is_popular).slice(0, 3);
-    return picks.length > 0 ? picks : items.slice(0, 3);
+  const heroSignatureItem = useMemo(() => {
+    return items.find((i) => i.name.includes('ผัดไทย')) || items[0] || null;
   }, [items]);
 
-  const activeHeroDish = heroDishes[heroSlide % Math.max(1, heroDishes.length)] || null;
-
-  // 2 large editorial feature cards under "Look Menu"
   const editorialPicks = useMemo(() => {
     if (items.length < 2) return items;
     const tomYum = items.find((i) => i.name.includes('หม้อไฟ')) || items[2] || items[0];
@@ -157,7 +153,6 @@ export default function MenuPage() {
     return [tomYum, steak].filter(Boolean);
   }, [items]);
 
-  // 5 strip thumbnails inside the bright callout banner
   const bannerStripItems = useMemo(() => {
     if (items.length <= 5) return items;
     const desiredIndices = [1, 4, 8, 11, 18];
@@ -193,24 +188,25 @@ export default function MenuPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const activeTable = tableCode || 'A01';
   const activeOrderCount = tableSession?.orders?.length || 0;
+  const brandName = restaurant?.name?.split('(')[0]?.trim() || 'สายลม';
 
   return (
-    <div className="min-h-screen bg-kram-flow text-white flex flex-col">
-      {/* 1. LITE BITE Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-[#0A1D4D]/35 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Left: Brand Wordmark + Nav Links */}
-          <div className="flex items-center gap-6 lg:gap-8 min-w-0">
+    <div className="min-h-screen bg-sailom-flow text-white flex flex-col">
+      {/* Top Navigation */}
+      <header className="sticky top-0 z-30 bg-[#0B2259]/30 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-7 min-w-0">
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="font-display font-extrabold text-base sm:text-lg tracking-tight text-white shrink-0 cursor-pointer"
             >
-              {restaurant?.name?.split('(')[0]?.trim() || 'สายลม'}
+              {brandName}
             </button>
 
-            <nav className="hidden md:flex items-center gap-5 text-[11px] font-semibold tracking-wider text-white/85">
+            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-white/85">
               <button
                 type="button"
                 onClick={() => scrollToMenu('all')}
@@ -221,21 +217,21 @@ export default function MenuPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const el = document.getElementById('look-menu');
+                  const el = document.getElementById('featured-menu');
                   if (el) el.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="hover:text-white transition cursor-pointer"
               >
-                เมนูไฮไลต์
+                จานเด็ด
               </button>
               <button
                 type="button"
-                onClick={() => navigate(`/bill?table=${tableCode || 'A01'}`)}
-                className="hover:text-white transition flex items-center gap-1 cursor-pointer"
+                onClick={() => navigate(`/bill?table=${activeTable}`)}
+                className="hover:text-white transition flex items-center gap-1.5 cursor-pointer"
               >
-                <span>ออเดอร์ / บิล</span>
+                <span>บิลของโต๊ะ</span>
                 {activeOrderCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-sky-400 text-[#040E1F] text-[10px] font-extrabold tabular-nums">
+                  <span className="px-1.5 py-0.2 rounded-full bg-white text-[#061126] text-[10px] font-bold tabular-nums">
                     {activeOrderCount}
                   </span>
                 )}
@@ -257,187 +253,106 @@ export default function MenuPage() {
             </nav>
           </div>
 
-          {/* Right: Sailom Bangpu Location Meta + Crisp White Pill Table Button */}
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-5 shrink-0">
             <a
               href={SAILOM_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden lg:flex items-center gap-1.5 text-[10px] leading-tight text-sky-100/90 hover:text-white text-right transition group"
-              title="เปิดแผนที่ร้าน สายลม บางปู บน Google Maps"
+              className="hidden lg:block text-[11px] leading-snug text-right text-sky-100/85 hover:text-white transition"
             >
-              <div>
-                <p className="font-bold text-white tracking-wide flex items-center justify-end gap-1">
-                  <MapPin className="w-3 h-3 text-sky-300" />
-                  <span>สายลม บางปู</span>
-                </p>
-                <p className="text-sky-200/85 group-hover:underline">
-                  บางปู สมุทรปราการ · เปิดแผนที่ ↗
-                </p>
-              </div>
+              <span className="block font-semibold text-white">สายลม บางปู</span>
+              <span className="block text-[10px] text-sky-100/75">บางปู สมุทรปราการ</span>
             </a>
 
-            {/* Mobile Quick Utility Buttons */}
             <button
               type="button"
               onClick={() => setCallStaffOpen(true)}
               aria-label="เรียกพนักงาน"
-              className="md:hidden w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              className="md:hidden w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
             >
               <BellRing className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/bill?table=${tableCode || 'A01'}`)}
-              aria-label="ออเดอร์และบิล"
-              className="md:hidden relative w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              onClick={() => navigate(`/bill?table=${activeTable}`)}
+              aria-label="ดูบิลของโต๊ะ"
+              className="md:hidden relative w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
             >
               <Receipt className="w-4 h-4" />
               {activeOrderCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-sky-300 text-[#040E1F] text-[9px] font-black flex items-center justify-center tabular-nums">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-white text-[#061126] text-[9px] font-bold flex items-center justify-center tabular-nums">
                   {activeOrderCount}
                 </span>
               )}
             </button>
 
-            {/* White Pill CTA (Exact match to LITE BITE's top-right white pill) */}
             <button
               type="button"
               onClick={() => setTablePickerOpen(true)}
-              className="px-3.5 sm:px-4 py-1.5 rounded-full bg-white text-[#0F172A] hover:bg-sky-50 font-display font-bold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer tabular-nums"
+              className="px-4 py-1.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] font-display font-bold text-xs flex items-center gap-1.5 transition cursor-pointer tabular-nums"
             >
-              <span>{tableCode ? `โต๊ะ ${tableCode}` : 'เลือกโต๊ะ'}</span>
+              <span>โต๊ะ {activeTable}</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-28">
-        {/* 2. ICONIC LITE BITE HERO: Massive 3-line Stacked Headline Left + Dramatic Floating Dish Right */}
-        <section className="pt-8 pb-10 sm:pt-12 sm:pb-16 grid grid-cols-1 md:grid-cols-12 items-center gap-8 md:gap-4">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-24">
+        {/* Hero: Pure Stacked Editorial Typography Left + Bespoke Culinary Photograph Right */}
+        <section className="pt-8 pb-10 sm:pt-12 sm:pb-16 grid grid-cols-1 md:grid-cols-12 items-center gap-8 md:gap-6">
           <div className="md:col-span-7 text-left">
-            <h1 className="font-display font-black text-white uppercase leading-[0.98] tracking-[-0.025em] text-[52px] sm:text-[72px] lg:text-[86px] drop-shadow-[0_10px_28px_rgba(4,14,31,0.35)]">
-              รสไทยแท้
+            <h1 className="font-display font-black text-white leading-[0.95] tracking-[-0.025em] text-[56px] sm:text-[76px] lg:text-[92px]">
+              ลมทะเล
               <br />
-              จัดจ้าน
+              รสจัดจ้าน
               <br />
               ถึงโต๊ะ.
             </h1>
-
-            {/* Compact Table System Controls right under hero headline */}
-            <div className="mt-6 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setTablePickerOpen(true)}
-                className="px-4 py-2 rounded-full bg-white text-[#0F172A] hover:bg-sky-50 font-display font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg transition cursor-pointer tabular-nums"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>
-                  โต๊ะ {tableCode || 'A01'}
-                  {tableSession?.table?.zone ? ` · ${tableSession.table.zone}` : ''}
-                </span>
-                <span className="text-[#1D4ED8] text-[11px] font-semibold">เปลี่ยนโต๊ะ</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate(`/bill?table=${tableCode || 'A01'}`)}
-                className="px-4 py-2 rounded-full bg-white/14 hover:bg-white/24 border border-white/25 text-white font-display font-semibold text-xs sm:text-sm flex items-center gap-1.5 backdrop-blur-xs transition cursor-pointer"
-              >
-                <Receipt className="w-3.5 h-3.5" />
-                <span>ออเดอร์ & บิล</span>
-                {activeOrderCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-sky-300 text-[#040E1F] text-[10px] font-black tabular-nums">
-                    {activeOrderCount}
-                  </span>
-                )}
-              </button>
-            </div>
           </div>
 
-          {/* Right: Dramatic Floating Signature Dish */}
-          <div className="md:col-span-5 flex flex-col items-center md:items-end">
-            {activeHeroDish ? (
-              <div className="relative group">
-                <button
-                  type="button"
-                  onClick={() => setSelectedItem(activeHeroDish)}
-                  aria-label={`สั่ง ${activeHeroDish.name}`}
-                  className="animate-hero-float relative w-64 h-64 sm:w-80 sm:h-80 lg:w-[356px] lg:h-[356px] rounded-full overflow-hidden ring-4 ring-white/20 shadow-[0_32px_64px_-12px_rgba(4,14,31,0.75)] cursor-pointer block"
-                >
-                  <DishImage
-                    src={activeHeroDish.image_url}
-                    alt={activeHeroDish.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    eager
-                  />
-                </button>
-
-                {/* Floating Compact Dish Caption Chip */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedItem(activeHeroDish)}
-                  className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-4 py-1.5 rounded-full bg-[#071530]/92 border border-sky-300/35 text-white text-xs font-display font-semibold shadow-xl flex items-center gap-2 hover:bg-[#0B2259] transition cursor-pointer"
-                >
-                  <span className="max-w-[170px] truncate">{activeHeroDish.name}</span>
-                  <span className="text-sky-300 font-bold tabular-nums">
-                    ฿{Number(activeHeroDish.price).toLocaleString()}
-                  </span>
-                </button>
-              </div>
-            ) : (
-              <div className="w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-white/10 animate-pulse" />
-            )}
-
-            {/* Subtle Dish Switcher Dots */}
-            {heroDishes.length > 1 && (
-              <div className="mt-7 flex items-center gap-2">
-                {heroDishes.map((dish, idx) => (
-                  <button
-                    key={dish.id}
-                    type="button"
-                    onClick={() => setHeroSlide(idx)}
-                    aria-label={`ดูเมนูแนะนำ ${dish.name}`}
-                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                      heroSlide % heroDishes.length === idx
-                        ? 'w-7 bg-white'
-                        : 'w-2 bg-white/35 hover:bg-white/60'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
+          <div className="md:col-span-5 flex justify-center md:justify-end">
+            <button
+              type="button"
+              onClick={() => heroSignatureItem && setSelectedItem(heroSignatureItem)}
+              aria-label="สั่งผัดไทยเส้นจันท์กุ้งแม่น้ำมันกุ้ง"
+              className="w-full max-w-[320px] sm:max-w-[360px] lg:max-w-[390px] aspect-square rounded-[20px] overflow-hidden shadow-[0_32px_60px_-18px_rgba(6,17,38,0.72)] cursor-pointer block text-left"
+            >
+              <img
+                src="/hero-sailom.jpg"
+                alt="ผัดไทยกุ้งแม่น้ำย่างมันเยิ้ม จานซิกเนเจอร์ร้านสายลม บางปู"
+                className="w-full h-full object-cover"
+                loading="eager"
+                decoding="async"
+              />
+            </button>
           </div>
         </section>
 
-        {/* 3. CENTERED STATEMENT HEADING (Exact match to "WHERE EVERY BITE / HITS DIFFERENT") */}
+        {/* Centered Statement + Quiet Underline Category Navigation */}
         <section id="menu-grid" className="scroll-mt-20 pt-2">
-          <div className="text-center max-w-2xl mx-auto">
-            <h2 className="font-display font-black text-white text-2xl sm:text-4xl lg:text-[42px] leading-[1.05] tracking-[-0.02em] drop-shadow-[0_4px_16px_rgba(4,14,31,0.28)]">
-              ทุกจานปรุงสดใหม่
-              <br />
-              พร้อมเสิร์ฟถึงโต๊ะ
-            </h2>
-          </div>
+          <h2 className="text-center font-display font-black text-white text-3xl sm:text-4xl lg:text-[44px] leading-[1.06] tracking-[-0.02em]">
+            สดจากทะเลบางปู
+            <br />
+            ปรุงร้อนทุกจาน
+          </h2>
 
-          {/* Clean Category Filter Strip + Compact Search */}
-          <div className="mt-6 mb-7 space-y-3">
-            <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {/* Quiet Editorial Filter Bar */}
+          <div className="mt-7 mb-7 flex flex-col items-center gap-3">
+            <div className="w-full flex items-center justify-start sm:justify-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar border-b border-white/15 pb-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveCat('all');
                   setShowAllMenu(false);
                 }}
-                className={`shrink-0 px-4 py-2 rounded-full text-xs font-display font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`shrink-0 pb-1 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition cursor-pointer ${
                   activeCat === 'all'
-                    ? 'bg-[#FDFCEB] text-[#0F172A] shadow-md'
-                    : 'bg-white/12 text-white hover:bg-white/22 border border-white/15'
+                    ? 'border-white text-white font-semibold'
+                    : 'border-transparent text-sky-100/75 hover:text-white'
                 }`}
               >
-                เมนูแนะนำ ({items.length})
+                ทั้งหมด
               </button>
               {categories.map((cat) => (
                 <button
@@ -447,59 +362,76 @@ export default function MenuPage() {
                     setActiveCat(cat.slug);
                     setShowAllMenu(true);
                   }}
-                  className={`shrink-0 px-4 py-2 rounded-full text-xs font-display font-bold whitespace-nowrap transition cursor-pointer ${
+                  className={`shrink-0 pb-1 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition cursor-pointer ${
                     activeCat === cat.slug
-                      ? 'bg-[#FDFCEB] text-[#0F172A] shadow-md'
-                      : 'bg-white/12 text-white hover:bg-white/22 border border-white/15'
+                      ? 'border-white text-white font-semibold'
+                      : 'border-transparent text-sky-100/75 hover:text-white'
                   }`}
                 >
                   {cat.name}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen((prev) => !prev);
+                  if (searchOpen) setSearch('');
+                }}
+                aria-label="ค้นหาเมนู"
+                className="shrink-0 pb-1 text-sky-100/80 hover:text-white transition cursor-pointer flex items-center gap-1 text-xs sm:text-sm"
+              >
+                {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+              </button>
             </div>
 
-            {/* Subtle Search Bar */}
-            <div className="max-w-md mx-auto relative">
-              <Search className="w-4 h-4 text-sky-200 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="ค้นหาเมนู เช่น ผัดไทย, วากิว, ต้มยำ, ชาไทย..."
-                aria-label="ค้นหาเมนูอาหาร"
-                className="w-full pl-10 pr-10 py-2.5 rounded-full bg-[#071530]/45 border border-white/20 focus:border-sky-300 focus:bg-[#071530]/70 text-xs sm:text-sm text-white placeholder:text-sky-100/70 outline-none transition"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  aria-label="ล้างคำค้นหา"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-sky-200 hover:text-white cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+            {searchOpen && (
+              <div className="w-full max-w-sm relative animate-sheet-open">
+                <Search className="w-4 h-4 text-sky-200/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="พิมพ์ชื่อเมนู เช่น ผัดไทย, ต้มยำ, ชาไทย"
+                  aria-label="ค้นหาเมนูอาหาร"
+                  className="w-full pl-10 pr-9 py-2 rounded-[10px] bg-[#061126]/50 border border-white/20 focus:border-white text-sm text-white placeholder:text-sky-100/60 outline-none"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="ล้างคำค้นหา"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-sky-200 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* 4. SIGNATURE 3-COLUMN CREAM-IVORY CARDS GRID (Exact LITE BITE Anatomy) */}
+          {/* Signature 3-Column Quiet Warm-Shell Dish Cards */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="h-80 rounded-2xl bg-[#FDFCEB]/20 animate-pulse" />
+                <div key={n} className="h-72 rounded-[14px] bg-[#FAF8EC]/20 animate-pulse" />
               ))}
             </div>
           ) : displayedItems.length === 0 ? (
-            <div className="card-cream rounded-2xl p-10 text-center space-y-3">
-              <p className="font-display font-bold text-lg text-[#0F172A]">ไม่พบเมนูที่ค้นหา</p>
-              <p className="text-sm text-[#475569]">ลองพิมพ์ชื่อเมนูอื่น หรือเลือกดูเมนูทั้งหมดครับ</p>
+            <div className="card-shell rounded-[14px] p-10 text-center space-y-3">
+              <p className="font-display font-bold text-lg text-[#0D1B36]">
+                ไม่พบเมนูที่ตรงกับคำค้นหา
+              </p>
+              <p className="text-sm text-[#4B5870]">
+                ลองเปลี่ยนคำค้นหาหรือกลับไปดูเมนูทั้งหมดของร้าน
+              </p>
               <button
                 type="button"
                 onClick={() => {
                   setSearch('');
                   setActiveCat('all');
                 }}
-                className="btn-kram-flow px-5 py-2 rounded-full text-xs font-display font-bold cursor-pointer"
+                className="btn-sailom px-5 py-2.5 rounded-[10px] text-xs font-display font-bold cursor-pointer"
               >
                 แสดงเมนูทั้งหมด
               </button>
@@ -512,7 +444,7 @@ export default function MenuPage() {
                   const inCartQty = cartByItemId[item.id]?.totalQty || 0;
 
                   return (
-                    <div
+                    <article
                       key={item.id}
                       role="button"
                       tabIndex={unavailable ? -1 : 0}
@@ -524,114 +456,91 @@ export default function MenuPage() {
                           setSelectedItem(item);
                         }
                       }}
-                      className={`card-cream rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center justify-between ${
-                        unavailable
-                          ? 'opacity-60 cursor-not-allowed'
-                          : 'card-cream-interactive cursor-pointer group'
+                      className={`card-shell rounded-[14px] p-5 pb-6 flex flex-col items-center text-center ${
+                        unavailable ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer group'
                       }`}
                     >
-                      <div className="w-full flex flex-col items-center">
-                        {/* Centered Dish Photo */}
-                        <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#EFECE0] mb-4">
-                          <DishImage
-                            src={item.image_url}
-                            alt={item.name}
-                            className={`w-full h-full object-cover transition duration-300 ${
-                              unavailable ? 'grayscale' : 'group-hover:scale-105'
-                            }`}
-                            eager
-                          />
-                          {unavailable && (
-                            <div className="absolute inset-0 bg-[#0F172A]/60 flex items-center justify-center">
-                              <span className="px-3 py-1 rounded-full bg-white text-[#0F172A] font-display font-bold text-xs">
-                                หมดชั่วคราว
-                              </span>
-                            </div>
-                          )}
-                        </div>
+                      <div className="relative w-full aspect-[4/3] rounded-[10px] overflow-hidden bg-[#EFECE0] mb-4">
+                        <DishImage
+                          src={item.image_url}
+                          alt={item.name}
+                          className={`w-full h-full object-cover ${unavailable ? 'grayscale' : ''}`}
+                          eager
+                        />
 
-                        {/* Centered Title, Price, and Short Description (Exact LITE BITE Rhythm) */}
-                        <h3 className="font-display font-extrabold text-base sm:text-[17px] text-[#0F172A] leading-snug line-clamp-1">
-                          {item.name}
-                        </h3>
-
-                        <div className="mt-1 flex items-center justify-center gap-2">
-                          <span className="font-display font-bold text-sm text-[#0F172A] tabular-nums">
-                            ฿{Number(item.price).toLocaleString()}
-                          </span>
-                          {item.is_spicy && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-700 bg-orange-100 px-1.5 py-0.5 rounded-full">
-                              <Flame className="w-2.5 h-2.5" /> เผ็ด
+                        {unavailable ? (
+                          <div className="absolute inset-0 bg-[#061126]/60 flex items-center justify-center">
+                            <span className="px-3 py-1 rounded-[6px] bg-white text-[#0D1B36] font-display font-bold text-xs">
+                              หมดชั่วคราว
                             </span>
-                          )}
-                        </div>
-
-                        <p className="text-[11px] sm:text-xs text-[#475569] mt-2 leading-relaxed line-clamp-2 max-w-[26ch]">
-                          {item.description}
-                        </p>
-                      </div>
-
-                      {/* Clean Bottom Action / Inline Stepper */}
-                      {!unavailable && (
-                        <div className="mt-4 pt-3 w-full border-t border-[#EAE6D1] flex justify-center">
-                          {inCartQty > 0 ? (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] p-1 text-white shadow-sm"
-                            >
-                              <button
-                                type="button"
-                                onClick={(e) => handleQuickMinus(e, item)}
-                                aria-label={`ลด ${item.name}`}
-                                className="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                          </div>
+                        ) : (
+                          <div className="absolute bottom-2.5 right-2.5">
+                            {inCartQty > 0 ? (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center rounded-full bg-[#061126] text-white p-0.5 shadow-md"
                               >
-                                <Minus className="w-3.5 h-3.5" />
-                              </button>
-                              <span className="min-w-[26px] text-center text-xs font-display font-bold tabular-nums">
-                                {inCartQty}
-                              </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleQuickMinus(e, item)}
+                                  aria-label={`ลด ${item.name}`}
+                                  className="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                                >
+                                  <Minus className="w-3.5 h-3.5" />
+                                </button>
+                                <span className="min-w-[22px] text-center text-xs font-display font-bold tabular-nums">
+                                  {inCartQty}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleQuickPlus(e, item)}
+                                  aria-label={`เพิ่ม ${item.name}`}
+                                  className="w-7 h-7 rounded-full bg-[#1D4ED8] hover:bg-[#2563EB] flex items-center justify-center cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
                               <button
                                 type="button"
                                 onClick={(e) => handleQuickPlus(e, item)}
-                                aria-label={`เพิ่ม ${item.name}`}
-                                className="w-7 h-7 rounded-full btn-kram-flow flex items-center justify-center cursor-pointer"
+                                aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
+                                className="w-8 h-8 rounded-full bg-[#061126]/85 hover:bg-[#1D4ED8] text-white flex items-center justify-center shadow-md transition cursor-pointer"
                               >
-                                <Plus className="w-3.5 h-3.5" />
+                                <Plus className="w-4 h-4 stroke-[2.5]" />
                               </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => handleQuickPlus(e, item)}
-                              className="px-4 py-1.5 rounded-full btn-kram-flow text-xs font-display font-bold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                              <span>เพิ่มลงตะกร้า</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <h3 className="font-display font-extrabold text-[17px] text-[#0D1B36] leading-snug line-clamp-1">
+                        {item.name}
+                      </h3>
+
+                      <p className="font-display font-bold text-sm text-[#0D1B36] mt-1 tabular-nums">
+                        ฿{Number(item.price).toLocaleString()}
+                      </p>
+
+                      <p className="text-xs text-[#4B5870] mt-2 leading-relaxed line-clamp-2 max-w-[28ch]">
+                        {item.description}
+                      </p>
+                    </article>
                   );
                 })}
               </div>
 
-              {/* Expand/Collapse Full Menu Toggle when in 6-card Showcase Mode */}
               {activeCat === 'all' && !search.trim() && filteredItems.length > 6 && (
                 <div className="mt-6 text-center">
                   <button
                     type="button"
                     onClick={() => setShowAllMenu((prev) => !prev)}
-                    className="px-6 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white font-display font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer tabular-nums"
+                    className="text-xs sm:text-sm font-medium text-white/90 hover:text-white underline underline-offset-4 cursor-pointer tabular-nums"
                   >
-                    <span>
-                      {showAllMenu
-                        ? 'ย่อกลับเป็นเมนูแนะนำ 6 จาน'
-                        : `เปิดดูเมนูทั้งหมดครบ ${filteredItems.length} รายการ`}
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform ${showAllMenu ? 'rotate-180' : ''}`}
-                    />
+                    {showAllMenu
+                      ? 'แสดงเฉพาะจานแนะนำ'
+                      : `ดูเมนูทั้งหมด ${filteredItems.length} รายการ`}
                   </button>
                 </div>
               )}
@@ -639,18 +548,17 @@ export default function MenuPage() {
           )}
         </section>
 
-        {/* 5. "Look Menu" + Live Count Bar (Exact match to LITE BITE's "Look Menu / 32") */}
-        <section id="look-menu" className="mt-12 sm:mt-16 scroll-mt-20">
+        {/* Editorial Highlight Section: Title Left + Total Count Right */}
+        <section id="featured-menu" className="mt-14 sm:mt-16 scroll-mt-20">
           <div className="flex items-baseline justify-between mb-4">
             <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight">
-              Look Menu
+              จานเด็ดประจำร้าน
             </h2>
             <span className="font-display font-black text-xl sm:text-2xl text-white tabular-nums">
               {items.length}
             </span>
           </div>
 
-          {/* 6. 2-COLUMN LARGE EDITORIAL PHOTO FEATURE CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             {editorialPicks.map((item) => (
               <div
@@ -664,22 +572,20 @@ export default function MenuPage() {
                     setSelectedItem(item);
                   }
                 }}
-                className="relative aspect-[4/3.6] rounded-2xl overflow-hidden group cursor-pointer shadow-[0_20px_40px_-16px_rgba(4,14,31,0.65)] bg-[#071530]"
+                className="relative aspect-[4/3.6] rounded-[14px] overflow-hidden cursor-pointer bg-[#061126]"
               >
                 <DishImage
                   src={item.image_url}
                   alt={item.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                  className="w-full h-full object-cover"
                   eager
                 />
-                {/* Bottom-Left Dark Rounded Overlay Card (Exact LITE BITE motif) */}
-                <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[250px] sm:max-w-[82%] bg-[#071124]/92 backdrop-blur-sm rounded-xl px-4 py-3.5 text-left border border-white/10">
+                <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[230px] sm:max-w-[78%] bg-[#061126]/92 rounded-[10px] px-4 py-3.5 text-left">
                   <h3 className="font-display font-extrabold text-sm sm:text-base text-white leading-snug">
                     {item.name}
                   </h3>
-                  <p className="text-[11px] font-semibold text-sky-300 mt-1 flex items-center gap-1 tabular-nums">
-                    <span>สั่งเลยที่โต๊ะ {tableCode || 'A01'} · ฿{Number(item.price).toLocaleString()}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  <p className="text-xs font-medium text-sky-200 mt-1 tabular-nums">
+                    สั่งจานนี้ ฿{Number(item.price).toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -687,41 +593,33 @@ export default function MenuPage() {
           </div>
         </section>
 
-        {/* 7. BRIGHT FLOWING CALLOUT BANNER WITH 5-PHOTO STRIP (Exact LITE BITE Banner Anatomy) */}
-        <section className="mt-8 sm:mt-10 rounded-2xl bg-kram-flow-bright p-6 sm:p-10 text-center shadow-[0_24px_48px_-18px_rgba(4,14,31,0.6)] border border-white/25">
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-white leading-[1.08] tracking-[-0.02em] max-w-2xl mx-auto drop-shadow-[0_2px_12px_rgba(4,14,31,0.2)]">
-            สั่งเพิ่มได้หลายรอบในบิลเดียว
+        {/* Bright Coastal Sky Callout Banner + Sharp Rectangular CTA + 5-Photo Strip */}
+        <section className="mt-8 sm:mt-10 rounded-[16px] bg-sailom-banner p-7 sm:p-10 text-center">
+          <h2 className="font-display font-black text-2xl sm:text-4xl text-[#FAF8EC] leading-[1.08] tracking-[-0.02em] max-w-2xl mx-auto">
+            สั่งเพิ่มได้ตลอดมื้อ
             <br />
-            เช็กสถานะครัวได้ทันทีจากโต๊ะ
+            รวมบิลเดียวที่โต๊ะของคุณ
           </h2>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-5">
             <button
               type="button"
-              onClick={() => navigate(`/bill?table=${tableCode || 'A01'}`)}
-              className="px-6 py-2.5 rounded-lg bg-white text-[#0F172A] hover:bg-sky-50 font-display font-extrabold text-xs sm:text-sm tracking-wide shadow-md transition cursor-pointer"
+              onClick={() => navigate(`/bill?table=${activeTable}`)}
+              className="px-6 py-2.5 rounded-[6px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm tracking-wide transition cursor-pointer tabular-nums"
             >
-              ดูออเดอร์ & เช็กบิลโต๊ะ {tableCode || 'A01'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCallStaffOpen(true)}
-              className="px-5 py-2.5 rounded-lg bg-[#071530]/80 hover:bg-[#071530] text-white font-display font-bold text-xs sm:text-sm transition cursor-pointer"
-            >
-              เรียกพนักงานมาที่โต๊ะ
+              ดูออเดอร์และบิลโต๊ะ {activeTable}
             </button>
           </div>
 
-          {/* Exact 5-Photo Strip Inside Banner */}
           {bannerStripItems.length > 0 && (
-            <div className="grid grid-cols-5 gap-2 sm:gap-3 mt-7">
+            <div className="grid grid-cols-5 gap-2 sm:gap-3 mt-8">
               {bannerStripItems.map((dish) => (
                 <button
                   key={dish.id}
                   type="button"
                   onClick={() => dish.is_available && setSelectedItem(dish)}
                   title={dish.name}
-                  className="aspect-[4/3] rounded-xl overflow-hidden bg-[#071530]/30 ring-1 ring-white/30 hover:scale-[1.04] transition cursor-pointer"
+                  className="aspect-[4/3] rounded-[10px] overflow-hidden bg-[#061126]/20 cursor-pointer"
                 >
                   <DishImage
                     src={dish.image_url}
@@ -736,19 +634,19 @@ export default function MenuPage() {
         </section>
       </main>
 
-      {/* 8. DARK MIDNIGHT-NAVY FOOTER (Exact match to LITE BITE's dark footer) */}
-      <footer className="bg-[#040E1F] text-sky-100/75 border-t border-white/10">
+      {/* Deep-Pier Midnight Footer */}
+      <footer className="bg-[#061126] text-sky-100/75">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 text-xs">
             <div className="space-y-2.5">
-              <h4 className="font-display font-bold text-white text-sm">หมวดเมนู</h4>
+              <h4 className="font-display font-bold text-white text-sm">หมวดอาหาร</h4>
               <ul className="space-y-1.5">
                 {categories.slice(0, 5).map((cat) => (
                   <li key={cat.id}>
                     <button
                       type="button"
                       onClick={() => scrollToMenu(cat.slug)}
-                      className="hover:text-sky-300 transition cursor-pointer"
+                      className="hover:text-white transition cursor-pointer"
                     >
                       {cat.name}
                     </button>
@@ -758,91 +656,85 @@ export default function MenuPage() {
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-display font-bold text-white text-sm">บริการประจำโต๊ะ</h4>
+              <h4 className="font-display font-bold text-white text-sm">บริการที่โต๊ะ</h4>
               <ul className="space-y-1.5">
                 <li>
                   <button
                     type="button"
                     onClick={() => setTablePickerOpen(true)}
-                    className="hover:text-sky-300 transition cursor-pointer"
+                    className="hover:text-white transition cursor-pointer"
                   >
-                    เลือก / เปลี่ยนโต๊ะที่นั่ง
+                    เปลี่ยนโต๊ะที่นั่ง
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
-                    onClick={() => navigate(`/bill?table=${tableCode || 'A01'}`)}
-                    className="hover:text-sky-300 transition cursor-pointer"
+                    onClick={() => navigate(`/bill?table=${activeTable}`)}
+                    className="hover:text-white transition cursor-pointer"
                   >
-                    ติดตามสถานะครัว & บิลรวม
+                    ติดตามสถานะอาหารและบิล
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={() => setCallStaffOpen(true)}
-                    className="hover:text-sky-300 transition cursor-pointer"
+                    className="hover:text-white transition cursor-pointer"
                   >
-                    เรียกพนักงานด่วน
+                    เรียกพนักงาน
                   </button>
                 </li>
               </ul>
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-display font-bold text-white text-sm">จัดการร้าน</h4>
+              <h4 className="font-display font-bold text-white text-sm">สำหรับร้าน</h4>
               <ul className="space-y-1.5">
                 <li>
                   <button
                     type="button"
                     onClick={() => navigate('/admin')}
-                    className="hover:text-sky-300 transition cursor-pointer"
+                    className="hover:text-white transition cursor-pointer"
                   >
-                    กระดานรับออเดอร์ครัว (KDS)
+                    หน้าจอครัว
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={() => navigate('/admin')}
-                    className="hover:text-sky-300 transition cursor-pointer"
+                    className="hover:text-white transition cursor-pointer"
                   >
-                    ผังโต๊ะและจัดการเมนู
+                    จัดการโต๊ะและเมนู
                   </button>
                 </li>
               </ul>
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-display font-bold text-white text-sm">
-                {restaurant?.name || 'สายลม'} · โลเคชั่นร้าน
-              </h4>
-              <p className="leading-relaxed text-sky-100/75 flex items-start gap-1.5">
+              <h4 className="font-display font-bold text-white text-sm">{brandName} บางปู</h4>
+              <p className="leading-relaxed text-sky-100/70 flex items-start gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-sky-300 shrink-0 mt-0.5" />
-                <span>สายลม บางปู · สมุทรปราการ (ริมทะเลบางปู)</span>
+                <span>บางปู สมุทรปราการ เปิดทุกวัน 11:00–22:00 น.</span>
               </p>
               <a
                 href={SAILOM_MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/12 hover:bg-white/22 text-sky-200 hover:text-white font-display font-semibold text-[11px] transition"
+                className="inline-block text-sky-300 hover:text-white underline underline-offset-4 font-medium"
               >
-                <span>เปิดแผนที่ Google Maps</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                เปิดแผนที่ใน Google Maps
               </a>
-              <div className="mt-2 rounded-xl overflow-hidden border border-white/15 bg-[#071530]">
+              <div className="mt-2 rounded-[10px] overflow-hidden border border-white/10 bg-[#0A1940]">
                 <iframe
                   title="แผนที่ร้าน สายลม บางปู"
                   src={SAILOM_MAPS_EMBED}
-                  className="w-full h-28 border-0"
+                  className="w-full h-24 border-0"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
-              <p className="text-sky-300 font-medium tabular-nums pt-0.5">
-                เปิดบริการทุกวัน 11:00 – 22:00 น.
-              </p>
             </div>
           </div>
 
@@ -851,52 +743,51 @@ export default function MenuPage() {
               href={SAILOM_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-sky-300 transition flex items-center gap-1"
+              className="hover:text-sky-200 transition"
             >
-              <MapPin className="w-3 h-3" />
-              <span>สายลม บางปู · ดูเส้นทาง Google Maps</span>
+              เส้นทางไปสายลม บางปู
             </a>
-            <span className="font-display font-bold text-white/80">
-              {restaurant?.name || 'สายลม'} © 2026
+            <span className="font-display font-bold text-white/80">{brandName} © 2026</span>
+            <span className="tabular-nums">
+              ค่าบริการ {restaurant?.service_charge_rate ?? 10}% และภาษีมูลค่าเพิ่ม{' '}
+              {restaurant?.vat_rate ?? 7}%
             </span>
-            <span>Service Charge {restaurant?.service_charge_rate ?? 10}% · VAT {restaurant?.vat_rate ?? 7}%</span>
           </div>
         </div>
       </footer>
 
-      {/* Floating Flowing-Blue Bottom Cart Bar */}
+      {/* Floating Bottom Cart Bar */}
       {cartCount > 0 && (
         <div className="fixed bottom-4 inset-x-0 z-40 px-4">
           <div className="max-w-lg mx-auto">
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="w-full btn-kram-flow px-4 py-3.5 rounded-2xl flex items-center justify-between shadow-2xl border border-white/25 cursor-pointer"
+              className="w-full bg-[#061126] hover:bg-[#0D1F4D] text-white px-4 py-3.5 rounded-[14px] flex items-center justify-between shadow-2xl border border-sky-400/30 transition cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <span className="min-w-[32px] h-8 px-2 rounded-xl bg-white text-[#0F172A] flex items-center justify-center font-display font-extrabold text-sm tabular-nums">
+                <span className="min-w-[30px] h-7 px-2 rounded-[8px] bg-[#FDE68A] text-[#061126] flex items-center justify-center font-display font-extrabold text-sm tabular-nums">
                   {cartCount}
                 </span>
                 <div className="text-left">
-                  <span className="font-display font-bold text-sm block leading-tight text-white">
-                    ดูตะกร้าและส่งเข้าครัว
+                  <span className="font-display font-bold text-sm block leading-tight">
+                    ตรวจสอบตะกร้าและสั่งอาหาร
                   </span>
-                  <span className="text-[11px] text-sky-100 tabular-nums">
-                    โต๊ะ {tableCode || 'A01'}
+                  <span className="text-[11px] text-sky-200 tabular-nums">
+                    โต๊ะ {activeTable}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 font-display font-extrabold text-base text-white tabular-nums">
-                <ShoppingBag className="w-4 h-4" />
+              <div className="flex items-center gap-1.5 font-display font-extrabold text-base tabular-nums">
+                <ShoppingBag className="w-4 h-4 text-sky-300" />
                 <span>฿{cartSubtotal.toLocaleString()}</span>
-                <ChevronRight className="w-4 h-4" />
               </div>
             </button>
           </div>
         </div>
       )}
 
-      {/* Modals & Drawers (Zero Camera Scanner!) */}
+      {/* Modals & Drawers */}
       <ItemCustomizeModal
         item={selectedItem}
         isOpen={Boolean(selectedItem)}
@@ -907,7 +798,7 @@ export default function MenuPage() {
       <CartDrawer
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
-        onOrderSuccess={() => navigate(`/bill?table=${tableCode || 'A01'}`)}
+        onOrderSuccess={() => navigate(`/bill?table=${activeTable}`)}
         onChangeTable={() => {
           setCartOpen(false);
           setTablePickerOpen(true);
@@ -916,10 +807,7 @@ export default function MenuPage() {
 
       <CallStaffModal isOpen={callStaffOpen} onClose={() => setCallStaffOpen(false)} />
 
-      <TablePickerModal
-        isOpen={tablePickerOpen}
-        onClose={() => setTablePickerOpen(false)}
-      />
+      <TablePickerModal isOpen={tablePickerOpen} onClose={() => setTablePickerOpen(false)} />
     </div>
   );
 }
