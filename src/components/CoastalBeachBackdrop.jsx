@@ -6,7 +6,7 @@ export default function CoastalBeachBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-[#071C4A]"
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-[#071C4A] [contain:strict] [transform:translateZ(0)]"
     >
       {/* Layer 1: Living deep-to-shallow ocean water */}
       <div className="absolute inset-0 bg-ocean-shore" />
@@ -89,21 +89,25 @@ export default function CoastalBeachBackdrop() {
               <stop offset="96%" stopColor="#E0F7FF" stopOpacity="0.82" />
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.92" />
             </linearGradient>
-            <filter id="foamSoft" x="-5%" y="-10%" width="110%" height="130%">
-              <feGaussianBlur stdDeviation="3" />
-            </filter>
           </defs>
           <path
             d="M0,0 L1440,0 L1440,218 C1250,262 1050,204 830,242 C610,280 400,214 190,250 C105,264 48,252 0,236 Z"
             fill="url(#sailomWavePrimary)"
           />
-          {/* Soft mist glow behind foam edge */}
+          {/* Soft mist glow behind foam edge (filter-free for smooth 60fps mobile GPU) */}
           <path
             d="M0,236 C48,252 105,264 190,250 C400,214 610,280 830,242 C1050,204 1250,262 1440,218"
             fill="none"
-            stroke="rgba(255, 255, 255, 0.72)"
-            strokeWidth="12"
-            filter="url(#foamSoft)"
+            stroke="rgba(224, 247, 255, 0.34)"
+            strokeWidth="14"
+            strokeLinecap="round"
+          />
+          <path
+            d="M0,236 C48,252 105,264 190,250 C400,214 610,280 830,242 C1050,204 1250,262 1440,218"
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.52)"
+            strokeWidth="8"
+            strokeLinecap="round"
           />
           {/* Crisp bright sea-foam crest */}
           <path

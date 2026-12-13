@@ -25,7 +25,7 @@ import CallStaffModal from '@/components/CallStaffModal';
 import TablePickerModal from '@/components/TablePickerModal';
 import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
-function DishImage({ src, alt, className, eager = true }) {
+function DishImage({ src, alt, className, eager = false }) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -355,7 +355,7 @@ export default function MenuPage() {
               <img
                 src="/hero-sailom.png"
                 alt="ผัดไทยกุ้งแม่น้ำย่างมันเยิ้ม จานซิกเนเจอร์ร้านสายลม บางปู"
-                className="w-full h-auto object-contain drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
+                className="w-full h-auto object-contain drop-shadow-[0_14px_20px_rgba(4,12,30,0.52)] sm:drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
                 loading="eager"
                 decoding="async"
               />
@@ -373,7 +373,7 @@ export default function MenuPage() {
 
           {/* Liquid Glass Category Filter Dock */}
           <div className="mt-7 mb-7 flex flex-col items-center gap-3">
-            <div className="pill-liquid-glass max-w-full inline-flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar rounded-full bg-[#061533]/42 backdrop-blur-2xl px-5 py-2.5">
+            <div className="pill-liquid-glass max-w-full inline-flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar rounded-full bg-[#061533]/48 px-5 py-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -473,7 +473,7 @@ export default function MenuPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                {displayedItems.map((item) => {
+                {displayedItems.map((item, idx) => {
                   const unavailable = !item.is_available;
                   const inCartQty = cartByItemId[item.id]?.totalQty || 0;
 
@@ -499,11 +499,11 @@ export default function MenuPage() {
                           src={item.image_url}
                           alt={item.name}
                           className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${unavailable ? 'grayscale' : ''}`}
-                          eager
+                          eager={idx < 2}
                         />
 
                         {unavailable ? (
-                          <div className="absolute inset-0 bg-[#061126]/60 backdrop-blur-[3px] flex items-center justify-center">
+                          <div className="absolute inset-0 bg-[#061126]/65 flex items-center justify-center">
                             <span className="px-3.5 py-1 rounded-full bg-white/90 text-[#051229] font-display font-bold text-xs shadow">
                               หมดชั่วคราว
                             </span>
@@ -513,7 +513,7 @@ export default function MenuPage() {
                             {inCartQty > 0 ? (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center rounded-full bg-[#061126]/72 backdrop-blur-xl ring-1 ring-white/40 text-white p-0.5 shadow-lg"
+                                className="inline-flex items-center rounded-full bg-[#061126]/82 ring-1 ring-white/40 text-white p-0.5 shadow-lg"
                               >
                                 <button
                                   type="button"
@@ -540,7 +540,7 @@ export default function MenuPage() {
                                 type="button"
                                 onClick={(e) => handleQuickPlus(e, item)}
                                 aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
-                                className="w-8 h-8 rounded-full bg-[#061126]/65 hover:bg-white hover:text-[#061533] backdrop-blur-xl ring-1 ring-white/45 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-[#061126]/78 hover:bg-white hover:text-[#061533] ring-1 ring-white/45 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
                               >
                                 <Plus className="w-4 h-4 stroke-[2.5]" />
                               </button>
@@ -583,7 +583,7 @@ export default function MenuPage() {
         </section>
 
         {/* Editorial Highlight Section: Title Left + Total Count Right */}
-        <section id="featured-menu" className="mt-14 sm:mt-16 scroll-mt-20">
+        <section id="featured-menu" className="mt-14 sm:mt-16 scroll-mt-20 cv-auto">
           <div className="flex items-baseline justify-between mb-4">
             <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
               จานเด็ดประจำร้าน
@@ -612,9 +612,8 @@ export default function MenuPage() {
                   src={item.image_url}
                   alt={item.name}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  eager
                 />
-                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[235px] sm:max-w-[78%] bg-[#051229]/68 backdrop-blur-2xl rounded-[18px] px-4 py-3.5 text-left">
+                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[235px] sm:max-w-[78%] bg-[#051229]/74 rounded-[18px] px-4 py-3.5 text-left">
                   <h3 className="font-display font-extrabold text-sm sm:text-base text-white leading-snug">
                     {item.name}
                   </h3>
@@ -628,7 +627,7 @@ export default function MenuPage() {
         </section>
 
         {/* Bright Coastal Sky Callout Banner + Sharp Rectangular CTA + 5-Photo Strip */}
-        <section className="mt-8 sm:mt-10 rounded-[16px] bg-sailom-banner p-7 sm:p-10 text-center">
+        <section className="mt-8 sm:mt-10 rounded-[16px] bg-sailom-banner p-7 sm:p-10 text-center cv-auto">
           <h2 className="font-display font-black text-2xl sm:text-4xl text-[#FAF8EC] leading-[1.08] tracking-[-0.02em] max-w-2xl mx-auto">
             สั่งเพิ่มได้ตลอดมื้อ
             <br />
@@ -669,7 +668,6 @@ export default function MenuPage() {
                     src={dish.image_url}
                     alt={dish.name}
                     className="w-full h-full object-cover"
-                    eager
                   />
                 </button>
               ))}
@@ -679,7 +677,7 @@ export default function MenuPage() {
       </main>
 
       {/* Deep-Pier Midnight Footer */}
-      <footer className="bg-[#061126] text-sky-100/75">
+      <footer className="bg-[#061126] text-sky-100/75 cv-auto">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 text-xs">
             <div className="space-y-2.5">

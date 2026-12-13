@@ -84,7 +84,7 @@ h1, h2, h3, .font-display {
   animation: sailomTide 12s ease-in-out infinite;
 }
 
-/* Living coastal ocean-to-shore water gradient for beach backdrop */
+/* Living coastal ocean-to-shore water gradient (static for 0 CPU repaints on mobile) */
 .bg-ocean-shore {
   background: linear-gradient(
     180deg,
@@ -96,17 +96,6 @@ h1, h2, h3, .font-display {
     #88e2e4 92%,
     #c8b08a 100%
   );
-  background-size: 100% 118%;
-  animation: oceanCurrent 14s ease-in-out infinite;
-}
-
-@keyframes oceanCurrent {
-  0%, 100% {
-    background-position: 50% 0%;
-  }
-  50% {
-    background-position: 50% 60%;
-  }
 }
 
 @keyframes waterGlint {
@@ -181,25 +170,31 @@ h1, h2, h3, .font-display {
 
 .animate-water-glint {
   animation: waterGlint 11s ease-in-out infinite;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .animate-wave-wash-1 {
   animation: waveWashPrimary 9.5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .animate-wave-wash-2 {
   animation: waveWashSecondary 12.5s cubic-bezier(0.37, 0, 0.63, 1) -4.5s infinite;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .animate-wave-swell {
   animation: waveSwell 15s ease-in-out -3s infinite;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .animate-wet-sand {
   animation: wetSandPulse 9.5s ease-in-out infinite;
+  will-change: opacity;
 }
 
 /* Luminous coastal sky banner */
@@ -395,19 +390,17 @@ h1, h2, h3, .font-display {
   z-index: 1;
 }
 
-/* iPhone iOS 26 Control Center Liquid Glass tile & pill */
+/* iPhone iOS 26 Control Center Liquid Glass tile (sits inside .sheet-liquid-glass, so no redundant nested blur) */
 .tile-liquid-glass {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.08) 55%,
-    rgba(10, 28, 68, 0.18) 100%
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.1) 55%,
+    rgba(10, 28, 68, 0.22) 100%
   );
-  -webkit-backdrop-filter: blur(16px) saturate(190%);
-  backdrop-filter: blur(16px) saturate(190%);
   box-shadow:
     inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
     0 6px 18px -10px rgba(3, 10, 28, 0.4);
@@ -466,8 +459,6 @@ h1, h2, h3, .font-display {
     rgba(255, 255, 255, 0.96) 0%,
     rgba(240, 249, 255, 0.9) 100%
   );
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
     0 12px 28px -10px rgba(3, 12, 34, 0.52);
@@ -512,9 +503,56 @@ h1, h2, h3, .font-display {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
+/* Avoid redundant nested backdrop-filter when a pill sits inside an already-blurred glass card */
+.card-liquid-glass .pill-liquid-glass,
+.sheet-liquid-glass .pill-liquid-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-/* Modal entrance */
+/* Mobile GPU optimization: preserve identical iPhone Liquid Glass aesthetic with ~4x lower fill-rate */
+@media (max-width: 767px) {
+  .card-liquid-glass {
+    -webkit-backdrop-filter: blur(10px) saturate(165%) brightness(1.03);
+    backdrop-filter: blur(10px) saturate(165%) brightness(1.03);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.56),
+      0 12px 26px -12px rgba(3, 10, 28, 0.5);
+    contain: layout paint style;
+  }
+
+  .sheet-liquid-glass {
+    -webkit-backdrop-filter: blur(14px) saturate(175%) brightness(1.04);
+    backdrop-filter: blur(14px) saturate(175%) brightness(1.04);
+  }
+
+  .pill-liquid-glass {
+    -webkit-backdrop-filter: blur(8px) saturate(160%);
+    backdrop-filter: blur(8px) saturate(160%);
+  }
+
+  .bg-sailom-banner {
+    animation: none;
+  }
+
+  /* Reduce background animation overhead on mobile while keeping gentle live ocean waves */
+  .animate-water-glint {
+    animation: none;
+    opacity: 0.42;
+  }
+}
+
+/* Smooth touch interaction & off-screen paint skipping */
+button,
+a {
+  touch-action: manipulation;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+}
+}
 @keyframes sheetOpen {
   from {
     opacity: 0;
