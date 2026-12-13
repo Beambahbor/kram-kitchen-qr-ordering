@@ -322,10 +322,10 @@ export default function MenuPage() {
       )}
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-24">
-        {/* Hero: Pure Stacked Editorial Typography Left + Bespoke Culinary Photograph Right */}
-        <section className="pt-8 pb-10 sm:pt-12 sm:pb-16 grid grid-cols-1 md:grid-cols-12 items-center gap-8 md:gap-6">
-          <div className="md:col-span-7 text-left">
-            <h1 className="font-display font-black text-white leading-[0.95] tracking-[-0.025em] text-[56px] sm:text-[76px] lg:text-[92px]">
+        {/* Hero: Pure Stacked Editorial Typography Left + Frameless Transparent Culinary Cutout Right */}
+        <section className="pt-8 pb-10 sm:pt-12 sm:pb-14 grid grid-cols-1 md:grid-cols-12 items-center gap-6 md:gap-4">
+          <div className="md:col-span-6 text-left">
+            <h1 className="font-display font-black text-white leading-[0.95] tracking-[-0.025em] text-[56px] sm:text-[72px] md:text-[68px] lg:text-[88px] whitespace-nowrap">
               ลมทะเล
               <br />
               รสจัดจ้าน
@@ -334,17 +334,17 @@ export default function MenuPage() {
             </h1>
           </div>
 
-          <div className="md:col-span-5 flex justify-center md:justify-end">
+          <div className="md:col-span-6 flex justify-center md:justify-end">
             <button
               type="button"
               onClick={() => heroSignatureItem && setSelectedItem(heroSignatureItem)}
               aria-label="สั่งผัดไทยเส้นจันท์กุ้งแม่น้ำมันกุ้ง"
-              className="w-full max-w-[320px] sm:max-w-[360px] lg:max-w-[390px] aspect-square rounded-[20px] overflow-hidden shadow-[0_32px_60px_-18px_rgba(6,17,38,0.72)] cursor-pointer block text-left"
+              className="w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] cursor-pointer block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
             >
               <img
-                src="/hero-sailom.jpg"
+                src="/hero-sailom.png"
                 alt="ผัดไทยกุ้งแม่น้ำย่างมันเยิ้ม จานซิกเนเจอร์ร้านสายลม บางปู"
-                className="w-full h-full object-cover"
+                className="w-full h-auto object-contain drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
                 loading="eager"
                 decoding="async"
               />
