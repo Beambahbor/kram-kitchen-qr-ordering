@@ -84,122 +84,58 @@ h1, h2, h3, .font-display {
   animation: sailomTide 12s ease-in-out infinite;
 }
 
-/* Living coastal ocean-to-shore water gradient for beach backdrop */
-.bg-ocean-shore {
-  background: linear-gradient(
-    180deg,
-    #071c4a 0%,
-    #0f3478 28%,
-    #0c5fa0 56%,
-    #0ea5c6 74%,
-    #38c9d4 85%,
-    #88e2e4 92%,
-    #c8b08a 100%
-  );
-  background-size: 100% 118%;
-  animation: oceanCurrent 14s ease-in-out infinite;
-}
-
-@keyframes oceanCurrent {
+/* Realistic photographic tide breathing & gentle surf wash over wet sand */
+@keyframes photoTideBase {
   0%, 100% {
-    background-position: 50% 0%;
+    transform: translate3d(0, 0, 0) scale(1.03);
   }
   50% {
-    background-position: 50% 60%;
+    transform: translate3d(-0.6%, 0.6%, 0) scale(1.05);
+  }
+}
+
+@keyframes photoSurfWash {
+  0% {
+    transform: translate3d(-1%, -1.8%, 0) scale(1.04);
+    opacity: 0.35;
+  }
+  38% {
+    transform: translate3d(0.6%, 3.4%, 0) scale(1.06);
+    opacity: 0.92;
+  }
+  54% {
+    transform: translate3d(1%, 3.8%, 0) scale(1.065);
+    opacity: 0.86;
+  }
+  100% {
+    transform: translate3d(-1%, -1.8%, 0) scale(1.04);
+    opacity: 0.35;
   }
 }
 
 @keyframes waterGlint {
   0%, 100% {
     transform: translate3d(-2%, 0, 0) scale(1);
-    opacity: 0.4;
+    opacity: 0.3;
   }
   50% {
     transform: translate3d(3%, 2%, 0) scale(1.06);
-    opacity: 0.6;
+    opacity: 0.48;
   }
 }
 
-/* Organic asymmetric surf wash: graceful surge onto sand, brief crest, gentle pullback */
-@keyframes waveWashPrimary {
-  0% {
-    transform: translate3d(-2.5%, -6%, 0);
-    opacity: 0.72;
-  }
-  38% {
-    transform: translate3d(1.8%, 22%, 0);
-    opacity: 1;
-  }
-  52% {
-    transform: translate3d(2.5%, 24%, 0);
-    opacity: 0.96;
-  }
-  100% {
-    transform: translate3d(-2.5%, -6%, 0);
-    opacity: 0.72;
-  }
+.animate-photo-tide-base {
+  animation: photoTideBase 18s ease-in-out infinite;
+  will-change: transform;
 }
 
-@keyframes waveWashSecondary {
-  0% {
-    transform: translate3d(2.8%, -10%, 0);
-    opacity: 0.55;
-  }
-  42% {
-    transform: translate3d(-2%, 19%, 0);
-    opacity: 0.92;
-  }
-  56% {
-    transform: translate3d(-2.4%, 20%, 0);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate3d(2.8%, -10%, 0);
-    opacity: 0.55;
-  }
-}
-
-@keyframes waveSwell {
-  0%, 100% {
-    transform: translate3d(-2%, -4%, 0);
-    opacity: 0.78;
-  }
-  50% {
-    transform: translate3d(2.5%, 10%, 0);
-    opacity: 0.95;
-  }
-}
-
-@keyframes wetSandPulse {
-  0%, 100% {
-    opacity: 0.5;
-  }
-  44% {
-    opacity: 0.92;
-  }
+.animate-photo-surf-wash {
+  animation: photoSurfWash 10.5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .animate-water-glint {
   animation: waterGlint 11s ease-in-out infinite;
-}
-
-.animate-wave-wash-1 {
-  animation: waveWashPrimary 9.5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  will-change: transform, opacity;
-}
-
-.animate-wave-wash-2 {
-  animation: waveWashSecondary 12.5s cubic-bezier(0.37, 0, 0.63, 1) -4.5s infinite;
-  will-change: transform, opacity;
-}
-
-.animate-wave-swell {
-  animation: waveSwell 15s ease-in-out -3s infinite;
-  will-change: transform, opacity;
-}
-
-.animate-wet-sand {
-  animation: wetSandPulse 9.5s ease-in-out infinite;
 }
 
 /* Luminous coastal sky banner */
@@ -560,12 +496,9 @@ h1, h2, h3, .font-display {
 @media (prefers-reduced-motion: reduce) {
   .bg-sailom-flow,
   .bg-sailom-banner,
-  .bg-ocean-shore,
-  .animate-water-glint,
-  .animate-wave-wash-1,
-  .animate-wave-wash-2,
-  .animate-wave-swell,
-  .animate-wet-sand {
+  .animate-photo-tide-base,
+  .animate-photo-surf-wash,
+  .animate-water-glint {
     animation: none;
   }
 }
