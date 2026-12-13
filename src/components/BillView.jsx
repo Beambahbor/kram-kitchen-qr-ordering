@@ -52,7 +52,7 @@ export default function BillAndTrackingPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
-  const activeTable = urlTable || tableCode || 'A01';
+  const activeTable = urlTable || tableCode || '';
 
   useEffect(() => {
     if (urlTable && urlTable !== tableCode) {
@@ -61,6 +61,7 @@ export default function BillAndTrackingPage() {
   }, [urlTable, tableCode, selectTable]);
 
   useEffect(() => {
+    if (!activeTable) return;
     let active = true;
     const poll = () => {
       if (!active || document.hidden) return;
@@ -84,6 +85,10 @@ export default function BillAndTrackingPage() {
   }, [activeTable, refreshTableSession]);
 
   const handleManualRefresh = async () => {
+    if (!activeTable) {
+      setTablePickerOpen(true);
+      return;
+    }
     setRefreshing(true);
     try {
       await refreshTableSession(activeTable);
@@ -92,8 +97,8 @@ export default function BillAndTrackingPage() {
     }
   };
 
-  const sessionMatchesTable = tableSession?.table?.table_code === activeTable;
-  const isInitialLoading = sessionLoading && !sessionMatchesTable;
+  const sessionMatchesTable = Boolean(activeTable) && tableSession?.table?.table_code === activeTable;
+  const isInitialLoading = Boolean(activeTable) && sessionLoading && !sessionMatchesTable;
   const orders = sessionMatchesTable ? tableSession.orders || [] : [];
   const summary = sessionMatchesTable
     ? tableSession.summary
@@ -114,7 +119,7 @@ export default function BillAndTrackingPage() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => router.push(`/?table=${activeTable}`)}
+              onClick={() => router.push(activeTable ? `/?table=${activeTable}` : '/')}
               aria-label="กลับหน้าเมนู"
               className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
             >
@@ -122,7 +127,7 @@ export default function BillAndTrackingPage() {
             </button>
             <div className="min-w-0">
               <h1 className="font-display font-extrabold text-base sm:text-lg text-white truncate tabular-nums">
-                ออเดอร์และบิลโต๊ะ {activeTable}
+                {activeTable ? `ออเดอร์และบิลโต๊ะ ${activeTable}` : 'ออเดอร์และบิลของโต๊ะ'}
               </h1>
               <p className="text-xs text-sky-100/80">อัปเดตสถานะครัวอัตโนมัติ</p>
             </div>
@@ -139,7 +144,7 @@ export default function BillAndTrackingPage() {
             </button>
             <button
               type="button"
-              onClick={() => setCallOpen(true)}
+              onClick={() => (activeTable ? setCallOpen(true) : setTablePickerOpen(true))}
               className="h-9 px-3 rounded-full bg-white/12 hover:bg-white/22 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
             >
               <BellRing className="w-3.5 h-3.5" />
@@ -150,7 +155,7 @@ export default function BillAndTrackingPage() {
               onClick={() => setTablePickerOpen(true)}
               className="h-9 px-3.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-bold flex items-center gap-1 transition cursor-pointer tabular-nums"
             >
-              <span>โต๊ะ {activeTable}</span>
+              <span>{activeTable ? `โต๊ะ ${activeTable}` : 'เลือกโต๊ะ'}</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
             </button>
           </div>
@@ -158,7 +163,28 @@ export default function BillAndTrackingPage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {isInitialLoading ? (
+        {!activeTable ? (
+          <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
+            <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#0D1B36] flex items-center justify-center mx-auto">
+              <ChefHat className="w-7 h-7" />
+            </div>
+            <div>
+              <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
+                ยังไม่ได้เลือกโต๊ะที่นั่ง
+              </h2>
+              <p className="text-sm text-[#4B5870] mt-1">
+                เลือกโต๊ะที่นั่งของคุณเพื่อดูสถานะออเดอร์และบิลรวมของโต๊ะ
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTablePickerOpen(true)}
+              className="btn-sailom px-6 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
+            >
+              เลือกโต๊ะที่นั่ง
+            </button>
+          </div>
+        ) : isInitialLoading ? (
           <div className="space-y-4">
             {[1, 2].map((n) => (
               <div key={n} className="card-shell rounded-[14px] p-5 space-y-3 animate-pulse">

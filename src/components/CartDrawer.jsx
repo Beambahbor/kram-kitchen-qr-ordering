@@ -29,7 +29,7 @@ export default function CartDrawer({
 
   if (!isOpen) return null;
 
-  const activeTable = (tableCodeOverride || tableCode || 'A01').trim().toUpperCase();
+  const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
   const isStoreClosed = restaurant && restaurant.is_open === false;
   const scRate = restaurant?.service_charge_rate ?? 10;
   const vatRate = restaurant?.vat_rate ?? 7;
@@ -39,6 +39,11 @@ export default function CartDrawer({
 
   const handleSubmitOrder = async () => {
     if (cart.length === 0 || submitting || isStoreClosed) return;
+    if (!activeTable) {
+      showToast('กรุณาเลือกโต๊ะก่อนส่งออเดอร์เข้าครัวครับ', 'info');
+      if (onChangeTable) onChangeTable();
+      return;
+    }
     setSubmitting(true);
     try {
       const order = await api.createOrder({
@@ -78,7 +83,7 @@ export default function CartDrawer({
           <div>
             <div className="flex items-center gap-2.5">
               <h3 className="font-display font-extrabold text-lg text-[#0D1B36] tabular-nums">
-                ตะกร้าโต๊ะ {activeTable}
+                {activeTable ? `ตะกร้าโต๊ะ ${activeTable}` : 'ตะกร้าอาหาร'}
               </h3>
               {onChangeTable && (
                 <button
@@ -86,7 +91,7 @@ export default function CartDrawer({
                   onClick={onChangeTable}
                   className="text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
                 >
-                  เปลี่ยนโต๊ะ
+                  {activeTable ? 'เปลี่ยนโต๊ะ' : 'เลือกโต๊ะ'}
                 </button>
               )}
             </div>
@@ -244,7 +249,9 @@ export default function CartDrawer({
                 ? 'ร้านปิดรับออเดอร์ชั่วคราว'
                 : submitting
                 ? 'กำลังส่งเข้าครัว...'
-                : `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`}
+                : activeTable
+                ? `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`
+                : 'เลือกโต๊ะเพื่อส่งออเดอร์เข้าครัว'}
             </button>
           </div>
         )}

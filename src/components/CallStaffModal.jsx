@@ -19,10 +19,10 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride }) {
 
   if (!isOpen) return null;
 
-  const activeTable = (tableCodeOverride || tableCode || 'A01').trim().toUpperCase();
+  const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
 
   const sendRequest = async (requestType, label) => {
-    if (sending) return;
+    if (sending || !activeTable) return;
     setSending(true);
     try {
       await api.createServiceCall({

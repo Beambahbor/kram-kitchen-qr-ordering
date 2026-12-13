@@ -82,7 +82,7 @@ export default function MenuPage() {
   );
 
   const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
-  const activeTable = urlTable || tableCode || 'A01';
+  const activeTable = urlTable || tableCode || '';
 
   useEffect(() => {
     if (urlTable && urlTable !== tableCode) {
@@ -91,6 +91,7 @@ export default function MenuPage() {
   }, [urlTable, tableCode, selectTable]);
 
   useEffect(() => {
+    if (!activeTable) return;
     const onFocus = () => {
       if (!document.hidden) refreshTableSession(activeTable);
     };
@@ -206,8 +207,28 @@ export default function MenuPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleOpenBill = () => {
+    if (!activeTable) {
+      setTablePickerOpen(true);
+      showToast('กรุณาเลือกโต๊ะก่อนดูบิลครับ', 'info');
+      return;
+    }
+    router.push(`/bill?table=${activeTable}`);
+  };
+
+  const handleOpenCallStaff = () => {
+    if (!activeTable) {
+      setTablePickerOpen(true);
+      showToast('กรุณาเลือกโต๊ะก่อนเรียกพนักงานครับ', 'info');
+      return;
+    }
+    setCallStaffOpen(true);
+  };
+
   const activeOrderCount =
-    tableSession?.table?.table_code === activeTable ? tableSession?.orders?.length || 0 : 0;
+    activeTable && tableSession?.table?.table_code === activeTable
+      ? tableSession?.orders?.length || 0
+      : 0;
   const brandName = restaurant?.name?.split('(')[0]?.trim() || 'สายลม';
 
   return (
@@ -252,7 +273,7 @@ export default function MenuPage() {
               </button>
               <button
                 type="button"
-                onClick={() => router.push(`/bill?table=${activeTable}`)}
+                onClick={handleOpenBill}
                 className="hover:text-white transition flex items-center gap-1.5 cursor-pointer"
               >
                 <span>บิลของโต๊ะ</span>
@@ -264,7 +285,7 @@ export default function MenuPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setCallStaffOpen(true)}
+                onClick={handleOpenCallStaff}
                 className="hover:text-white transition cursor-pointer"
               >
                 เรียกพนักงาน
@@ -294,7 +315,7 @@ export default function MenuPage() {
 
             <button
               type="button"
-              onClick={() => setCallStaffOpen(true)}
+              onClick={handleOpenCallStaff}
               aria-label="เรียกพนักงาน"
               className="md:hidden w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
             >
@@ -302,7 +323,7 @@ export default function MenuPage() {
             </button>
             <button
               type="button"
-              onClick={() => router.push(`/bill?table=${activeTable}`)}
+              onClick={handleOpenBill}
               aria-label="ดูบิลของโต๊ะ"
               className="md:hidden relative w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
             >
@@ -319,7 +340,7 @@ export default function MenuPage() {
               onClick={() => setTablePickerOpen(true)}
               className="px-4 py-1.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] font-display font-bold text-xs flex items-center gap-1.5 transition cursor-pointer tabular-nums"
             >
-              <span>โต๊ะ {activeTable}</span>
+              <span>{activeTable ? `โต๊ะ ${activeTable}` : 'เลือกโต๊ะ'}</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
             </button>
           </div>
@@ -637,10 +658,10 @@ export default function MenuPage() {
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => router.push(`/bill?table=${activeTable}`)}
+              onClick={handleOpenBill}
               className="px-6 py-2.5 rounded-[8px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm tracking-wide transition cursor-pointer tabular-nums shadow-md"
             >
-              ดูออเดอร์และบิลโต๊ะ {activeTable}
+              {activeTable ? `ดูออเดอร์และบิลโต๊ะ ${activeTable}` : 'เลือกโต๊ะเพื่อดูออเดอร์และบิล'}
             </button>
             <a
               href={SAILOM_GOOGLE_REVIEW_URL}
@@ -712,7 +733,7 @@ export default function MenuPage() {
                 <li>
                   <button
                     type="button"
-                    onClick={() => router.push(`/bill?table=${activeTable}`)}
+                    onClick={handleOpenBill}
                     className="hover:text-white transition cursor-pointer"
                   >
                     ติดตามสถานะอาหารและบิล
@@ -721,7 +742,7 @@ export default function MenuPage() {
                 <li>
                   <button
                     type="button"
-                    onClick={() => setCallStaffOpen(true)}
+                    onClick={handleOpenCallStaff}
                     className="hover:text-white transition cursor-pointer"
                   >
                     เรียกพนักงาน
@@ -824,7 +845,7 @@ export default function MenuPage() {
                     ตรวจสอบตะกร้าและสั่งอาหาร
                   </span>
                   <span className="text-[11px] text-sky-200 tabular-nums">
-                    โต๊ะ {activeTable}
+                    {activeTable ? `โต๊ะ ${activeTable}` : 'ยังไม่ได้เลือกโต๊ะ'}
                   </span>
                 </div>
               </div>

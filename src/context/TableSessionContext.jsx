@@ -30,36 +30,31 @@ function computeSummary(orders) {
 
 export function TableSessionProvider({ children }) {
   const [restaurant, setRestaurant] = useState(null);
-  const [tableCode, setTableCodeState] = useState('A01');
+  const [tableCode, setTableCodeState] = useState('');
   const [hydrated, setHydrated] = useState(false);
 
   const [tableSession, setTableSession] = useState(null);
-  const [sessionLoading, setSessionLoading] = useState(true);
+  const [sessionLoading, setSessionLoading] = useState(false);
   const [tableError, setTableError] = useState('');
   const [cart, setCart] = useState([]);
   const [toast, setToast] = useState(null);
 
   const loadedCartKeyRef = useRef('');
   const sessionSeqRef = useRef(0);
-  const activeTableRef = useRef('A01');
+  const activeTableRef = useRef('');
 
   useEffect(() => {
     activeTableRef.current = tableCode;
   }, [tableCode]);
 
-  // Hydrate table code safely on client mount
+  // Hydrate table code ONLY when explicitly provided via ?table= in URL (no auto-selecting A01)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('table');
     if (fromUrl && fromUrl.trim()) {
       const normalized = fromUrl.trim().toUpperCase();
       setTableCodeState(normalized);
-      localStorage.setItem('kram_table_code', normalized);
-    } else {
-      const saved = localStorage.getItem('kram_table_code');
-      if (saved && saved.trim()) {
-        setTableCodeState(saved.trim().toUpperCase());
-      }
+      activeTableRef.current = normalized;
     }
     setHydrated(true);
   }, []);
@@ -179,14 +174,39 @@ export function TableSessionProvider({ children }) {
     }
   }, []);
 
-  // Load saved cart per table cleanly without clobbering destination table's cart
+  // Load saved cart per table cleanly, carrying over draft items when a guest picks their table
   useEffect(() => {
     if (!hydrated) return;
     const key = `kram_cart_${tableCode || 'draft'}`;
+    const prevKey = loadedCartKeyRef.current;
     loadedCartKeyRef.current = '';
     try {
       const saved = localStorage.getItem(key);
-      setCart(saved ? JSON.parse(saved) : []);
+      let nextCart = saved ? JSON.parse(saved) : [];
+
+      if (tableCode && prevKey === 'kram_cart_draft') {
+        const draftRaw = localStorage.getItem('kram_cart_draft');
+        const draftItems = draftRaw ? JSON.parse(draftRaw) : [];
+        if (Array.isArray(draftItems) && draftItems.length > 0) {
+          const merged = [...nextCart];
+          for (const d of draftItems) {
+            const existingIdx = merged.findIndex((m) => m.key === d.key);
+            if (existingIdx >= 0) {
+              merged[existingIdx] = {
+                ...merged[existingIdx],
+                quantity: (merged[existingIdx].quantity || 0) + (d.quantity || 0),
+              };
+            } else {
+              merged.push(d);
+            }
+          }
+          nextCart = merged;
+          localStorage.removeItem('kram_cart_draft');
+          localStorage.setItem(key, JSON.stringify(nextCart));
+        }
+      }
+
+      setCart(nextCart);
     } catch {
       setCart([]);
     } finally {
