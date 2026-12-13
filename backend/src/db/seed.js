@@ -410,7 +410,7 @@ function seedDatabase() {
   const staffCount = db.prepare('SELECT COUNT(*) as count FROM staff_users').get().count;
   if (staffCount === 0) {
     const defaultStaff = [
-      { username: 'owner', display_name: 'ผู้จัดการร้าน', role: 'owner', pin: '1111' },
+      { username: 'Beam', display_name: 'Beam', role: 'owner', pin: '1223' },
       { username: 'staff', display_name: 'พนักงานหน้าร้าน', role: 'staff', pin: '2222' },
       { username: 'kitchen', display_name: 'หัวหน้าครัว', role: 'kitchen', pin: '3333' },
     ];
@@ -419,6 +419,15 @@ function seedDatabase() {
     );
     for (const s of defaultStaff) {
       insertStaff.run(s.username, s.display_name, s.role, hashPin(s.pin));
+    }
+  } else {
+    const legacyOwner = db
+      .prepare(`SELECT id FROM staff_users WHERE LOWER(username) = 'owner'`)
+      .get();
+    if (legacyOwner) {
+      db.prepare(
+        `UPDATE staff_users SET username = ?, display_name = ?, pin_hash = ? WHERE id = ?`
+      ).run('Beam', 'Beam', hashPin('1223'), legacyOwner.id);
     }
   }
 }

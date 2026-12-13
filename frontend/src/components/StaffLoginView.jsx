@@ -1,13 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Delete, ArrowLeft, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Lock, Delete, ArrowLeft } from 'lucide-react';
 import { api, setStaffToken } from '../api/client';
-
-const DEMO_ACCOUNTS = [
-  { username: 'owner', pin: '1111', roleLabel: 'ผู้จัดการร้าน', desc: 'ดูยอดขาย จัดการเมนู พนักงาน และทุกส่วน' },
-  { username: 'staff', pin: '2222', roleLabel: 'พนักงานหน้าร้าน', desc: 'รับออเดอร์ เรียกพนักงาน ผังโต๊ะ และเช็กบิล' },
-  { username: 'kitchen', pin: '3333', roleLabel: 'หัวหน้าครัว', desc: 'กระดานครัว เปลี่ยนสถานะอาหาร และปิดเมนูหมด' },
-];
 
 export default function StaffLoginView({ onLoginSuccess }) {
   const navigate = useNavigate();
@@ -15,7 +9,6 @@ export default function StaffLoginView({ onLoginSuccess }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showHint, setShowHint] = useState(false);
 
   const submitLogin = async (targetUser = username, targetPin = pin) => {
     if (!targetPin.trim() || loading) return;
@@ -76,7 +69,7 @@ export default function StaffLoginView({ onLoginSuccess }) {
               เข้าสู่ระบบหลังบ้าน
             </h1>
             <p className="text-xs sm:text-sm text-[#4B5870]">
-              กรอกรหัส PIN พนักงานเพื่อเข้าใช้งานหน้าจอครัวและจัดการร้าน
+              กรอกชื่อผู้ใช้และรหัส PIN พนักงานเพื่อเข้าใช้งาน
             </p>
           </div>
 
@@ -94,7 +87,7 @@ export default function StaffLoginView({ onLoginSuccess }) {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="เช่น owner, staff, kitchen"
+                placeholder="กรอกชื่อผู้ใช้พนักงาน"
                 className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
               />
             </div>
@@ -169,50 +162,6 @@ export default function StaffLoginView({ onLoginSuccess }) {
               {loading ? 'กำลังตรวจสอบสิทธิ์...' : 'เข้าสู่ระบบพนักงาน'}
             </button>
           </form>
-
-          {/* Collapsible Starter Credentials Guide */}
-          <div className="pt-3 border-t border-[#E4E0CC]">
-            <button
-              type="button"
-              onClick={() => setShowHint((prev) => !prev)}
-              className="w-full flex items-center justify-between text-xs font-semibold text-[#4B5870] hover:text-[#0D1B36] cursor-pointer"
-            >
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
-                รหัสเริ่มต้นสำหรับทดสอบระบบแต่ละตำแหน่ง
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${showHint ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {showHint && (
-              <div className="mt-3 space-y-2">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.username}
-                    type="button"
-                    onClick={() => {
-                      setUsername(acc.username);
-                      setPin(acc.pin);
-                      submitLogin(acc.username, acc.pin);
-                    }}
-                    className="w-full p-2.5 rounded-[10px] bg-white border border-[#E4E0CC] hover:border-[#1D4ED8] text-left transition cursor-pointer flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-display font-bold text-[#0D1B36]">
-                        {acc.roleLabel}
-                      </p>
-                      <p className="text-[11px] text-[#4B5870] truncate">{acc.desc}</p>
-                    </div>
-                    <span className="text-xs font-display font-bold text-[#1D4ED8] bg-[#EEF5FF] px-2.5 py-1 rounded-[6px] shrink-0 tabular-nums">
-                      {acc.username} / {acc.pin}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </main>
     </div>
