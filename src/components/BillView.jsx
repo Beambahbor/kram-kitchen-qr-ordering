@@ -21,7 +21,6 @@ import { formatThaiTime } from '@/lib/time';
 import PaymentModal from '@/components/PaymentModal';
 import CallStaffModal from '@/components/CallStaffModal';
 import TablePickerModal from '@/components/TablePickerModal';
-import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 const STATUS_STEPS = [
   { key: 'received', label: 'รับออเดอร์' },
@@ -107,8 +106,7 @@ export default function BillAndTrackingPage() {
       };
 
   return (
-    <div className="relative min-h-screen text-white pb-28">
-      <CoastalBeachBackdrop />
+    <div className="min-h-screen bg-sailom-flow text-white pb-28">
       <header className="sticky top-0 z-30 bg-[#0B2259]/35 backdrop-blur-md">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
