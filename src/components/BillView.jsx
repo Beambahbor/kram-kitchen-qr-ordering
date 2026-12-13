@@ -31,7 +31,7 @@ function getStepIndex(status) {
 
 export default function BillAndTrackingPage() {
   const router = useRouter();
-  const [searchParams] = useSearchParams();
+  const searchParams = useSearchParams();
   const { restaurant, tableCode, tableSession, selectTable, refreshTableSession } = useTableSession();
   const [payOpen, setPayOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);

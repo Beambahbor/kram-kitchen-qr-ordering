@@ -51,7 +51,7 @@ function DishImage({ src, alt, className, eager = true }) {
 
 export default function MenuPage() {
   const router = useRouter();
-  const [searchParams] = useSearchParams();
+  const searchParams = useSearchParams();
   const searchInputRef = useRef(null);
   const {
     restaurant,
