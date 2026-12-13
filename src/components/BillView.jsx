@@ -324,13 +324,13 @@ export default function BillAndTrackingPage() {
               )}
             </div>
 
-            <div className="card-liquid-glass rounded-[18px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="card-liquid-glass rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[#0A2A66] font-display font-extrabold text-sm">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                <div className="flex items-center gap-1.5 text-white font-display font-extrabold text-sm drop-shadow-[0_1px_2px_rgba(3,10,28,0.45)]">
+                  <Star className="w-4 h-4 fill-[#FDE68A] text-[#FDE68A]" />
                   <span>ประทับใจอาหารและบรรยากาศไหมครับ?</span>
                 </div>
-                <p className="text-xs font-medium text-[#102447]">
+                <p className="text-xs font-medium text-white/85">
                   ฝากให้คะแนนและรีวิวร้านสายลม บางปู บน Google Maps เพื่อเป็นกำลังใจให้ทีมงาน
                 </p>
               </div>
@@ -338,9 +338,9 @@ export default function BillAndTrackingPage() {
                 href={SAILOM_GOOGLE_REVIEW_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-sailom px-5 py-2.5 rounded-[10px] font-display font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 shadow-md"
+                className="px-5 py-2.5 rounded-full bg-white hover:bg-sky-50 text-[#061533] font-display font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 shadow-md transition"
               >
-                <Star className="w-4 h-4 fill-[#FDE68A] text-[#FDE68A]" />
+                <Star className="w-4 h-4 fill-[#061533] text-[#061533]" />
                 <span>ประเมินร้านบน Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>

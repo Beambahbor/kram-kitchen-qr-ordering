@@ -442,19 +442,19 @@ export default function MenuPage() {
             )}
           </div>
 
-          {/* Signature 3-Column High-Legibility Liquid Glass Dish Cards */}
+          {/* Signature 3-Column iPhone iOS 26 Liquid Glass Dish Cards */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="h-72 rounded-[20px] card-liquid-glass opacity-65 animate-pulse" />
+                <div key={n} className="h-72 rounded-[26px] card-liquid-glass opacity-65 animate-pulse" />
               ))}
             </div>
           ) : displayedItems.length === 0 ? (
-            <div className="card-liquid-glass rounded-[20px] p-10 text-center space-y-3">
-              <p className="font-display font-bold text-lg text-[#051229]">
+            <div className="card-liquid-glass rounded-[26px] p-10 text-center space-y-3">
+              <p className="font-display font-bold text-lg text-white drop-shadow-[0_1px_2px_rgba(3,10,28,0.45)]">
                 ไม่พบเมนูที่ตรงกับคำค้นหา
               </p>
-              <p className="text-sm font-medium text-[#172B4D]">
+              <p className="text-sm text-white/85">
                 ลองเปลี่ยนคำค้นหาหรือกลับไปดูเมนูทั้งหมดของร้าน
               </p>
               <button
@@ -463,7 +463,7 @@ export default function MenuPage() {
                   setSearch('');
                   setActiveCat('all');
                 }}
-                className="btn-sailom px-5 py-2.5 rounded-[10px] text-xs font-display font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-white text-[#061533] hover:bg-sky-50 text-xs font-display font-bold cursor-pointer shadow-md transition"
               >
                 แสดงเมนูทั้งหมด
               </button>
@@ -488,11 +488,11 @@ export default function MenuPage() {
                           setSelectedItem(item);
                         }
                       }}
-                      className={`card-liquid-glass rounded-[20px] p-4 sm:p-5 pb-5 sm:pb-6 flex flex-col items-center text-center ${
+                      className={`card-liquid-glass rounded-[26px] p-4 sm:p-5 pb-5 sm:pb-6 flex flex-col items-center text-center ${
                         unavailable ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer group'
                       }`}
                     >
-                      <div className="relative w-full aspect-[4/3] rounded-[13px] overflow-hidden bg-white/40 ring-1 ring-white/65 shadow-[0_8px_20px_-8px_rgba(6,17,38,0.3)] mb-4">
+                      <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-[#061126]/30 ring-1 ring-white/35 shadow-[0_10px_24px_-10px_rgba(3,10,28,0.5)] mb-4">
                         <DishImage
                           src={item.image_url}
                           alt={item.name}
@@ -501,8 +501,8 @@ export default function MenuPage() {
                         />
 
                         {unavailable ? (
-                          <div className="absolute inset-0 bg-[#061126]/60 backdrop-blur-[2px] flex items-center justify-center">
-                            <span className="px-3 py-1 rounded-[8px] bg-white/95 text-[#051229] font-display font-bold text-xs shadow">
+                          <div className="absolute inset-0 bg-[#061126]/60 backdrop-blur-[3px] flex items-center justify-center">
+                            <span className="px-3.5 py-1 rounded-full bg-white/90 text-[#051229] font-display font-bold text-xs shadow">
                               หมดชั่วคราว
                             </span>
                           </div>
@@ -511,13 +511,13 @@ export default function MenuPage() {
                             {inCartQty > 0 ? (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center rounded-full bg-[#061126]/88 backdrop-blur-md ring-1 ring-white/25 text-white p-0.5 shadow-lg"
+                                className="inline-flex items-center rounded-full bg-[#061126]/72 backdrop-blur-xl ring-1 ring-white/40 text-white p-0.5 shadow-lg"
                               >
                                 <button
                                   type="button"
                                   onClick={(e) => handleQuickMinus(e, item)}
                                   aria-label={`ลด ${item.name}`}
-                                  className="w-7 h-7 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                                  className="w-7 h-7 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer"
                                 >
                                   <Minus className="w-3.5 h-3.5" />
                                 </button>
@@ -528,9 +528,9 @@ export default function MenuPage() {
                                   type="button"
                                   onClick={(e) => handleQuickPlus(e, item)}
                                   aria-label={`เพิ่ม ${item.name}`}
-                                  className="w-7 h-7 rounded-full bg-[#1D4ED8] hover:bg-[#2563EB] flex items-center justify-center cursor-pointer"
+                                  className="w-7 h-7 rounded-full bg-white text-[#061533] hover:bg-sky-50 flex items-center justify-center cursor-pointer"
                                 >
-                                  <Plus className="w-3.5 h-3.5" />
+                                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                 </button>
                               </div>
                             ) : (
@@ -538,7 +538,7 @@ export default function MenuPage() {
                                 type="button"
                                 onClick={(e) => handleQuickPlus(e, item)}
                                 aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
-                                className="w-8 h-8 rounded-full bg-[#061126]/85 hover:bg-[#1D4ED8] backdrop-blur-md ring-1 ring-white/30 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-[#061126]/65 hover:bg-white hover:text-[#061533] backdrop-blur-xl ring-1 ring-white/45 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
                               >
                                 <Plus className="w-4 h-4 stroke-[2.5]" />
                               </button>
@@ -547,15 +547,15 @@ export default function MenuPage() {
                         )}
                       </div>
 
-                      <h3 className="font-display font-extrabold text-[17px] text-[#051229] leading-snug line-clamp-1">
+                      <h3 className="font-display font-extrabold text-[17px] text-white leading-snug line-clamp-1 drop-shadow-[0_1px_2px_rgba(3,10,28,0.5)]">
                         {item.name}
                       </h3>
 
-                      <p className="inline-flex items-center px-3 py-0.5 rounded-full bg-white/55 ring-1 ring-white/70 font-display font-extrabold text-sm text-[#082257] mt-1.5 tabular-nums shadow-[0_2px_8px_-3px_rgba(6,17,38,0.18)]">
+                      <p className="pill-liquid-glass inline-flex items-center px-3.5 py-0.5 rounded-full font-display font-extrabold text-sm text-white mt-2 tabular-nums">
                         ฿{Number(item.price).toLocaleString()}
                       </p>
 
-                      <p className="text-xs font-medium text-[#102447] mt-2 leading-relaxed line-clamp-2 max-w-[28ch]">
+                      <p className="text-xs font-medium text-white/90 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] drop-shadow-[0_1px_2px_rgba(3,10,28,0.45)]">
                         {item.description}
                       </p>
                     </article>
@@ -604,7 +604,7 @@ export default function MenuPage() {
                     setSelectedItem(item);
                   }
                 }}
-                className="relative aspect-[4/3.6] rounded-[18px] overflow-hidden cursor-pointer bg-[#061126] ring-1 ring-white/25 shadow-[0_18px_38px_-14px_rgba(4,15,42,0.55)] group"
+                className="relative aspect-[4/3.6] rounded-[26px] overflow-hidden cursor-pointer bg-[#061126] ring-1 ring-white/30 shadow-[0_20px_44px_-16px_rgba(3,10,28,0.58)] group"
               >
                 <DishImage
                   src={item.image_url}
@@ -612,7 +612,7 @@ export default function MenuPage() {
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   eager
                 />
-                <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[230px] sm:max-w-[78%] bg-[#061126]/62 backdrop-blur-xl border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_28px_-8px_rgba(4,12,30,0.65)] rounded-[14px] px-4 py-3.5 text-left">
+                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[235px] sm:max-w-[78%] bg-[#061126]/52 backdrop-blur-2xl rounded-[18px] px-4 py-3.5 text-left">
                   <h3 className="font-display font-extrabold text-sm sm:text-base text-white leading-snug">
                     {item.name}
                   </h3>
