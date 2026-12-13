@@ -1,4 +1,4 @@
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { hashPin, verifyPin } from '../staffAuth';
 import {
   createInitialBlobState,
@@ -22,23 +22,31 @@ const MAX_CLOSED_ORDERS = 500;
 
 function getCache() {
   if (!globalThis.__sailomBlobCache) {
-    globalThis.__sailomBlobCache = { etag: null, state: null };
+    globalThis.__sailomBlobCache = { httpEtag: null, state: null };
   }
   return globalThis.__sailomBlobCache;
 }
 
-function setCache(etag, state) {
-  globalThis.__sailomBlobCache = { etag, state };
+function setCache(httpEtag, state) {
+  globalThis.__sailomBlobCache = { httpEtag, state };
+}
+
+function isNotFoundError(err) {
+  if (!err) return false;
+  if (err instanceof BlobNotFoundError) return true;
+  const msg = String(err.message || '').toLowerCase();
+  return err.name === 'BlobNotFoundError' || err.status === 404 || msg.includes('not found');
 }
 
 function isPreconditionError(err) {
   if (!err) return false;
   if (err instanceof BlobPreconditionFailedError) return true;
-  const msg = String(err.message || '');
+  const msg = String(err.message || '').toLowerCase();
   return (
     err.name === 'BlobPreconditionFailedError' ||
     err.status === 412 ||
     msg.includes('precondition') ||
+    msg.includes('etag mismatch') ||
     msg.includes('412') ||
     msg.includes('already exists')
   );
@@ -56,10 +64,10 @@ async function readState({ bypassCache = false } = {}) {
     res = await get(STATE_PATH, {
       access: 'private',
       useCache: false,
-      ...(!bypassCache && cache.etag && cache.state ? { ifNoneMatch: cache.etag } : {}),
+      ...(!bypassCache && cache.httpEtag && cache.state ? { ifNoneMatch: cache.httpEtag } : {}),
     });
   } catch (err) {
-    if (err?.name === 'BlobNotFoundError' || err?.status === 404) {
+    if (isNotFoundError(err)) {
       res = null;
     } else {
       throw err;
@@ -69,14 +77,14 @@ async function readState({ bypassCache = false } = {}) {
   if (!res) {
     const initial = createInitialBlobState();
     try {
-      const created = await put(STATE_PATH, JSON.stringify(initial), {
+      await put(STATE_PATH, JSON.stringify(initial), {
         access: 'private',
         addRandomSuffix: false,
         allowOverwrite: false,
         contentType: 'application/json',
       });
-      setCache(created.etag, initial);
-      return { etag: created.etag, state: initial };
+      setCache(null, initial);
+      return { state: initial };
     } catch (err) {
       // Another cold-starting serverless instance created it simultaneously; re-read it
       if (isPreconditionError(err) || String(err?.message || '').toLowerCase().includes('overwrite')) {
@@ -87,7 +95,7 @@ async function readState({ bypassCache = false } = {}) {
   }
 
   if (res.statusCode === 304 && cache.state) {
-    return { etag: res.blob?.etag || cache.etag, state: cache.state };
+    return { state: cache.state };
   }
 
   if (res.statusCode !== 200 || !res.stream) {
@@ -96,13 +104,27 @@ async function readState({ bypassCache = false } = {}) {
 
   const text = await new Response(res.stream).text();
   const parsed = JSON.parse(text);
-  setCache(res.blob.etag, parsed);
-  return { etag: res.blob.etag, state: parsed };
+  setCache(res.blob?.etag || null, parsed);
+  return { state: parsed };
 }
 
 async function mutateState(mutator) {
   for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
-    const { etag, state } = await readState({ bypassCache: attempt > 0 });
+    // 1. Read authoritative Blob API ETag from head() BEFORE reading body so ifMatch matches S3 object ETag
+    let meta = null;
+    try {
+      meta = await head(STATE_PATH);
+    } catch (err) {
+      if (isNotFoundError(err)) {
+        await readState({ bypassCache: true });
+        meta = await head(STATE_PATH);
+      } else {
+        throw err;
+      }
+    }
+
+    // 2. Read full fresh state directly from origin
+    const { state } = await readState({ bypassCache: true });
     const draft = structuredClone(state);
     const outcome = mutator(draft);
 
@@ -122,14 +144,15 @@ async function mutateState(mutator) {
     }
 
     try {
-      const putRes = await put(STATE_PATH, JSON.stringify(draft), {
+      await put(STATE_PATH, JSON.stringify(draft), {
         access: 'private',
         addRandomSuffix: false,
         allowOverwrite: true,
         contentType: 'application/json',
-        ifMatch: etag,
+        ifMatch: meta.etag,
       });
-      setCache(putRes.etag, draft);
+      // Reset HTTP ETag so the next get() pulls the new HTTP ETag cleanly
+      setCache(null, draft);
       return outcome?.value;
     } catch (err) {
       if (isPreconditionError(err) && attempt < MAX_CAS_RETRIES - 1) {
@@ -505,6 +528,7 @@ export const blobDriver = {
         throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
       }
       const ts = nowIso();
+      let changed = table.status !== 'available';
       for (const o of draft.orders) {
         if (o.table_code === table.table_code && !o.session_closed) {
           o.session_closed = true;
@@ -515,14 +539,19 @@ export const blobDriver = {
             o.order_status = 'served';
           }
           o.updated_at = ts;
+          changed = true;
         }
       }
       for (const c of draft.service_calls) {
         if (c.table_code === table.table_code && c.status === 'pending') {
           c.status = 'resolved';
+          changed = true;
         }
       }
       table.status = 'available';
+      if (!changed) {
+        return { abort: true, value: { cleared: true, table_code: table.table_code } };
+      }
       return { value: { cleared: true, table_code: table.table_code } };
     });
   },
