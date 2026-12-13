@@ -76,7 +76,9 @@ export default function MenuPage() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [callStaffOpen, setCallStaffOpen] = useState(false);
-  const [tablePickerOpen, setTablePickerOpen] = useState(false);
+  const [tablePickerOpen, setTablePickerOpen] = useState(
+    () => searchParams.get('pickTable') === '1'
+  );
 
   const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
   const activeTable = urlTable || tableCode || 'A01';
