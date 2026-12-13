@@ -23,6 +23,7 @@ import ItemCustomizeModal from '@/components/ItemCustomizeModal';
 import CartDrawer from '@/components/CartDrawer';
 import CallStaffModal from '@/components/CallStaffModal';
 import TablePickerModal from '@/components/TablePickerModal';
+import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 function DishImage({ src, alt, className, eager = true }) {
   const [failed, setFailed] = useState(false);
@@ -210,7 +211,8 @@ export default function MenuPage() {
   const brandName = restaurant?.name?.split('(')[0]?.trim() || 'สายลม';
 
   return (
-    <div className="min-h-screen bg-sailom-flow text-white flex flex-col">
+    <div className="relative min-h-screen text-white flex flex-col">
+      <CoastalBeachBackdrop />
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 bg-[#0B2259]/30 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -361,17 +363,17 @@ export default function MenuPage() {
           </div>
         </section>
 
-        {/* Centered Statement + Quiet Underline Category Navigation */}
+        {/* Centered Statement + Quiet Liquid Glass Category Navigation */}
         <section id="menu-grid" className="scroll-mt-20 pt-2">
-          <h2 className="text-center font-display font-black text-white text-3xl sm:text-4xl lg:text-[44px] leading-[1.06] tracking-[-0.02em]">
+          <h2 className="text-center font-display font-black text-white text-3xl sm:text-4xl lg:text-[44px] leading-[1.06] tracking-[-0.02em] [text-shadow:0_2px_12px_rgba(5,16,44,0.55)]">
             สดจากทะเลบางปู
             <br />
             ปรุงร้อนทุกจาน
           </h2>
 
-          {/* Quiet Editorial Filter Bar */}
+          {/* Liquid Glass Category Filter Dock */}
           <div className="mt-7 mb-7 flex flex-col items-center gap-3">
-            <div className="w-full flex items-center justify-start sm:justify-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar border-b border-white/15 pb-2.5">
+            <div className="pill-liquid-glass max-w-full inline-flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar rounded-full bg-[#061533]/42 backdrop-blur-2xl px-5 py-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -583,10 +585,10 @@ export default function MenuPage() {
         {/* Editorial Highlight Section: Title Left + Total Count Right */}
         <section id="featured-menu" className="mt-14 sm:mt-16 scroll-mt-20">
           <div className="flex items-baseline justify-between mb-4">
-            <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight">
+            <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
               จานเด็ดประจำร้าน
             </h2>
-            <span className="font-display font-black text-xl sm:text-2xl text-white tabular-nums">
+            <span className="font-display font-black text-xl sm:text-2xl text-white tabular-nums [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
               {items.length}
             </span>
           </div>
