@@ -3,7 +3,11 @@ node_modules/
 frontend/node_modules/
 backend/node_modules/
 
-# Build outputs
+# Next.js build outputs
+.next/
+out/
+
+# Legacy build outputs
 frontend/dist/
 dist/
 
@@ -11,6 +15,9 @@ dist/
 backend/data/*.db
 backend/data/*.db-shm
 backend/data/*.db-wal
+data/*.db
+data/*.db-shm
+data/*.db-wal
 
 # Environment variables
 .env

@@ -70,7 +70,6 @@ components:
     textColor: "{colors.ink-dark}"
     rounded: "{rounded.lg}"
     padding: "20px"
----
 
 # Design System: คราม โภชนา (KRAM Kitchen)
 
