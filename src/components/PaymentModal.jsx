@@ -6,7 +6,13 @@ import { X, QrCode, CreditCard, Banknote, CheckCircle2, ShieldCheck, Clock } fro
 import { api } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
 
-export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }) {
+export default function PaymentModal({
+  isOpen,
+  onClose,
+  unpaidTotal,
+  onSuccess,
+  tableCodeOverride,
+}) {
   const { tableCode, refreshTableSession, showToast } = useTableSession();
   const [method, setMethod] = useState('promptpay');
   const [processing, setProcessing] = useState(false);
@@ -31,7 +37,7 @@ export default function PaymentModal({ isOpen, onClose, unpaidTotal, onSuccess }
 
   if (!isOpen) return null;
 
-  const activeTable = tableCode || 'A01';
+  const activeTable = (tableCodeOverride || tableCode || 'A01').trim().toUpperCase();
   const mins = String(Math.floor(countdown / 60)).padStart(2, '0');
   const secs = String(countdown % 60).padStart(2, '0');
 

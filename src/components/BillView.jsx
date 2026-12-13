@@ -11,8 +11,10 @@ import {
   CreditCard,
   Plus,
   ChevronDown,
+  RefreshCw,
 } from 'lucide-react';
 import { useTableSession } from '@/context/TableSessionContext';
+import { formatThaiTime } from '@/lib/time';
 import PaymentModal from '@/components/PaymentModal';
 import CallStaffModal from '@/components/CallStaffModal';
 import TablePickerModal from '@/components/TablePickerModal';
@@ -32,37 +34,73 @@ function getStepIndex(status) {
 export default function BillAndTrackingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { restaurant, tableCode, tableSession, selectTable, refreshTableSession } = useTableSession();
+  const {
+    restaurant,
+    tableCode,
+    tableSession,
+    sessionLoading,
+    selectTable,
+    refreshTableSession,
+  } = useTableSession();
   const [payOpen, setPayOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const activeTable = tableCode || 'A01';
+  const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
+  const activeTable = urlTable || tableCode || 'A01';
 
   useEffect(() => {
-    const fromUrl = searchParams.get('table');
-    if (fromUrl && fromUrl.toUpperCase() !== tableCode) {
-      selectTable(fromUrl);
+    if (urlTable && urlTable !== tableCode) {
+      selectTable(urlTable);
     }
-  }, [searchParams, tableCode, selectTable]);
+  }, [urlTable, tableCode, selectTable]);
 
   useEffect(() => {
-    refreshTableSession(activeTable);
-    const interval = setInterval(() => {
+    let active = true;
+    const poll = () => {
+      if (!active || document.hidden) return;
       refreshTableSession(activeTable);
-    }, 5000);
-    return () => clearInterval(interval);
+    };
+
+    refreshTableSession(activeTable);
+    const interval = setInterval(poll, 6000);
+    const handleFocus = () => {
+      if (!document.hidden) refreshTableSession(activeTable);
+    };
+    document.addEventListener('visibilitychange', handleFocus);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleFocus);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [activeTable, refreshTableSession]);
 
-  const orders = tableSession?.orders || [];
-  const summary = tableSession?.summary || {
-    subtotal: 0,
-    service_charge: 0,
-    vat_amount: 0,
-    total_amount: 0,
-    unpaid_total: 0,
-    is_fully_paid: false,
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshTableSession(activeTable);
+    } finally {
+      setRefreshing(false);
+    }
   };
+
+  const sessionMatchesTable = tableSession?.table?.table_code === activeTable;
+  const isInitialLoading = sessionLoading && !sessionMatchesTable;
+  const orders = sessionMatchesTable ? tableSession.orders || [] : [];
+  const summary = sessionMatchesTable
+    ? tableSession.summary
+    : {
+        subtotal: 0,
+        service_charge: 0,
+        vat_amount: 0,
+        total_amount: 0,
+        unpaid_total: 0,
+        is_fully_paid: false,
+      };
 
   return (
     <div className="min-h-screen bg-sailom-flow text-white pb-28">
@@ -88,6 +126,14 @@ export default function BillAndTrackingPage() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={handleManualRefresh}
+              aria-label="รีเฟรชสถานะออเดอร์"
+              className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
               onClick={() => setCallOpen(true)}
               className="h-9 px-3 rounded-full bg-white/12 hover:bg-white/22 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
             >
@@ -107,7 +153,21 @@ export default function BillAndTrackingPage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {orders.length === 0 ? (
+        {isInitialLoading ? (
+          <div className="space-y-4">
+            {[1, 2].map((n) => (
+              <div key={n} className="card-shell rounded-[14px] p-5 space-y-3 animate-pulse">
+                <div className="h-5 w-40 rounded bg-[#E4E0CC]" />
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 2, 3, 4].map((s) => (
+                    <div key={s} className="h-2 rounded-full bg-[#E4E0CC]" />
+                  ))}
+                </div>
+                <div className="h-14 rounded bg-[#EFECE0]" />
+              </div>
+            ))}
+          </div>
+        ) : orders.length === 0 ? (
           <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
             <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#0D1B36] flex items-center justify-center mx-auto">
               <ChefHat className="w-7 h-7" />
@@ -157,7 +217,7 @@ export default function BillAndTrackingPage() {
                         </span>
                         <span className="text-[#4B5870] flex items-center gap-1 tabular-nums">
                           <Clock className="w-3.5 h-3.5" />
-                          {order.created_at?.slice(11, 16)}
+                          {formatThaiTime(order.created_at)}
                         </span>
                       </div>
                     </div>
@@ -211,6 +271,12 @@ export default function BillAndTrackingPage() {
                         </div>
                       ))}
                     </div>
+
+                    {order.customer_note && (
+                      <p className="text-xs bg-sky-50 text-blue-900 font-medium px-3 py-2 rounded-[8px]">
+                        โน้ตถึงครัว: {order.customer_note}
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -292,9 +358,14 @@ export default function BillAndTrackingPage() {
         isOpen={payOpen}
         onClose={() => setPayOpen(false)}
         unpaidTotal={summary.unpaid_total}
+        tableCodeOverride={activeTable}
       />
 
-      <CallStaffModal isOpen={callOpen} onClose={() => setCallOpen(false)} />
+      <CallStaffModal
+        isOpen={callOpen}
+        onClose={() => setCallOpen(false)}
+        tableCodeOverride={activeTable}
+      />
 
       <TablePickerModal
         isOpen={tablePickerOpen}

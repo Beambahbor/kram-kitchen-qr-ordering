@@ -17,11 +17,14 @@ export function setStaffToken(token) {
 
 async function request(path, options = {}) {
   const { auth = false, headers = {}, ...rest } = options;
-  const authHeader = auth && getStaffToken() ? { Authorization: `Bearer ${getStaffToken()}` } : {};
+  const token = auth ? getStaffToken() : '';
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
   const res = await fetch(`${API_BASE}${path}`, {
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-cache',
       ...authHeader,
       ...headers,
     },
@@ -100,6 +103,10 @@ export const api = {
     request(`/service-calls/${id}/resolve`, { method: 'PATCH', auth: true }),
 
   // Admin & Analytics
+  getAdminDashboard: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/admin/dashboard${qs ? `?${qs}` : ''}`, { auth: true });
+  },
   getAdminStats: () => request('/admin/stats', { auth: true }),
   getAdminAnalytics: () => request('/admin/analytics', { auth: true }),
   getAdminAuditLogs: () => request('/admin/audit-logs', { auth: true }),

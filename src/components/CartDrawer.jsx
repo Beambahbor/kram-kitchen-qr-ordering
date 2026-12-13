@@ -5,7 +5,13 @@ import { X, Plus, Minus, ShoppingBag, ChefHat, Trash2 } from 'lucide-react';
 import { useTableSession } from '@/context/TableSessionContext';
 import { api } from '@/lib/client';
 
-export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTable }) {
+export default function CartDrawer({
+  isOpen,
+  onClose,
+  onOrderSuccess,
+  onChangeTable,
+  tableCodeOverride,
+}) {
   const {
     restaurant,
     tableCode,
@@ -14,6 +20,7 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
     updateCartQty,
     clearCart,
     refreshTableSession,
+    appendCreatedOrder,
     showToast,
   } = useTableSession();
 
@@ -22,7 +29,8 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
 
   if (!isOpen) return null;
 
-  const activeTable = tableCode || 'A01';
+  const activeTable = (tableCodeOverride || tableCode || 'A01').trim().toUpperCase();
+  const isStoreClosed = restaurant && restaurant.is_open === false;
   const scRate = restaurant?.service_charge_rate ?? 10;
   const vatRate = restaurant?.vat_rate ?? 7;
   const serviceCharge = Number(((cartSubtotal * scRate) / 100).toFixed(2));
@@ -30,7 +38,7 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
   const total = Number((cartSubtotal + serviceCharge + vatAmount).toFixed(2));
 
   const handleSubmitOrder = async () => {
-    if (cart.length === 0 || submitting) return;
+    if (cart.length === 0 || submitting || isStoreClosed) return;
     setSubmitting(true);
     try {
       const order = await api.createOrder({
@@ -43,10 +51,11 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
           item_note: item.item_note,
         })),
       });
+      appendCreatedOrder(order);
       clearCart();
       setCustomerNote('');
       await refreshTableSession(activeTable);
-      showToast(`ส่งออเดอร์รอบที่ ${order.round_number} เข้าครัวแล้ว`);
+      showToast(`ส่งออเดอร์รอบที่ ${order.round_number} (${order.order_code}) เข้าครัวแล้ว`);
       onClose();
       if (onOrderSuccess) onOrderSuccess(order);
     } catch (err) {
@@ -94,6 +103,12 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {isStoreClosed && (
+            <div className="p-3 rounded-[10px] bg-amber-100 border border-amber-300 text-amber-950 text-xs font-semibold">
+              ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว กรุณาสอบถามพนักงานที่โต๊ะครับ
+            </div>
+          )}
+
           {cart.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-16">
               <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#4B5870] flex items-center justify-center mb-3.5">
@@ -221,11 +236,15 @@ export default function CartDrawer({ isOpen, onClose, onOrderSuccess, onChangeTa
             <button
               type="button"
               onClick={handleSubmitOrder}
-              disabled={submitting}
-              className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              disabled={submitting || isStoreClosed}
+              className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <ChefHat className="w-4 h-4" />
-              {submitting ? 'กำลังส่งเข้าครัว...' : `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`}
+              {isStoreClosed
+                ? 'ร้านปิดรับออเดอร์ชั่วคราว'
+                : submitting
+                ? 'กำลังส่งเข้าครัว...'
+                : `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`}
             </button>
           </div>
         )}

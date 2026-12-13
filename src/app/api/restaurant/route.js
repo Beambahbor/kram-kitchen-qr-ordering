@@ -1,40 +1,32 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { jsonNoStore, apiError } from '@/lib/http';
+import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const db = getDb();
-  const settings = db.prepare('SELECT * FROM restaurant_settings WHERE id = 1').get();
-  return NextResponse.json({
-    ...settings,
-    is_open: Boolean(settings.is_open),
-  });
+  try {
+    const settings = await getStore().getRestaurant();
+    return jsonNoStore(settings);
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[GET /api/restaurant]', err);
+    return apiError('ไม่สามารถโหลดข้อมูลร้านได้', 500);
+  }
 }
 
 export async function PUT(request) {
   const { errorResponse } = requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
-  const body = await request.json().catch(() => ({}));
-  const { name, tagline, service_charge_rate, vat_rate, is_open } = body;
-  const db = getDb();
-  const current = db.prepare('SELECT * FROM restaurant_settings WHERE id = 1').get();
-
-  db.prepare(`
-    UPDATE restaurant_settings
-    SET name = ?, tagline = ?, service_charge_rate = ?, vat_rate = ?, is_open = ?
-    WHERE id = 1
-  `).run(
-    name ?? current.name,
-    tagline ?? current.tagline,
-    service_charge_rate !== undefined ? Number(service_charge_rate) : current.service_charge_rate,
-    vat_rate !== undefined ? Number(vat_rate) : current.vat_rate,
-    is_open !== undefined ? (is_open ? 1 : 0) : current.is_open
-  );
-
-  const updated = db.prepare('SELECT * FROM restaurant_settings WHERE id = 1').get();
-  return NextResponse.json({ ...updated, is_open: Boolean(updated.is_open) });
+  try {
+    const body = await request.json().catch(() => ({}));
+    const updated = await getStore().updateRestaurant(body);
+    return jsonNoStore(updated);
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[PUT /api/restaurant]', err);
+    return apiError('ไม่สามารถบันทึกข้อมูลร้านได้', 500);
+  }
 }

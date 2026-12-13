@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { jsonNoStore, apiError } from '@/lib/http';
+import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
 export const runtime = 'nodejs';
@@ -9,15 +9,13 @@ export async function PATCH(request, context) {
   const { errorResponse } = requireStaff(request, ['owner', 'staff', 'kitchen']);
   if (errorResponse) return errorResponse;
 
-  const { id: rawId } = await context.params;
-  const id = Number(rawId);
-  const db = getDb();
-  const existing = db.prepare('SELECT * FROM service_calls WHERE id = ?').get(id);
-  if (!existing) {
-    return NextResponse.json({ error: 'ไม่พบรายการเรียกพนักงาน' }, { status: 404 });
+  try {
+    const { id } = await context.params;
+    const updated = await getStore().resolveServiceCall(Number(id));
+    return jsonNoStore(updated);
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[PATCH /api/service-calls/[id]/resolve]', err);
+    return apiError('ไม่สามารถปิดคำขอเรียกพนักงานได้', 500);
   }
-
-  db.prepare(`UPDATE service_calls SET status = 'resolved' WHERE id = ?`).run(id);
-  const updated = db.prepare('SELECT * FROM service_calls WHERE id = ?').get(id);
-  return NextResponse.json(updated);
 }

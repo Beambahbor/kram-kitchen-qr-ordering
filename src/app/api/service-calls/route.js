@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { jsonNoStore, apiError } from '@/lib/http';
+import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
 export const runtime = 'nodejs';
@@ -9,43 +9,26 @@ export async function GET(request) {
   const { errorResponse } = requireStaff(request);
   if (errorResponse) return errorResponse;
 
-  const db = getDb();
-  const { searchParams } = new URL(request.url);
-  const status = searchParams.get('status');
-
-  let sql = 'SELECT * FROM service_calls';
-  const params = [];
-  if (status && status !== 'all') {
-    sql += ' WHERE status = ?';
-    params.push(status);
+  try {
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get('status') || 'pending';
+    const calls = await getStore().getServiceCalls(status);
+    return jsonNoStore(calls);
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[GET /api/service-calls]', err);
+    return apiError('ไม่สามารถโหลดการเรียกพนักงานได้', 500);
   }
-  sql += ' ORDER BY id DESC LIMIT 50';
-  return NextResponse.json(db.prepare(sql).all(...params));
 }
 
 export async function POST(request) {
-  const body = await request.json().catch(() => ({}));
-  const { table_code, request_type = 'call_staff', note = '' } = body;
-  if (!table_code) {
-    return NextResponse.json({ error: 'กรุณาระบุเลขโต๊ะ' }, { status: 400 });
+  try {
+    const body = await request.json().catch(() => ({}));
+    const created = await getStore().createServiceCall(body);
+    return jsonNoStore(created, { status: 201 });
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[POST /api/service-calls]', err);
+    return apiError('ไม่สามารถส่งคำขอเรียกพนักงานได้', 500);
   }
-
-  const db = getDb();
-  const normalizedCode = String(table_code).trim().toUpperCase();
-  const result = db
-    .prepare(
-      `INSERT INTO service_calls (table_code, request_type, note, status) VALUES (?, ?, ?, 'pending')`
-    )
-    .run(normalizedCode, request_type, String(note).trim());
-
-  if (request_type === 'check_bill') {
-    db.prepare(`UPDATE tables SET status = 'billing' WHERE UPPER(table_code) = ?`).run(
-      normalizedCode
-    );
-  }
-
-  const created = db
-    .prepare('SELECT * FROM service_calls WHERE id = ?')
-    .get(Number(result.lastInsertRowid));
-  return NextResponse.json(created, { status: 201 });
 }

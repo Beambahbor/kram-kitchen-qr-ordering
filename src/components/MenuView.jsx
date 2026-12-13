@@ -58,6 +58,7 @@ export default function MenuPage() {
     tableCode,
     tableSession,
     selectTable,
+    refreshTableSession,
     cart,
     cartCount,
     cartSubtotal,
@@ -79,12 +80,26 @@ export default function MenuPage() {
   const [callStaffOpen, setCallStaffOpen] = useState(false);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
 
+  const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
+  const activeTable = urlTable || tableCode || 'A01';
+
   useEffect(() => {
-    const fromUrl = searchParams.get('table');
-    if (fromUrl && fromUrl.toUpperCase() !== tableCode) {
-      selectTable(fromUrl);
+    if (urlTable && urlTable !== tableCode) {
+      selectTable(urlTable);
     }
-  }, [searchParams, tableCode, selectTable]);
+  }, [urlTable, tableCode, selectTable]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      if (!document.hidden) refreshTableSession(activeTable);
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [activeTable, refreshTableSession]);
 
   useEffect(() => {
     let active = true;
@@ -190,8 +205,8 @@ export default function MenuPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const activeTable = tableCode || 'A01';
-  const activeOrderCount = tableSession?.orders?.length || 0;
+  const activeOrderCount =
+    tableSession?.table?.table_code === activeTable ? tableSession?.orders?.length || 0 : 0;
   const brandName = restaurant?.name?.split('(')[0]?.trim() || 'สายลม';
 
   return (
@@ -784,14 +799,21 @@ export default function MenuPage() {
       <CartDrawer
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
-        onOrderSuccess={() => router.push(`/bill?table=${activeTable}`)}
+        tableCodeOverride={activeTable}
+        onOrderSuccess={(order) =>
+          router.push(`/bill?table=${order?.table_code || activeTable}`)
+        }
         onChangeTable={() => {
           setCartOpen(false);
           setTablePickerOpen(true);
         }}
       />
 
-      <CallStaffModal isOpen={callStaffOpen} onClose={() => setCallStaffOpen(false)} />
+      <CallStaffModal
+        isOpen={callStaffOpen}
+        onClose={() => setCallStaffOpen(false)}
+        tableCodeOverride={activeTable}
+      />
 
       <TablePickerModal isOpen={tablePickerOpen} onClose={() => setTablePickerOpen(false)} />
     </div>

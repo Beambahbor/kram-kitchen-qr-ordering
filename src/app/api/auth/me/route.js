@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { jsonNoStore } from '@/lib/http';
 import { requireStaff } from '@/lib/staffAuth';
 
 export const runtime = 'nodejs';
@@ -7,5 +7,5 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   const { staff, errorResponse } = requireStaff(request);
   if (errorResponse) return errorResponse;
-  return NextResponse.json({ staff });
+  return jsonNoStore({ staff });
 }

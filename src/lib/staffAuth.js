@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { jsonNoStore } from './http';
 
 const TOKEN_SECRET = process.env.STAFF_AUTH_SECRET || 'sailom-bangpu-staff-secret-2026';
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -84,7 +84,7 @@ export function requireStaff(request, allowedRoles = null) {
 
   if (!staff) {
     return {
-      errorResponse: NextResponse.json(
+      errorResponse: jsonNoStore(
         { error: 'กรุณาเข้าสู่ระบบพนักงานก่อนใช้งาน' },
         { status: 401 }
       ),
@@ -93,7 +93,7 @@ export function requireStaff(request, allowedRoles = null) {
 
   if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(staff.role)) {
     return {
-      errorResponse: NextResponse.json(
+      errorResponse: jsonNoStore(
         { error: 'ตำแหน่งของคุณไม่มีสิทธิ์เข้าถึงส่วนนี้' },
         { status: 403 }
       ),

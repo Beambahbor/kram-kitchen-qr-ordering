@@ -12,14 +12,14 @@ const QUICK_REQUESTS = [
   { type: 'check_bill', label: 'ขอเช็กบิลที่โต๊ะ', icon: Receipt },
 ];
 
-export default function CallStaffModal({ isOpen, onClose }) {
+export default function CallStaffModal({ isOpen, onClose, tableCodeOverride }) {
   const { tableCode, showToast, refreshTableSession } = useTableSession();
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
 
   if (!isOpen) return null;
 
-  const activeTable = tableCode || 'A01';
+  const activeTable = (tableCodeOverride || tableCode || 'A01').trim().toUpperCase();
 
   const sendRequest = async (requestType, label) => {
     if (sending) return;

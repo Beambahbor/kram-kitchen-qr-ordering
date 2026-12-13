@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { jsonNoStore, apiError } from '@/lib/http';
+import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
 export const runtime = 'nodejs';
@@ -9,7 +9,12 @@ export async function GET(request) {
   const { errorResponse } = requireStaff(request);
   if (errorResponse) return errorResponse;
 
-  const db = getDb();
-  const logs = db.prepare('SELECT * FROM order_audit_logs ORDER BY id DESC LIMIT 40').all();
-  return NextResponse.json(logs);
+  try {
+    const logs = await getStore().getAdminAuditLogs();
+    return jsonNoStore(logs);
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[GET /api/admin/audit-logs]', err);
+    return apiError('ไม่สามารถโหลดประวัติการทำงานได้', 500);
+  }
 }

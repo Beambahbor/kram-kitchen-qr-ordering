@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { api, getStaffToken, setStaffToken } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
+import { formatThaiTime, formatThaiDateTime, getElapsedMinutes } from '@/lib/time';
 import StaffLoginView from '@/components/StaffLoginView';
 
 const ROLE_LABELS = {
@@ -111,13 +112,6 @@ function playKitchenChime() {
   }
 }
 
-function getElapsedMinutes(createdAt) {
-  if (!createdAt) return 0;
-  const parsed = new Date(createdAt.replace(' ', 'T'));
-  if (Number.isNaN(parsed.getTime())) return 0;
-  return Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 60000));
-}
-
 export default function AdminPage() {
   const router = useRouter();
   const { showToast, loadRestaurant } = useTableSession();
@@ -144,9 +138,14 @@ export default function AdminPage() {
   const [settings, setSettings] = useState(null);
   const [staffUsers, setStaffUsers] = useState([]);
   const [printTable, setPrintTable] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState('');
+  const [syncing, setSyncing] = useState(false);
   const [, setClockTick] = useState(0);
 
-  const prevCountRef = useRef({ orders: null, calls: null });
+  const seenOrderIdsRef = useRef(null);
+  const seenCallIdsRef = useRef(null);
+  const inFlightRef = useRef(false);
+  const settingsDirtyRef = useRef(false);
 
   // Forms
   const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: 4 });
@@ -190,78 +189,104 @@ export default function AdminPage() {
     showToast('ออกจากระบบพนักงานแล้ว');
   }, [showToast]);
 
-  const loadAll = useCallback(async () => {
-    if (!staff) return;
-    try {
-      const canManageTables = staff.role === 'owner' || staff.role === 'staff';
-      const isOwner = staff.role === 'owner';
+  const loadAll = useCallback(
+    async ({ force = false } = {}) => {
+      if (!staff) return;
+      if (inFlightRef.current && !force) return;
+      inFlightRef.current = true;
+      if (force) setSyncing(true);
 
-      const [s, activeO, sc, t, m, r] = await Promise.all([
-        api.getAdminStats(),
-        api.getOrders({ activeOnly: 'true' }),
-        api.getServiceCalls('pending'),
-        api.getTables(),
-        api.getMenu(),
-        api.getRestaurant(),
-      ]);
+      try {
+        const data = await api.getAdminDashboard({
+          historyStatus,
+          historySearch,
+        });
 
-      // Sound notification when new orders or service calls arrive
-      const activeReceivedCount = activeO.filter((o) => o.order_status === 'received').length;
-      if (
-        soundEnabled &&
-        prevCountRef.current.orders !== null &&
-        (activeReceivedCount > prevCountRef.current.orders || sc.length > prevCountRef.current.calls)
-      ) {
-        playKitchenChime();
+        const activeO = data.activeOrders || [];
+        const sc = data.serviceCalls || [];
+
+        // Reliable new-order & service-call chime based on unseen IDs
+        const activeReceivedIds = new Set(
+          activeO.filter((o) => o.order_status === 'received').map((o) => o.id)
+        );
+        const pendingCallIds = new Set(sc.map((c) => c.id));
+
+        if (seenOrderIdsRef.current !== null && seenCallIdsRef.current !== null) {
+          let hasNewOrder = false;
+          for (const id of activeReceivedIds) {
+            if (!seenOrderIdsRef.current.has(id)) {
+              hasNewOrder = true;
+              break;
+            }
+          }
+          let hasNewCall = false;
+          for (const id of pendingCallIds) {
+            if (!seenCallIdsRef.current.has(id)) {
+              hasNewCall = true;
+              break;
+            }
+          }
+          if (soundEnabled && (hasNewOrder || hasNewCall)) {
+            playKitchenChime();
+          }
+        }
+        seenOrderIdsRef.current = activeReceivedIds;
+        seenCallIdsRef.current = pendingCallIds;
+
+        setStats(data.stats || null);
+        setOrders(activeO);
+        setServiceCalls(sc);
+        setTables(data.tables || []);
+        setCategories(data.categories || []);
+        setMenuItems(data.menuItems || []);
+        if (!settingsDirtyRef.current && data.restaurant) {
+          setSettings(data.restaurant);
+        }
+        setNewMenu((prev) => ({
+          ...prev,
+          category_id:
+            prev.category_id || (data.categories?.[0]?.id ? String(data.categories[0].id) : ''),
+        }));
+        if (staff.role === 'owner' || staff.role === 'staff') {
+          setAllOrders(data.historyOrders || []);
+          setAnalytics(data.analytics || null);
+        }
+        if (staff.role === 'owner') {
+          setStaffUsers(data.staffUsers || []);
+        }
+        setLastSyncedAt(data.serverTime || new Date().toISOString());
+      } catch (err) {
+        if (err.status === 401) {
+          setStaffToken('');
+          setStaff(null);
+        } else {
+          console.error(err);
+        }
+      } finally {
+        inFlightRef.current = false;
+        setSyncing(false);
       }
-      prevCountRef.current = { orders: activeReceivedCount, calls: sc.length };
-
-      setStats(s);
-      setOrders(activeO);
-      setServiceCalls(sc);
-      setTables(t);
-      setCategories(m.categories || []);
-      setMenuItems(m.items || []);
-      setSettings(r);
-      setNewMenu((prev) => ({
-        ...prev,
-        category_id: prev.category_id || (m.categories?.[0]?.id ? String(m.categories[0].id) : ''),
-      }));
-
-      if (canManageTables) {
-        const [hist, ana] = await Promise.all([
-          api.getOrders({
-            status: historyStatus,
-            search: historySearch,
-          }),
-          api.getAdminAnalytics(),
-        ]);
-        setAllOrders(hist);
-        setAnalytics(ana);
-      }
-
-      if (isOwner) {
-        const users = await api.getStaffUsers();
-        setStaffUsers(users);
-      }
-    } catch (err) {
-      if (err.status === 401) {
-        setStaffToken('');
-        setStaff(null);
-      } else {
-        console.error(err);
-      }
-    }
-  }, [staff, soundEnabled, historyStatus, historySearch]);
+    },
+    [staff, soundEnabled, historyStatus, historySearch]
+  );
 
   useEffect(() => {
     if (!staff) return;
-    loadAll();
-    const timer = setInterval(loadAll, 5000);
+    loadAll({ force: true });
+    const timer = setInterval(() => {
+      if (!document.hidden) loadAll();
+    }, 6000);
     const clock = setInterval(() => setClockTick((n) => n + 1), 30000);
+    const onFocus = () => {
+      if (!document.hidden) loadAll({ force: true });
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener('focus', onFocus);
     return () => {
       clearInterval(timer);
       clearInterval(clock);
+      document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener('focus', onFocus);
     };
   }, [staff, loadAll]);
 
@@ -269,7 +294,7 @@ export default function AdminPage() {
     try {
       await api.updateOrderStatus(orderId, { order_status: nextStatus });
       showToast('อัปเดตสถานะออเดอร์แล้ว');
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -279,7 +304,7 @@ export default function AdminPage() {
     try {
       await api.resolveServiceCall(id);
       showToast('รับทราบคำขอเรียกพนักงานแล้ว');
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -290,9 +315,10 @@ export default function AdminPage() {
     try {
       const nextOpen = !settings.is_open;
       await api.updateRestaurant({ ...settings, is_open: nextOpen });
+      settingsDirtyRef.current = false;
       await loadRestaurant();
       showToast(nextOpen ? 'เปิดรับออเดอร์หน้าร้านแล้ว' : 'ปิดรับออเดอร์ชั่วคราวแล้ว');
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -305,7 +331,7 @@ export default function AdminPage() {
       await api.createTable(newTable);
       showToast(`เพิ่มโต๊ะ ${newTable.table_code.toUpperCase()} แล้ว`);
       setNewTable({ table_code: '', zone: 'โซนหลัก', seats: 4 });
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -315,7 +341,7 @@ export default function AdminPage() {
     try {
       await api.clearTable(code);
       showToast(`เคลียร์โต๊ะ ${code} พร้อมรับลูกค้าใหม่แล้ว`);
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -327,7 +353,7 @@ export default function AdminPage() {
       showToast(
         !item.is_available ? `เปิดขาย "${item.name}" แล้ว` : `ปิดชั่วคราว "${item.name}" แล้ว`
       );
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -352,7 +378,7 @@ export default function AdminPage() {
         is_popular: false,
         is_spicy: false,
       });
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -362,7 +388,7 @@ export default function AdminPage() {
     try {
       await api.deleteMenuItem(item.id);
       showToast(`ลบเมนู "${item.name}" แล้ว`);
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -372,9 +398,10 @@ export default function AdminPage() {
     e.preventDefault();
     try {
       await api.updateRestaurant(settings);
+      settingsDirtyRef.current = false;
       await loadRestaurant();
       showToast('บันทึกข้อมูลร้านแล้ว');
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -386,7 +413,7 @@ export default function AdminPage() {
       await api.createStaffUser(newStaff);
       showToast(`เพิ่มพนักงาน "${newStaff.display_name}" แล้ว`);
       setNewStaff({ username: '', display_name: '', role: 'staff', pin: '' });
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -396,7 +423,7 @@ export default function AdminPage() {
     try {
       await api.deleteStaffUser(user.id);
       showToast(`ลบบัญชี "${user.display_name}" แล้ว`);
-      loadAll();
+      loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -492,8 +519,9 @@ export default function AdminPage() {
                   {staff.display_name} ({roleBadge.label})
                 </span>
               </div>
-              <p className="text-[11px] text-sky-100/80">
-                อัปเดตอัตโนมัติทุก 5 วินาที
+              <p className="text-[11px] text-sky-100/80 tabular-nums">
+                อัปเดตอัตโนมัติทุก 6 วินาที
+                {lastSyncedAt ? ` · ซิงก์ล่าสุด ${formatThaiTime(lastSyncedAt, { seconds: true })}` : ''}
               </p>
             </div>
           </div>
@@ -543,10 +571,10 @@ export default function AdminPage() {
 
             <button
               type="button"
-              onClick={loadAll}
+              onClick={() => loadAll({ force: true })}
               className="h-9 px-3.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#1D4ED8] ${syncing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">รีเฟรช</span>
             </button>
 
@@ -786,7 +814,7 @@ export default function AdminPage() {
                         <div className="flex items-center justify-between text-xs tabular-nums">
                           <span className={`flex items-center gap-1 ${waitColor}`}>
                             <Clock className="w-3.5 h-3.5" />
-                            {order.created_at?.slice(11, 16)}
+                            {formatThaiTime(order.created_at)}
                             {isActiveTicket && ` (รอ ${elapsedMin} นาที)`}
                           </span>
                           <span
@@ -882,7 +910,7 @@ export default function AdminPage() {
                               {meta.label}
                             </span>
                             <span className="text-xs text-[#4B5870] tabular-nums">
-                              {order.created_at}
+                              {formatThaiDateTime(order.created_at)}
                             </span>
                           </div>
                           <p className="text-xs text-[#4B5870] truncate">
@@ -999,15 +1027,23 @@ export default function AdminPage() {
                     >
                       <div className="min-w-0">
                         <span className="font-bold text-[#0D1B36]">{log.staff_name}</span>{' '}
-                        <span className="text-[#4B5870]">
-                          เปลี่ยน {log.order_code} (โต๊ะ {log.table_code}) เป็น{' '}
-                        </span>
-                        <span className="font-bold text-[#1D4ED8]">
-                          {ORDER_STATUS_META[log.to_status]?.label || log.to_status}
-                        </span>
+                        {log.action === 'order_created' ? (
+                          <span className="text-[#4B5870]">
+                            ส่งออเดอร์ใหม่ {log.order_code} เข้าครัว
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-[#4B5870]">
+                              เปลี่ยน {log.order_code} (โต๊ะ {log.table_code}) เป็น{' '}
+                            </span>
+                            <span className="font-bold text-[#1D4ED8]">
+                              {ORDER_STATUS_META[log.to_status]?.label || log.to_status}
+                            </span>
+                          </>
+                        )}
                       </div>
                       <span className="text-xs text-[#4B5870] shrink-0 tabular-nums">
-                        {log.created_at?.slice(11, 19)}
+                        {formatThaiTime(log.created_at, { seconds: true })}
                       </span>
                     </div>
                   ))}
@@ -1153,7 +1189,10 @@ export default function AdminPage() {
                     <input
                       type="text"
                       value={settings.name}
-                      onChange={(e) => setSettings({ ...settings, name: e.target.value })}
+                      onChange={(e) => {
+                        settingsDirtyRef.current = true;
+                        setSettings({ ...settings, name: e.target.value });
+                      }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
                     />
                   </div>
@@ -1165,9 +1204,10 @@ export default function AdminPage() {
                       type="number"
                       step="0.5"
                       value={settings.service_charge_rate}
-                      onChange={(e) =>
-                        setSettings({ ...settings, service_charge_rate: Number(e.target.value) })
-                      }
+                      onChange={(e) => {
+                        settingsDirtyRef.current = true;
+                        setSettings({ ...settings, service_charge_rate: Number(e.target.value) });
+                      }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
                     />
                   </div>
@@ -1179,7 +1219,10 @@ export default function AdminPage() {
                       type="number"
                       step="0.5"
                       value={settings.vat_rate}
-                      onChange={(e) => setSettings({ ...settings, vat_rate: Number(e.target.value) })}
+                      onChange={(e) => {
+                        settingsDirtyRef.current = true;
+                        setSettings({ ...settings, vat_rate: Number(e.target.value) });
+                      }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
                     />
                   </div>
