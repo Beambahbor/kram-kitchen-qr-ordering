@@ -542,11 +542,11 @@ export default function MenuPage() {
                         {item.name}
                       </h3>
 
-                      <p className="inline-flex items-center px-3 py-0.5 rounded-full bg-white/65 ring-1 ring-white/75 font-display font-extrabold text-sm text-[#0A2A66] mt-1.5 tabular-nums shadow-[0_2px_8px_-3px_rgba(6,17,38,0.18)]">
+                      <p className="inline-flex items-center px-3 py-0.5 rounded-full bg-white/55 ring-1 ring-white/70 font-display font-extrabold text-sm text-[#082257] mt-1.5 tabular-nums shadow-[0_2px_8px_-3px_rgba(6,17,38,0.18)]">
                         ฿{Number(item.price).toLocaleString()}
                       </p>
 
-                      <p className="text-xs font-medium text-[#172B4D] mt-2 leading-relaxed line-clamp-2 max-w-[28ch]">
+                      <p className="text-xs font-medium text-[#102447] mt-2 leading-relaxed line-clamp-2 max-w-[28ch]">
                         {item.description}
                       </p>
                     </article>
@@ -603,7 +603,7 @@ export default function MenuPage() {
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   eager
                 />
-                <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[230px] sm:max-w-[78%] bg-[#061126]/72 backdrop-blur-xl border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_28px_-8px_rgba(4,12,30,0.65)] rounded-[14px] px-4 py-3.5 text-left">
+                <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[230px] sm:max-w-[78%] bg-[#061126]/62 backdrop-blur-xl border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_28px_-8px_rgba(4,12,30,0.65)] rounded-[14px] px-4 py-3.5 text-left">
                   <h3 className="font-display font-extrabold text-sm sm:text-base text-white leading-snug">
                     {item.name}
                   </h3>
