@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { X, QrCode, CreditCard, Banknote, CheckCircle2, ShieldCheck, Clock } from 'lucide-react';
+import { X, QrCode, CreditCard, Banknote, CheckCircle2, ShieldCheck, Clock, Star, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/client';
+import { SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
 import { useTableSession } from '@/context/TableSessionContext';
 
 export default function PaymentModal({
@@ -124,6 +125,16 @@ export default function PaymentModal({
                   </span>
                 </div>
               </div>
+              <a
+                href={SAILOM_GOOGLE_REVIEW_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 rounded-[10px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 transition"
+              >
+                <Star className="w-4 h-4 fill-[#061126] text-[#061126]" />
+                <span>ประเมินร้านบน Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
               <button
                 type="button"
                 onClick={onClose}

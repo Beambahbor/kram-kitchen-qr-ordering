@@ -13,18 +13,16 @@ import {
   X,
   ShoppingBag,
   MapPin,
+  Star,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '@/lib/client';
+import { SAILOM_MAPS_URL, SAILOM_MAPS_EMBED, SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
 import { useTableSession } from '@/context/TableSessionContext';
 import ItemCustomizeModal from '@/components/ItemCustomizeModal';
 import CartDrawer from '@/components/CartDrawer';
 import CallStaffModal from '@/components/CallStaffModal';
 import TablePickerModal from '@/components/TablePickerModal';
-
-const SAILOM_MAPS_URL =
-  'https://www.google.com/maps/place/%E0%B8%AA%E0%B8%B2%E0%B8%A2%E0%B8%A5%E0%B8%A1+%E0%B8%9A%E0%B8%B2%E0%B8%87%E0%B8%9B%E0%B8%B9/@13.5383587,95.734959,7z/data=!4m10!1m2!2m1!1z4LmC4Lil4LmA4LiE4LiK4Lix4LmI4LiZIOC4o-C5ieC4suC4meC4quC4suC4ouC4peC4oQ!3m6!1s0x30e2a74fea35dd8b:0xb7146605b32b9914!8m2!3d13.5383587!4d100.6128887!15sCjTguYLguKXguYDguITguIrguLHguYjguJkg4Lij4LmJ4Liy4LiZ4Liq4Liy4Lii4Lil4LihWjciNeC5guC4peC5gOC4hOC4iuC4seC5iOC4mSDguKPguYnguLLguJkg4Liq4Liy4Lii4Lil4LihkgESc2VhZm9vZF9yZXN0YXVyYW50mgEkQ2hkRFNVaE5NRzluUzBWSlEwRm5TVU5VTTNaZk5HbDNSUkFC4AEA-gEECHsQSQ!16s%2Fg%2F1pzw399w2?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D';
-const SAILOM_MAPS_EMBED =
-  'https://maps.google.com/maps?q=13.5383587,100.6128887&hl=th&z=15&output=embed';
 
 function DishImage({ src, alt, className, eager = true }) {
   const [failed, setFailed] = useState(false);
@@ -267,6 +265,15 @@ export default function MenuPage() {
               >
                 เรียกพนักงาน
               </button>
+              <a
+                href={SAILOM_GOOGLE_REVIEW_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white transition inline-flex items-center gap-1"
+              >
+                <Star className="w-3.5 h-3.5 fill-[#FDE68A] text-[#FDE68A]" />
+                <span>ประเมินร้าน</span>
+              </a>
             </nav>
           </div>
 
@@ -624,14 +631,24 @@ export default function MenuPage() {
             รวมบิลเดียวที่โต๊ะของคุณ
           </h2>
 
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => router.push(`/bill?table=${activeTable}`)}
-              className="px-6 py-2.5 rounded-[6px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm tracking-wide transition cursor-pointer tabular-nums"
+              className="px-6 py-2.5 rounded-[8px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm tracking-wide transition cursor-pointer tabular-nums shadow-md"
             >
               ดูออเดอร์และบิลโต๊ะ {activeTable}
             </button>
+            <a
+              href={SAILOM_GOOGLE_REVIEW_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2.5 rounded-[8px] bg-[#061126]/80 hover:bg-[#061126] backdrop-blur-md border border-white/30 text-white font-display font-bold text-xs sm:text-sm tracking-wide transition inline-flex items-center gap-2 shadow-md"
+            >
+              <Star className="w-4 h-4 fill-[#FDE68A] text-[#FDE68A]" />
+              <span>ประเมินร้านบน Google Maps</span>
+              <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+            </a>
           </div>
 
           {bannerStripItems.length > 0 && (
@@ -708,6 +725,17 @@ export default function MenuPage() {
                     เรียกพนักงาน
                   </button>
                 </li>
+                <li>
+                  <a
+                    href={SAILOM_GOOGLE_REVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#FDE68A] hover:text-white transition inline-flex items-center gap-1 font-medium"
+                  >
+                    <Star className="w-3 h-3 fill-[#FDE68A] text-[#FDE68A]" />
+                    <span>ประเมินร้านบน Google Maps</span>
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -726,14 +754,26 @@ export default function MenuPage() {
                 <MapPin className="w-3.5 h-3.5 text-sky-300 shrink-0 mt-0.5" />
                 <span>บางปู สมุทรปราการ เปิดทุกวัน 11:00–22:00 น.</span>
               </p>
-              <a
-                href={SAILOM_MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block text-sky-300 hover:text-white underline underline-offset-4 font-medium"
-              >
-                เปิดแผนที่ใน Google Maps
-              </a>
+              <div className="flex flex-col items-start gap-2">
+                <a
+                  href={SAILOM_GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-bold text-xs transition"
+                >
+                  <Star className="w-3.5 h-3.5 fill-[#061126] text-[#061126]" />
+                  <span>เขียนรีวิวให้คะแนนร้าน</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href={SAILOM_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-sky-300 hover:text-white underline underline-offset-4 font-medium"
+                >
+                  เปิดแผนที่ใน Google Maps
+                </a>
+              </div>
               <div className="mt-2 rounded-[10px] overflow-hidden border border-white/10 bg-[#0A1940]">
                 <iframe
                   title="แผนที่ร้าน สายลม บางปู"

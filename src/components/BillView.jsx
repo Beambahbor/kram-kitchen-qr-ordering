@@ -12,8 +12,11 @@ import {
   Plus,
   ChevronDown,
   RefreshCw,
+  Star,
+  ExternalLink,
 } from 'lucide-react';
 import { useTableSession } from '@/context/TableSessionContext';
+import { SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
 import { formatThaiTime } from '@/lib/time';
 import PaymentModal from '@/components/PaymentModal';
 import CallStaffModal from '@/components/CallStaffModal';
@@ -319,6 +322,28 @@ export default function BillAndTrackingPage() {
                   ชำระเงินครบเรียบร้อยแล้ว ขอบคุณที่ใช้บริการครับ
                 </div>
               )}
+            </div>
+
+            <div className="card-liquid-glass rounded-[18px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-[#0A2A66] font-display font-extrabold text-sm">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                  <span>ประทับใจอาหารและบรรยากาศไหมครับ?</span>
+                </div>
+                <p className="text-xs font-medium text-[#102447]">
+                  ฝากให้คะแนนและรีวิวร้านสายลม บางปู บน Google Maps เพื่อเป็นกำลังใจให้ทีมงาน
+                </p>
+              </div>
+              <a
+                href={SAILOM_GOOGLE_REVIEW_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-sailom px-5 py-2.5 rounded-[10px] font-display font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 shadow-md"
+              >
+                <Star className="w-4 h-4 fill-[#FDE68A] text-[#FDE68A]" />
+                <span>ประเมินร้านบน Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
           </>
         )}
