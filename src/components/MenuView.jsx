@@ -547,15 +547,15 @@ export default function MenuPage() {
                         )}
                       </div>
 
-                      <h3 className="font-display font-extrabold text-[17px] text-white leading-snug line-clamp-1 drop-shadow-[0_1px_2px_rgba(3,10,28,0.5)]">
+                      <h3 className="font-display font-extrabold text-[18px] text-white leading-snug line-clamp-1 [text-shadow:0_1px_6px_rgba(3,10,28,0.75)]">
                         {item.name}
                       </h3>
 
-                      <p className="pill-liquid-glass inline-flex items-center px-3.5 py-0.5 rounded-full font-display font-extrabold text-sm text-white mt-2 tabular-nums">
+                      <p className="pill-liquid-glass inline-flex items-center px-3.5 py-0.5 rounded-full bg-[#051229]/45 font-display font-extrabold text-[14px] text-[#FEF08A] mt-2 tabular-nums [text-shadow:0_1px_3px_rgba(3,10,28,0.6)]">
                         ฿{Number(item.price).toLocaleString()}
                       </p>
 
-                      <p className="text-xs font-medium text-white/90 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] drop-shadow-[0_1px_2px_rgba(3,10,28,0.45)]">
+                      <p className="text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_4px_rgba(3,10,28,0.7)]">
                         {item.description}
                       </p>
                     </article>
@@ -612,7 +612,7 @@ export default function MenuPage() {
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   eager
                 />
-                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[235px] sm:max-w-[78%] bg-[#061126]/52 backdrop-blur-2xl rounded-[18px] px-4 py-3.5 text-left">
+                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[235px] sm:max-w-[78%] bg-[#051229]/68 backdrop-blur-2xl rounded-[18px] px-4 py-3.5 text-left">
                   <h3 className="font-display font-extrabold text-sm sm:text-base text-white leading-snug">
                     {item.name}
                   </h3>
