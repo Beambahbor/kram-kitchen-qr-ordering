@@ -218,9 +218,16 @@ export default function MenuPage() {
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="font-display font-extrabold text-base sm:text-lg tracking-tight text-white shrink-0 cursor-pointer"
+              aria-label={`${brandName} บางปู กลับด้านบน`}
+              className="shrink-0 cursor-pointer rounded-[6px] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
-              {brandName}
+              <img
+                src="/sailom-sign-logo.png"
+                alt="สายลม บางปู"
+                className="h-8 sm:h-9 w-auto block rounded-[5px] shadow-[0_3px_12px_rgba(6,17,38,0.45)] ring-1 ring-white/20"
+                loading="eager"
+                decoding="async"
+              />
             </button>
 
             <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-white/85">
