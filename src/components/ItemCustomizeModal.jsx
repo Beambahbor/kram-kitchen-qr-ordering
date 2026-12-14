@@ -4,9 +4,26 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Minus, Check } from 'lucide-react';
 
 export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
+  const [renderedItem, setRenderedItem] = useState(item);
+  const [closing, setClosing] = useState(false);
   const [selectedByGroup, setSelectedByGroup] = useState({});
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
+
+  useEffect(() => {
+    if (isOpen && item) {
+      setRenderedItem(item);
+      setClosing(false);
+      return undefined;
+    }
+    if (!renderedItem) return undefined;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRenderedItem(null);
+      setClosing(false);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, item, renderedItem]);
 
   useEffect(() => {
     if (!item) return;
@@ -25,7 +42,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   }, [item]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
@@ -33,7 +50,8 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !item) return null;
+  const activeItem = item || renderedItem;
+  if (!activeItem) return null;
 
   const toggleChoice = (group, choice) => {
     setSelectedByGroup((prev) => {
@@ -51,7 +69,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
     });
   };
 
-  const flattenedOptions = (item.options || []).flatMap((group) =>
+  const flattenedOptions = (activeItem.options || []).flatMap((group) =>
     (selectedByGroup[group.id] || []).map((c) => ({
       group: group.label,
       label: c.label,
@@ -60,37 +78,47 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   );
 
   const extraPrice = flattenedOptions.reduce((sum, o) => sum + o.price, 0);
-  const unitPrice = Number(item.price) + extraPrice;
+  const unitPrice = Number(activeItem.price) + extraPrice;
   const totalPrice = unitPrice * quantity;
 
   const handleConfirm = () => {
-    onAdd(item, flattenedOptions, quantity, note);
+    onAdd(activeItem, flattenedOptions, quantity, note);
     onClose();
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/70 pt-10 sm:p-4"
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/65 pt-10 sm:p-4 ${
+        closing ? 'animate-ios-backdrop-out pointer-events-none' : 'animate-ios-backdrop-in'
+      }`}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative animate-sheet-open w-full sm:max-w-lg bg-[#FAF8EC] text-[#0D1B36] rounded-t-[20px] sm:rounded-[18px] shadow-2xl max-h-[85dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden"
+        className={`relative w-full sm:max-w-lg bg-[#FAF8EC] text-[#0D1B36] rounded-t-[26px] sm:rounded-[24px] shadow-[0_28px_70px_-16px_rgba(3,10,28,0.72)] max-h-[85dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden ${
+          closing ? 'animate-ios-sheet-out' : 'animate-ios-sheet-in'
+        }`}
       >
+        {/* Subtle iOS sheet grab handle on mobile */}
+        <div
+          aria-hidden="true"
+          className="sm:hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 w-10 h-1 rounded-full bg-white/80 shadow-sm pointer-events-none"
+        />
+
         <button
           type="button"
           onClick={onClose}
           aria-label="ปิดหน้าต่าง"
-          className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-[#061126]/80 hover:bg-[#061126] text-white ring-2 ring-white/90 flex items-center justify-center shadow-[0_4px_14px_rgba(6,17,38,0.45)] cursor-pointer transition"
+          className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-[#061126]/80 hover:bg-[#061126] text-white ring-2 ring-white/90 flex items-center justify-center shadow-[0_4px_14px_rgba(6,17,38,0.45)] cursor-pointer transition active:scale-95"
         >
           <X className="w-5 h-5 stroke-[2.5]" />
         </button>
 
         <div className="relative h-44 sm:h-52 bg-[#EFECE0] shrink-0">
-          {item.image_url ? (
+          {activeItem.image_url ? (
             <img
-              src={item.image_url}
-              alt={item.name}
+              src={activeItem.image_url}
+              alt={activeItem.name}
               className="w-full h-full object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
@@ -103,22 +131,22 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
           <div className="space-y-1.5">
             <div className="flex items-start justify-between gap-4">
               <h3 className="font-display font-extrabold text-xl text-[#0D1B36] leading-snug">
-                {item.name}
+                {activeItem.name}
               </h3>
               <span className="font-numeral font-semibold text-2xl text-[#0284C7] shrink-0 tracking-[-0.015em]">
                 <span className="font-sans text-sm font-semibold text-[#0284C7]/75 mr-0.5 align-[0.16em]">
                   ฿
                 </span>
-                {Number(item.price).toLocaleString()}
+                {Number(activeItem.price).toLocaleString()}
               </span>
             </div>
 
-            {item.description && (
-              <p className="text-sm text-[#4B5870] leading-relaxed">{item.description}</p>
+            {activeItem.description && (
+              <p className="text-sm text-[#4B5870] leading-relaxed">{activeItem.description}</p>
             )}
           </div>
 
-          {(item.options || []).map((group) => {
+          {(activeItem.options || []).map((group) => {
             const chosen = selectedByGroup[group.id] || [];
             return (
               <div key={group.id} className="pt-4 border-t border-[#E4E0CC] space-y-2.5">
