@@ -1223,9 +1223,9 @@ export default function AdminPage() {
               </button>
             </form>
 
-            <div className="flex items-center justify-between px-1 text-[11px] text-sky-100/80">
+            <div className="flex items-center justify-between px-1 text-xs font-semibold text-white [text-shadow:0_1px_4px_rgba(3,10,28,0.85)]">
               <span>ผังโต๊ะทั้งหมด ({tables.length} โต๊ะ)</span>
-              <span>QR เปลี่ยนใหม่อัตโนมัติทันทีที่เช็คบิล</span>
+              <span className="text-sky-100">QR เปลี่ยนใหม่อัตโนมัติทันทีที่เช็คบิล</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -1233,15 +1233,15 @@ export default function AdminPage() {
                 const qrUrl = `${origin}/?table=${encodeURIComponent(t.table_code)}&token=${encodeURIComponent(t.qr_token || '')}`;
                 const statusBadge =
                   t.status === 'occupied'
-                    ? { label: 'มีลูกค้า', cls: 'bg-[#7DD3FC]/25 text-[#BAE6FD] border border-[#7DD3FC]/40' }
+                    ? { label: 'มีลูกค้า', cls: 'bg-sky-500 text-white shadow-sm' }
                     : t.status === 'billing'
-                    ? { label: 'รอเช็กบิล', cls: 'bg-amber-400/25 text-amber-200 border border-amber-300/40' }
-                    : { label: 'ว่าง', cls: 'bg-emerald-400/25 text-emerald-200 border border-emerald-300/40' };
+                    ? { label: 'รอเช็กบิล', cls: 'bg-amber-400 text-[#061126] shadow-sm' }
+                    : { label: 'ว่าง', cls: 'bg-emerald-500 text-white shadow-sm' };
 
                 return (
                   <div
                     key={t.id}
-                    className="card-liquid-glass rounded-[20px] p-3.5 flex items-center gap-3.5 text-left"
+                    className="rounded-[20px] p-3.5 flex items-center gap-3.5 text-left bg-[#071B42]/82 backdrop-blur-md border border-white/28 shadow-[0_14px_32px_-12px_rgba(3,10,28,0.58)]"
                   >
                     <div className="p-2 bg-white rounded-[12px] shadow-[0_6px_16px_-6px_rgba(3,10,28,0.5)] shrink-0">
                       <QRCodeSVG value={qrUrl} size={76} fgColor="#0D1B36" />
@@ -1249,32 +1249,32 @@ export default function AdminPage() {
 
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display font-extrabold text-base sm:text-lg text-white tabular-nums truncate [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
+                        <span className="font-display font-extrabold text-base sm:text-lg text-white tabular-nums truncate">
                           โต๊ะ {t.table_code}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${statusBadge.cls}`}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${statusBadge.cls}`}
                         >
                           {statusBadge.label}
                         </span>
                       </div>
 
-                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-sky-100/80 tabular-nums">
+                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs font-medium text-white/90 tabular-nums">
                         <span>
                           {t.zone} · {t.seats} ที่นั่ง
                         </span>
-                        <span className="font-mono text-[#BAE6FD]">
+                        <span className="font-mono font-semibold text-[#7DD3FC]">
                           #{(t.qr_token || '------').slice(0, 6)}
                         </span>
                       </div>
 
                       {t.status === 'occupied' && t.order_count === 0 && (
-                        <p className="text-[11px] font-semibold text-[#7DD3FC] leading-tight">
+                        <p className="text-xs font-semibold text-[#7DD3FC] leading-tight">
                           สแกน QR เข้าโต๊ะแล้ว (กำลังเลือกเมนู)
                         </p>
                       )}
                       {t.active_total > 0 && (
-                        <p className="text-xs font-numeral font-semibold text-[#7DD3FC]">
+                        <p className="text-xs font-numeral font-bold text-[#FDE68A]">
                           บิลปัจจุบัน ฿{t.active_total.toLocaleString()}
                         </p>
                       )}
@@ -1303,7 +1303,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => handleClearTable(t.table_code)}
-                            className="px-2.5 py-1.5 rounded-[10px] bg-emerald-500/85 hover:bg-emerald-500 text-white text-[11px] font-display font-bold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
+                            className="px-2.5 py-1.5 rounded-[10px] bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-display font-bold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
                           >
                             <RotateCcw className="w-3 h-3" /> เช็คบิล & QR ใหม่
                           </button>
@@ -1314,7 +1314,7 @@ export default function AdminPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           title="ทดสอบหน้าลูกค้า (แท็บใหม่)"
-                          className="px-2 py-1.5 rounded-[10px] bg-white/12 hover:bg-white/22 text-sky-100 text-[11px] inline-flex items-center gap-1 transition"
+                          className="px-2.5 py-1.5 rounded-[10px] bg-white/18 hover:bg-white/28 border border-white/25 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition"
                         >
                           <ExternalLink className="w-3 h-3" /> ทดสอบ
                         </a>
@@ -1325,7 +1325,7 @@ export default function AdminPage() {
                             onClick={() => handleDeleteTable(t.table_code)}
                             aria-label={`ลบโต๊ะ ${t.table_code}`}
                             title={`ลบโต๊ะ ${t.table_code}`}
-                            className="px-2 py-1.5 rounded-[10px] bg-rose-500/20 hover:bg-rose-500/80 border border-rose-300/35 text-rose-200 hover:text-white text-[11px] inline-flex items-center gap-1 cursor-pointer transition"
+                            className="px-2.5 py-1.5 rounded-[10px] bg-rose-600/85 hover:bg-rose-500 text-white font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer transition"
                           >
                             <Trash2 className="w-3 h-3" /> ลบ
                           </button>
