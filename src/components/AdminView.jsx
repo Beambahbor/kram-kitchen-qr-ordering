@@ -34,6 +34,7 @@ import { api, getStaffToken, setStaffToken } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
 import { formatThaiTime, formatThaiDateTime, getElapsedMinutes } from '@/lib/time';
 import StaffLoginView from '@/components/StaffLoginView';
+import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 const ROLE_LABELS = {
   owner: { label: 'ผู้จัดการร้าน', cls: 'bg-[#FDE68A] text-[#061126]' },
@@ -431,7 +432,8 @@ export default function AdminPage() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-sailom-flow text-white flex items-center justify-center">
+      <div className="relative min-h-screen text-white flex items-center justify-center">
+        <CoastalBeachBackdrop />
         <p className="font-display font-semibold text-sm text-sky-100">กำลังตรวจสอบสิทธิ์พนักงาน...</p>
       </div>
     );
@@ -498,9 +500,10 @@ export default function AdminPage() {
   ].filter((t) => t.show);
 
   return (
-    <div className="min-h-screen bg-sailom-flow text-white pb-16">
-      <header className="bg-[#0B2259]/40 backdrop-blur-md sticky top-0 z-30 no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between flex-wrap gap-3">
+    <div className="admin-glass-scope relative min-h-screen text-white pb-16">
+      <CoastalBeachBackdrop />
+      <header className="bg-[#0B2259]/30 backdrop-blur-md sticky top-0 z-30 no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -510,17 +513,22 @@ export default function AdminPage() {
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
+            <img
+              src="/sailom-sign-logo.png"
+              alt="สายลม บางปู"
+              className="h-7 sm:h-8 w-auto rounded-[5px] shadow-[0_3px_12px_rgba(6,17,38,0.45)] ring-1 ring-white/20 shrink-0"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-display font-extrabold text-base sm:text-lg text-white truncate">
-                  หลังบ้าน {settings?.name || 'สายลม'}
-                </h1>
-                <span className={`px-2 py-0.5 rounded-[5px] text-[11px] font-bold ${roleBadge.cls}`}>
+                <span className="font-display font-bold text-xs sm:text-sm text-white/95 truncate">
+                  ระบบหลังบ้าน
+                </span>
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${roleBadge.cls}`}>
                   {staff.display_name} ({roleBadge.label})
                 </span>
               </div>
               <p className="text-[11px] text-sky-100/80 tabular-nums">
-                อัปเดตอัตโนมัติทุก 6 วินาที
+                อัปเดตอัตโนมัติทุก 3 วินาที
                 {lastSyncedAt ? ` · ซิงก์ล่าสุด ${formatThaiTime(lastSyncedAt, { seconds: true })}` : ''}
               </p>
             </div>
@@ -591,78 +599,85 @@ export default function AdminPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
-        {/* KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
-          <div className="card-shell rounded-[14px] p-4">
-            <div className="flex items-center justify-between text-[#4B5870] text-xs font-medium">
+        {/* KPI Strip — iPhone Liquid Glass cards matching storefront */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
+            <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
               <span>ยอดขายวันนี้</span>
-              <TrendingUp className="w-4 h-4 text-[#1D4ED8]" />
+              <TrendingUp className="w-4 h-4 text-[#7DD3FC]" />
             </div>
-            <p className="font-display font-extrabold text-2xl text-[#0D1B36] mt-1.5">
-              ฿{(stats?.today_revenue || 0).toLocaleString()}
+            <p className="font-numeral font-semibold text-2xl sm:text-[28px] text-[#7DD3FC] mt-1.5 leading-none [text-shadow:0_1px_4px_rgba(3,10,28,0.6)]">
+              <span className="font-sans text-sm font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.14em]">
+                ฿
+              </span>
+              {(stats?.today_revenue || 0).toLocaleString()}
             </p>
-            <p className="text-[11px] text-[#4B5870] mt-0.5">
+            <p className="text-[11px] text-sky-100/80 mt-2 tabular-nums">
               {stats?.today_orders || 0} ออเดอร์ เฉลี่ย ฿{(stats?.avg_order_value || 0).toLocaleString()}
             </p>
           </div>
-          <div className="card-shell rounded-[14px] p-4">
-            <div className="flex items-center justify-between text-[#4B5870] text-xs font-medium">
+          <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
+            <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
               <span>ออเดอร์ค้างในครัว</span>
-              <ChefHat className="w-4 h-4 text-orange-600" />
+              <ChefHat className="w-4 h-4 text-[#FDE68A]" />
             </div>
-            <p className="font-display font-extrabold text-2xl text-[#0D1B36] mt-1.5">
+            <p className="font-numeral font-semibold text-2xl sm:text-[28px] text-white mt-1.5 leading-none [text-shadow:0_1px_4px_rgba(3,10,28,0.6)]">
               {stats?.active_kitchen_orders || 0}{' '}
-              <span className="text-sm font-medium text-[#4B5870]">รอบ</span>
+              <span className="font-sans text-xs font-medium text-sky-100/80">รอบ</span>
             </p>
           </div>
-          <div className="card-shell rounded-[14px] p-4">
-            <div className="flex items-center justify-between text-[#4B5870] text-xs font-medium">
+          <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
+            <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
               <span>โต๊ะที่มีลูกค้า</span>
-              <Users className="w-4 h-4 text-emerald-700" />
+              <Users className="w-4 h-4 text-emerald-300" />
             </div>
-            <p className="font-display font-extrabold text-2xl text-[#0D1B36] mt-1.5">
+            <p className="font-numeral font-semibold text-2xl sm:text-[28px] text-white mt-1.5 leading-none [text-shadow:0_1px_4px_rgba(3,10,28,0.6)]">
               {stats?.occupied_tables || 0}{' '}
-              <span className="text-sm font-medium text-[#4B5870]">
+              <span className="font-numeral text-base font-medium text-sky-100/75">
                 / {stats?.total_tables || 0}
               </span>
             </p>
           </div>
-          <div className="card-shell rounded-[14px] p-4">
-            <div className="flex items-center justify-between text-[#4B5870] text-xs font-medium">
+          <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
+            <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
               <span>เรียกพนักงานค้างรับ</span>
-              <BellRing className="w-4 h-4 text-orange-600" />
+              <BellRing className="w-4 h-4 text-amber-300" />
             </div>
-            <p className="font-display font-extrabold text-2xl text-[#0D1B36] mt-1.5">
+            <p className="font-numeral font-semibold text-2xl sm:text-[28px] text-white mt-1.5 leading-none [text-shadow:0_1px_4px_rgba(3,10,28,0.6)]">
               {stats?.pending_service_calls || 0}{' '}
-              <span className="text-sm font-medium text-[#4B5870]">รายการ</span>
+              <span className="font-sans text-xs font-medium text-sky-100/80">รายการ</span>
             </p>
           </div>
         </div>
 
-        {/* Underline Tabs */}
-        <div className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-white/15 pb-2.5">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 pb-1 text-sm font-display flex items-center gap-2 whitespace-nowrap border-b-2 transition cursor-pointer ${
-                  active
-                    ? 'border-white text-white font-bold'
-                    : 'border-transparent text-sky-100/75 hover:text-white font-medium'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                {tab.badge !== null && (
-                  <span className="text-xs opacity-80 tabular-nums">({tab.badge})</span>
-                )}
-              </button>
-            );
-          })}
+        {/* Liquid Glass Navigation Dock (fixed outer rim + scrollable inner track) */}
+        <div className="flex justify-start">
+          <div className="pill-liquid-glass max-w-full rounded-full bg-[#061533]/48 overflow-hidden">
+            <div className="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar px-5 py-2.5">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`shrink-0 pb-1 text-xs sm:text-sm font-display flex items-center gap-1.5 whitespace-nowrap border-b-2 transition cursor-pointer ${
+                      active
+                        ? 'border-white text-white font-bold'
+                        : 'border-transparent text-sky-100/75 hover:text-white font-medium'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{tab.label}</span>
+                    {tab.badge !== null && (
+                      <span className="text-xs text-[#7DD3FC] font-numeral">({tab.badge})</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* TAB 1: KITCHEN DISPLAY (KDS) */}
@@ -1105,45 +1120,45 @@ export default function AdminPage() {
                 const qrUrl = `${origin}/?table=${encodeURIComponent(t.table_code)}&token=${encodeURIComponent(t.qr_token || '')}`;
                 const statusBadge =
                   t.status === 'occupied'
-                    ? { label: 'มีลูกค้า', cls: 'bg-sky-100 text-blue-900' }
+                    ? { label: 'มีลูกค้า', cls: 'bg-[#7DD3FC]/25 text-[#BAE6FD] border border-[#7DD3FC]/40' }
                     : t.status === 'billing'
-                    ? { label: 'รอเช็กบิล', cls: 'bg-amber-100 text-amber-900' }
-                    : { label: 'ว่าง', cls: 'bg-emerald-100 text-emerald-900' };
+                    ? { label: 'รอเช็กบิล', cls: 'bg-amber-400/25 text-amber-200 border border-amber-300/40' }
+                    : { label: 'ว่าง', cls: 'bg-emerald-400/25 text-emerald-200 border border-emerald-300/40' };
 
                 return (
                   <div
                     key={t.id}
-                    className="card-shell rounded-[14px] p-5 flex flex-col items-center text-center"
+                    className="card-liquid-glass rounded-[24px] p-5 flex flex-col items-center text-center"
                   >
                     <div className="w-full flex items-center justify-between mb-3">
-                      <span className="font-display font-extrabold text-xl text-[#0D1B36] tabular-nums">
+                      <span className="font-display font-extrabold text-xl text-white tabular-nums [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
                         โต๊ะ {t.table_code}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-[5px] text-xs font-bold ${statusBadge.cls}`}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadge.cls}`}
                       >
                         {statusBadge.label}
                       </span>
                     </div>
 
-                    <div className="p-3 bg-white border border-[#E4E0CC] rounded-[12px] mb-2.5">
+                    <div className="p-3 bg-white rounded-[16px] shadow-[0_8px_20px_-8px_rgba(3,10,28,0.5)] mb-2.5">
                       <QRCodeSVG value={qrUrl} size={132} fgColor="#0D1B36" />
                     </div>
 
-                    <p className="text-[11px] font-mono font-semibold text-[#1D4ED8] bg-[#EEF5FF] px-2.5 py-0.5 rounded-full mb-1.5">
+                    <p className="text-[11px] font-mono font-semibold text-[#BAE6FD] bg-[#061533]/55 border border-white/15 px-2.5 py-0.5 rounded-full mb-1.5">
                       QR: {(t.qr_token || '------').slice(0, 8)}
                     </p>
 
-                    <p className="text-xs text-[#4B5870] tabular-nums">
+                    <p className="text-xs text-sky-100/85 tabular-nums">
                       {t.zone} ({t.seats} ที่นั่ง)
                     </p>
                     {t.status === 'occupied' && t.order_count === 0 && (
-                      <p className="text-[11px] font-semibold text-sky-700 mt-1">
+                      <p className="text-[11px] font-semibold text-[#7DD3FC] mt-1">
                         สแกน QR เข้าโต๊ะแล้ว (กำลังเลือกเมนู)
                       </p>
                     )}
                     {t.active_total > 0 && (
-                      <p className="text-xs font-display font-extrabold text-[#1D4ED8] mt-1 tabular-nums">
+                      <p className="text-sm font-numeral font-semibold text-[#7DD3FC] mt-1 [text-shadow:0_1px_3px_rgba(3,10,28,0.6)]">
                         บิลปัจจุบัน ฿{t.active_total.toLocaleString()}
                       </p>
                     )}
@@ -1163,7 +1178,7 @@ export default function AdminPage() {
                           });
                           setTimeout(() => window.print(), 150);
                         }}
-                        className="w-full px-3 py-2.5 rounded-[8px] bg-[#0D1F4D] hover:bg-[#1D4ED8] text-white text-xs font-display font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-white hover:bg-sky-50 text-[#061533] text-xs font-display font-extrabold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition"
                       >
                         <Printer className="w-3.5 h-3.5" /> พิมพ์ใบ QR เข้าโต๊ะ
                       </button>
@@ -1172,14 +1187,14 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => handleClearTable(t.table_code)}
-                          className="w-full px-3 py-2 rounded-[8px] border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-display font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                          className="w-full px-3 py-2 rounded-[12px] bg-emerald-500/85 hover:bg-emerald-500 text-white text-xs font-display font-bold flex items-center justify-center gap-1.5 shadow cursor-pointer transition"
                         >
                           <RotateCcw className="w-3.5 h-3.5" /> เช็คบิลและสร้าง QR ใบใหม่
                         </button>
                       )}
                     </div>
 
-                    <p className="mt-2.5 text-[11px] text-[#64748B]">
+                    <p className="mt-2.5 text-[11px] text-sky-100/75">
                       เปลี่ยน QR ใหม่อัตโนมัติทันทีที่เช็คบิลเสร็จ
                     </p>
 
@@ -1187,7 +1202,7 @@ export default function AdminPage() {
                       href={qrUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 text-[11px] text-[#64748B] hover:text-[#1D4ED8] inline-flex items-center gap-1 transition"
+                      className="mt-1 text-[11px] text-sky-200/85 hover:text-white inline-flex items-center gap-1 transition"
                     >
                       <ExternalLink className="w-3 h-3" /> ทดสอบหน้าลูกค้า (แท็บใหม่)
                     </a>

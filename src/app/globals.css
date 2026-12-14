@@ -237,6 +237,16 @@ h1, h2, h3, .font-display {
   color: var(--ink-navy);
 }
 
+/* Frosted elevated shell for dense operational back-office cards over the coastal beach backdrop */
+.admin-glass-scope .card-shell {
+  background-color: rgba(250, 248, 236, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 18px 40px -16px rgba(3, 10, 28, 0.48);
+}
+
 /* =====================================================================
    Authentic iPhone (iOS 26) Liquid Glass Material System
    Clear optical refraction + dual-specular masked rim + high legibility
