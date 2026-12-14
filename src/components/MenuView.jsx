@@ -585,18 +585,18 @@ export default function MenuPage() {
                         )}
                       </div>
 
-                      <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-white leading-snug tracking-[-0.01em] line-clamp-1 [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
+                      <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-white leading-snug tracking-[-0.01em] line-clamp-1 [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.72)]">
                         {item.name}
                       </h3>
 
-                      <p className="mt-1.5 font-numeral font-semibold text-[19px] text-[#7DD3FC] leading-none tracking-[-0.015em] [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
-                        <span className="font-sans text-[12px] font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.16em]">
+                      <p className="mt-1.5 font-numeral font-bold text-[19px] text-[#E0F7FF] leading-none tracking-[-0.015em] [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.75)]">
+                        <span className="font-sans text-[12px] font-bold text-white/95 mr-0.5 align-[0.16em]">
                           ฿
                         </span>
                         {Number(item.price).toLocaleString()}
                       </p>
 
-                      <p className="text-[13px] font-normal text-sky-100/85 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_3px_rgba(3,10,28,0.6)]">
+                      <p className="text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_2px_rgba(3,10,28,0.9),0_2px_6px_rgba(3,10,28,0.68)]">
                         {item.description}
                       </p>
                     </article>

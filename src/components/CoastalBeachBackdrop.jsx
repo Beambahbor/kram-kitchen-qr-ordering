@@ -6,7 +6,7 @@ function CoastalBeachBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-[#071C4A] [contain:strict] [transform:translateZ(0)]"
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-[#0C3B7A] [contain:strict] [transform:translateZ(0)]"
     >
       {/* Layer 1: Living deep-to-shallow ocean water */}
       <div className="absolute inset-0 bg-ocean-shore" />

@@ -97,6 +97,8 @@ export const api = {
   },
   createTable: (payload) =>
     request('/tables', { method: 'POST', auth: true, body: JSON.stringify(payload) }),
+  deleteTable: (code) =>
+    request(`/tables/${encodeURIComponent(code)}`, { method: 'DELETE', auth: true }),
   payTableBill: (code, payment_method, qr_token = '') =>
     request(`/tables/${encodeURIComponent(code)}/pay`, {
       method: 'POST',

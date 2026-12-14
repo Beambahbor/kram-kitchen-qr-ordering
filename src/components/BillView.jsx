@@ -334,27 +334,19 @@ export default function BillAndTrackingPage() {
               <div className="space-y-1.5 text-sm tabular-nums">
                 <div className="flex justify-between text-[#0D1B36]">
                   <span>รวมค่าอาหาร ({orders.length} รอบ)</span>
-                  <span>
-                    ฿{summary.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+                  <span>฿{Math.ceil(summary.subtotal).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-[#4B5870] text-xs">
                   <span>ค่าบริการ ({restaurant?.service_charge_rate ?? 10}%)</span>
-                  <span>
-                    ฿{summary.service_charge.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+                  <span>฿{Math.ceil(summary.service_charge).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-[#4B5870] text-xs">
                   <span>ภาษีมูลค่าเพิ่ม ({restaurant?.vat_rate ?? 7}%)</span>
-                  <span>
-                    ฿{summary.vat_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+                  <span>฿{Math.ceil(summary.vat_amount).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between font-display font-extrabold text-xl text-[#0D1B36] pt-3 border-t border-[#E4E0CC]">
                   <span>ยอดสุทธิทั้งหมด</span>
-                  <span>
-                    ฿{summary.total_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+                  <span>฿{Math.ceil(summary.total_amount).toLocaleString()}</span>
                 </div>
               </div>
 
@@ -417,7 +409,7 @@ export default function BillAndTrackingPage() {
                   ชำระเงิน
                 </span>
                 <span className="tabular-nums">
-                  ฿{summary.unpaid_total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ฿{Math.ceil(summary.unpaid_total).toLocaleString()}
                 </span>
               </button>
             )}

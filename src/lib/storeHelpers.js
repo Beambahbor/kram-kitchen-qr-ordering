@@ -135,13 +135,14 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
 
   const scRate = Number(settings?.service_charge_rate ?? 10);
   const vatRate = Number(settings?.vat_rate ?? 7);
-  const serviceCharge = Number(((subtotal * scRate) / 100).toFixed(2));
-  const vatAmount = Number((((subtotal + serviceCharge) * vatRate) / 100).toFixed(2));
-  const totalAmount = Number((subtotal + serviceCharge + vatAmount).toFixed(2));
+  const cleanSubtotal = Math.ceil(subtotal);
+  const serviceCharge = Math.ceil((cleanSubtotal * scRate) / 100);
+  const vatAmount = Math.ceil(((cleanSubtotal + serviceCharge) * vatRate) / 100);
+  const totalAmount = cleanSubtotal + serviceCharge + vatAmount;
 
   return {
     validatedItems,
-    subtotal: Number(subtotal.toFixed(2)),
+    subtotal: cleanSubtotal,
     serviceCharge,
     vatAmount,
     totalAmount,

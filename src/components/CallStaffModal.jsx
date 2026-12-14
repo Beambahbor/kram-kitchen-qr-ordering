@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Droplets, Utensils, Receipt, UserCheck, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
+import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 
 const QUICK_REQUESTS = [
   { type: 'refill_water', label: 'เติมน้ำดื่มและน้ำแข็ง', icon: Droplets },
@@ -16,6 +17,8 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
   const { tableCode, qrToken, showToast, refreshTableSession } = useTableSession();
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
