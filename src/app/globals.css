@@ -573,22 +573,33 @@ a {
   animation: sheetOpen 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Hide opaque native page scrollbar gutter; replaced by thin sky-blue OverlayScrollbar */
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* Thin translucent light-blue scrollbar for inner scrollable containers */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--deep-pier);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e40af;
+  background: rgba(125, 211, 252, 0.55);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
+  background: rgba(186, 230, 253, 0.85);
 }
 
 .no-scrollbar::-webkit-scrollbar {

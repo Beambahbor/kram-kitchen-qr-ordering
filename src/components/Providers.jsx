@@ -3,6 +3,7 @@
 import React from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 import { TableSessionProvider, useTableSession } from '@/context/TableSessionContext';
+import OverlayScrollbar from '@/components/OverlayScrollbar';
 
 function ToastBanner() {
   const { toast } = useTableSession();
@@ -37,6 +38,7 @@ export default function Providers({ children }) {
   return (
     <TableSessionProvider>
       <ToastBanner />
+      <OverlayScrollbar />
       {children}
     </TableSessionProvider>
   );
