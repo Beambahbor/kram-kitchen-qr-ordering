@@ -24,6 +24,15 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
     setNote('');
   }, [item]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !item) return null;
 
   const toggleChoice = (group, choice) => {
@@ -61,14 +70,23 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/70 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/70 pt-10 sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-sheet-open w-full sm:max-w-lg bg-[#FAF8EC] text-[#0D1B36] rounded-t-[20px] sm:rounded-[18px] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden"
+        className="relative animate-sheet-open w-full sm:max-w-lg bg-[#FAF8EC] text-[#0D1B36] rounded-t-[20px] sm:rounded-[18px] shadow-2xl max-h-[85dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden"
       >
-        <div className="relative h-52 sm:h-56 bg-[#EFECE0] shrink-0">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="ปิดหน้าต่าง"
+          className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-[#061126]/80 hover:bg-[#061126] text-white ring-2 ring-white/90 flex items-center justify-center shadow-[0_4px_14px_rgba(6,17,38,0.45)] cursor-pointer transition"
+        >
+          <X className="w-5 h-5 stroke-[2.5]" />
+        </button>
+
+        <div className="relative h-44 sm:h-52 bg-[#EFECE0] shrink-0">
           {item.image_url ? (
             <img
               src={item.image_url}
@@ -79,14 +97,6 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
               }}
             />
           ) : null}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white text-[#0D1B36] flex items-center justify-center shadow-md hover:bg-[#FAF8EC] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
