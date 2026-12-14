@@ -40,13 +40,10 @@ h1, h2, h3, .font-display {
   font-family: var(--font-kanit), var(--font-anuphan), sans-serif;
 }
 
-.font-numeral {
-  font-family: var(--font-numeral), var(--font-anuphan), Georgia, serif;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
+.font-numeral,
 .tabular-nums {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numeral), var(--font-anuphan), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* Signature kinetic surface: smooth oceanic sky-to-navy flow */

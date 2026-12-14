@@ -1,4 +1,4 @@
-import { Anuphan, Kanit, Fraunces } from 'next/font/google';
+import { Anuphan, Kanit, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import Providers from '@/components/Providers';
 
@@ -16,9 +16,9 @@ const kanit = Kanit({
   display: 'swap',
 });
 
-const fraunces = Fraunces({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['500', '600', '700', '800'],
   variable: '--font-numeral',
   display: 'swap',
 });
@@ -35,7 +35,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="th" className={`${anuphan.variable} ${kanit.variable} ${fraunces.variable}`}>
+    <html lang="th" className={`${anuphan.variable} ${kanit.variable} ${plusJakartaSans.variable}`}>
       <body className="bg-[#0D1F4D] text-white antialiased">
         <Providers>{children}</Providers>
       </body>
