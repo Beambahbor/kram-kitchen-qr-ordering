@@ -17,12 +17,18 @@
 ## Tech Stack
 - **Full-Stack Framework:** Next.js 15 (App Router + Route Handlers) + React 19
 - **Styling & Fonts:** Tailwind CSS v4 + `next/font/google` (Kanit & Anuphan) + Lucide Icons + `qrcode.react`
-- **Database & Auth:** Node.js 24 Built-in SQLite (`node:sqlite`) + `node:crypto` (`scrypt` + HMAC-SHA256)
+- **Database & ORM:** Supabase Postgres + Drizzle ORM (`postgres.js`) + Supabase Storage (`@supabase/supabase-js`)
+- **Auth:** Staff PIN Auth (`node:crypto` `scrypt` + HMAC-SHA256)
 - **Deployment:** Vercel
 
 ## วิธีรันในเครื่อง
+1. คัดลอก `.env.example` เป็น `.env.local` และใส่ค่าจาก Supabase Dashboard (`DATABASE_URL`, `DIRECT_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+2. สร้าง Public Storage Bucket ชื่อ `menu-images` บน Supabase Storage (สำหรับอัปโหลดรูปเมนูอาหาร)
+3. ติดตั้ง dependencies, push schema และเติมข้อมูลเริ่มต้น:
 ```bash
 npm install
+npm run db:push
+npm run db:seed
 npm run dev
 ```
 

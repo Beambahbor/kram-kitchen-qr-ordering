@@ -29,6 +29,7 @@ import {
   Search,
   PauseCircle,
   PlayCircle,
+  Upload,
 } from 'lucide-react';
 import { api, getStaffToken, setStaffToken } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
@@ -159,6 +160,7 @@ export default function AdminPage() {
     is_popular: false,
     is_spicy: false,
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [newStaff, setNewStaff] = useState({
     username: '',
     display_name: '',
@@ -382,6 +384,22 @@ export default function AdminPage() {
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
+    }
+  };
+
+  const handleUploadMenuImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const res = await api.uploadMenuImage(file);
+      setNewMenu((prev) => ({ ...prev, image_url: res.url }));
+      showToast('อัปโหลดรูปเมนูเข้า Supabase Storage เรียบร้อย');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
     }
   };
 
@@ -1317,13 +1335,29 @@ export default function AdminPage() {
                     onChange={(e) => setNewMenu({ ...newMenu, description: e.target.value })}
                     className="md:col-span-2 px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
                   />
-                  <input
-                    type="url"
-                    placeholder="URL รูปอาหาร"
-                    value={newMenu.image_url}
-                    onChange={(e) => setNewMenu({ ...newMenu, image_url: e.target.value })}
-                    className="px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      placeholder="URL รูปอาหาร"
+                      value={newMenu.image_url}
+                      onChange={(e) => setNewMenu({ ...newMenu, image_url: e.target.value })}
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                    />
+                    <label
+                      className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-[10px] border border-[#D4CEB6] bg-[#F7F4E8] hover:bg-[#EFEAD4] text-xs font-medium text-[#0D1B36] shrink-0 transition ${
+                        uploadingImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                      }`}
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingImage ? 'กำลังอัปโหลด...' : 'อัปโหลดรูป'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        onChange={handleUploadMenuImage}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-4 text-sm text-[#4B5870]">

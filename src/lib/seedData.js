@@ -1,5 +1,5 @@
-import { hashPin } from './staffAuth';
-import { generateQrToken } from './storeHelpers';
+import { hashPin } from './pinHash.js';
+import { generateQrToken } from './storeHelpers.js';
 
 export const DEFAULT_RESTAURANT = {
   id: 1,

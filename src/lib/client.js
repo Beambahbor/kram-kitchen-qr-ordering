@@ -70,6 +70,24 @@ export const api = {
       body: JSON.stringify({ is_available }),
     }),
   deleteMenuItem: (id) => request(`/menu/${id}`, { method: 'DELETE', auth: true }),
+  uploadMenuImage: async (file) => {
+    const token = getStaffToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/upload/menu-image`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || `Upload failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  },
 
   // Tables
   getTables: () => request('/tables'),

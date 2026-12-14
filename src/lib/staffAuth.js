@@ -1,23 +1,9 @@
 import crypto from 'node:crypto';
-import { jsonNoStore } from './http';
+import { jsonNoStore } from './http.js';
+export { hashPin, verifyPin } from './pinHash.js';
 
 const TOKEN_SECRET = process.env.STAFF_AUTH_SECRET || 'sailom-bangpu-staff-secret-2026';
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
-
-export function hashPin(pin) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(String(pin), salt, 32).toString('hex');
-  return `${salt}:${derived}`;
-}
-
-export function verifyPin(pin, storedHash) {
-  if (!storedHash || !storedHash.includes(':')) return false;
-  const [salt, keyHex] = storedHash.split(':');
-  const derived = crypto.scryptSync(String(pin), salt, 32);
-  const storedBuf = Buffer.from(keyHex, 'hex');
-  if (derived.length !== storedBuf.length) return false;
-  return crypto.timingSafeEqual(derived, storedBuf);
-}
 
 function base64UrlEncode(input) {
   return Buffer.from(input)
