@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function OverlayScrollbar() {
+  const pathname = usePathname();
+  const isMainPage = pathname === '/' || pathname === '/menu';
   const thumbRef = useRef(null);
   const trackRef = useRef(null);
   const dragStateRef = useRef(null);
@@ -13,6 +16,7 @@ export default function OverlayScrollbar() {
   const [active, setActive] = useState(false);
 
   useEffect(() => {
+    if (isMainPage) return undefined;
     const update = () => {
       rafRef.current = 0;
       const doc = document.documentElement;
@@ -72,7 +76,9 @@ export default function OverlayScrollbar() {
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     };
-  }, []);
+  }, [isMainPage]);
+
+  if (isMainPage) return null;
 
   const handlePointerDown = (e) => {
     const track = trackRef.current;
