@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-export default function CoastalBeachBackdrop() {
+function CoastalBeachBackdrop() {
   return (
     <div
       aria-hidden="true"
@@ -147,3 +147,5 @@ export default function CoastalBeachBackdrop() {
     </div>
   );
 }
+
+export default React.memo(CoastalBeachBackdrop);
