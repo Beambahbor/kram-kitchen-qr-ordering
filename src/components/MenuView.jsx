@@ -403,51 +403,53 @@ export default function MenuPage() {
             ปรุงร้อนทุกจาน
           </h2>
 
-          {/* Liquid Glass Category Filter Dock */}
+          {/* Liquid Glass Category Filter Dock (outer rim fixed, inner track scrolls cleanly) */}
           <div className="mt-7 mb-7 flex flex-col items-center gap-3">
-            <div className="pill-liquid-glass max-w-full inline-flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar rounded-full bg-[#061533]/48 px-5 py-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveCat('all');
-                  setShowAllMenu(false);
-                }}
-                className={`shrink-0 pb-1 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition cursor-pointer ${
-                  activeCat === 'all'
-                    ? 'border-white text-white font-semibold'
-                    : 'border-transparent text-sky-100/75 hover:text-white'
-                }`}
-              >
-                ทั้งหมด
-              </button>
-              {categories.map((cat) => (
+            <div className="pill-liquid-glass max-w-full rounded-full bg-[#061533]/48 overflow-hidden">
+              <div className="flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar px-5 py-2.5">
                 <button
-                  key={cat.id}
                   type="button"
                   onClick={() => {
-                    setActiveCat(cat.slug);
-                    setShowAllMenu(true);
+                    setActiveCat('all');
+                    setShowAllMenu(false);
                   }}
                   className={`shrink-0 pb-1 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition cursor-pointer ${
-                    activeCat === cat.slug
+                    activeCat === 'all'
                       ? 'border-white text-white font-semibold'
                       : 'border-transparent text-sky-100/75 hover:text-white'
                   }`}
                 >
-                  {cat.name}
+                  ทั้งหมด
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchOpen((prev) => !prev);
-                  if (searchOpen) setSearch('');
-                }}
-                aria-label="ค้นหาเมนู"
-                className="shrink-0 pb-1 text-sky-100/80 hover:text-white transition cursor-pointer flex items-center gap-1 text-xs sm:text-sm"
-              >
-                {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
-              </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveCat(cat.slug);
+                      setShowAllMenu(true);
+                    }}
+                    className={`shrink-0 pb-1 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition cursor-pointer ${
+                      activeCat === cat.slug
+                        ? 'border-white text-white font-semibold'
+                        : 'border-transparent text-sky-100/75 hover:text-white'
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen((prev) => !prev);
+                    if (searchOpen) setSearch('');
+                  }}
+                  aria-label="ค้นหาเมนู"
+                  className="shrink-0 pb-1 text-sky-100/80 hover:text-white transition cursor-pointer flex items-center gap-1 text-xs sm:text-sm"
+                >
+                  {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             {searchOpen && (
