@@ -705,12 +705,8 @@ a {
 
 @keyframes iosSheetSlideUp {
   0% {
-    opacity: 0.4;
+    opacity: 0.6;
     transform: translate3d(0, 100%, 0);
-  }
-  72% {
-    opacity: 1;
-    transform: translate3d(0, -6px, 0);
   }
   100% {
     opacity: 1;
@@ -766,7 +762,7 @@ a {
 }
 
 .animate-ios-sheet-in {
-  animation: iosSheetSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: iosSheetSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 

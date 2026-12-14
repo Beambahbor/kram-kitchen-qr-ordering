@@ -222,7 +222,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
           </div>
         </div>
 
-        <div className="p-4 border-t border-[#E4E0CC] bg-white flex items-center gap-3 shrink-0">
+        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-[#E4E0CC] bg-white flex items-center gap-3 shrink-0">
           <div className="flex items-center border border-[#D4CEB6] rounded-[10px] bg-[#FAF8EC]">
             <button
               type="button"
