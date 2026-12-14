@@ -1241,7 +1241,7 @@ export default function AdminPage() {
                 return (
                   <div
                     key={t.id}
-                    className="rounded-[20px] p-3.5 flex items-center gap-3.5 text-left bg-[#071B42]/82 backdrop-blur-md border border-white/28 shadow-[0_14px_32px_-12px_rgba(3,10,28,0.58)]"
+                    className="card-liquid-glass rounded-[20px] p-3.5 flex items-center gap-3.5 text-left"
                   >
                     <div className="p-2 bg-white rounded-[12px] shadow-[0_6px_16px_-6px_rgba(3,10,28,0.5)] shrink-0">
                       <QRCodeSVG value={qrUrl} size={76} fgColor="#0D1B36" />
@@ -1249,7 +1249,7 @@ export default function AdminPage() {
 
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display font-extrabold text-base sm:text-lg text-white tabular-nums truncate">
+                        <span className="font-display font-extrabold text-base sm:text-lg text-white tabular-nums truncate [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.75)]">
                           โต๊ะ {t.table_code}
                         </span>
                         <span
@@ -1259,22 +1259,22 @@ export default function AdminPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs font-medium text-white/90 tabular-nums">
+                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs font-semibold text-white tabular-nums [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_6px_rgba(3,10,28,0.72)]">
                         <span>
                           {t.zone} · {t.seats} ที่นั่ง
                         </span>
-                        <span className="font-mono font-semibold text-[#7DD3FC]">
+                        <span className="font-mono font-bold text-[#E0F7FF]">
                           #{(t.qr_token || '------').slice(0, 6)}
                         </span>
                       </div>
 
                       {t.status === 'occupied' && t.order_count === 0 && (
-                        <p className="text-xs font-semibold text-[#7DD3FC] leading-tight">
+                        <p className="text-xs font-semibold text-[#E0F7FF] leading-tight [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_6px_rgba(3,10,28,0.72)]">
                           สแกน QR เข้าโต๊ะแล้ว (กำลังเลือกเมนู)
                         </p>
                       )}
                       {t.active_total > 0 && (
-                        <p className="text-xs font-numeral font-bold text-[#FDE68A]">
+                        <p className="text-xs font-numeral font-bold text-[#FDE68A] [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_6px_rgba(3,10,28,0.75)]">
                           บิลปัจจุบัน ฿{t.active_total.toLocaleString()}
                         </p>
                       )}
@@ -1314,7 +1314,7 @@ export default function AdminPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           title="ทดสอบหน้าลูกค้า (แท็บใหม่)"
-                          className="px-2.5 py-1.5 rounded-[10px] bg-white/18 hover:bg-white/28 border border-white/25 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition"
+                          className="px-2.5 py-1.5 rounded-[10px] bg-[#061533]/55 hover:bg-[#061533]/75 border border-white/30 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition"
                         >
                           <ExternalLink className="w-3 h-3" /> ทดสอบ
                         </a>
