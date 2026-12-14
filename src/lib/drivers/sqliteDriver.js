@@ -283,6 +283,32 @@ export const sqliteDriver = {
     return db.prepare('SELECT * FROM tables WHERE id = ?').get(Number(res.lastInsertRowid));
   },
 
+  async deleteTable(code) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const db = getDb();
+    const table = db.prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?').get(cleanCode);
+    if (!table) throw new StoreError(`ไม่พบโต๊ะ ${cleanCode}`, 404);
+    const active = db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM orders
+         WHERE table_code = ? AND session_closed = 0 AND order_status != 'cancelled'`
+      )
+      .get(table.table_code);
+    if (table.status !== 'available' || Number(active?.cnt || 0) > 0) {
+      throw new StoreError(
+        `โต๊ะ ${table.table_code} กำลังมีลูกค้าหรือบิลค้างอยู่ กรุณาเช็คบิลและเคลียร์โต๊ะก่อนลบครับ`,
+        400
+      );
+    }
+    db.prepare('PRAGMA foreign_keys = OFF').run();
+    try {
+      db.prepare('DELETE FROM tables WHERE id = ?').run(table.id);
+    } finally {
+      db.prepare('PRAGMA foreign_keys = ON').run();
+    }
+    return { deleted: true, table_code: table.table_code };
+  },
+
   async rotateTableQr(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const db = getDb();

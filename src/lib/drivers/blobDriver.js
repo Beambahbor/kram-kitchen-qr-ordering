@@ -524,6 +524,45 @@ export const blobDriver = {
     });
   },
 
+  async deleteTable(code, staff) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    return mutateState((draft) => {
+      const idx = draft.tables.findIndex((t) => t.table_code.toUpperCase() === cleanCode);
+      if (idx === -1) {
+        throw new StoreError(`ไม่พบโต๊ะ ${cleanCode}`, 404);
+      }
+      const table = draft.tables[idx];
+      const hasActiveOrder = draft.orders.some(
+        (o) =>
+          o.table_code === table.table_code &&
+          !o.session_closed &&
+          o.order_status !== 'cancelled'
+      );
+      if (table.status !== 'available' || hasActiveOrder) {
+        throw new StoreError(
+          `โต๊ะ ${table.table_code} กำลังมีลูกค้าหรือบิลค้างอยู่ กรุณาเช็คบิลและเคลียร์โต๊ะก่อนลบครับ`,
+          400
+        );
+      }
+      draft.tables.splice(idx, 1);
+      const ts = nowIso();
+      draft.counters.order_audit_logs += 1;
+      draft.order_audit_logs.push({
+        id: draft.counters.order_audit_logs,
+        order_id: 0,
+        order_code: `TBL-${table.table_code}`,
+        table_code: table.table_code,
+        action: 'table_deleted',
+        from_status: table.status,
+        to_status: 'deleted',
+        staff_name: staff?.display_name || 'ระบบ',
+        staff_role: staff?.role || 'staff',
+        created_at: ts,
+      });
+      return { value: { deleted: true, table_code: table.table_code } };
+    });
+  },
+
   async rotateTableQr(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     return mutateState((draft) => {

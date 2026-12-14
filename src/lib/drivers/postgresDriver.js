@@ -539,6 +539,36 @@ export const postgresDriver = {
     return { ...rows[0], id: Number(rows[0].id), seats: Number(rows[0].seats) };
   },
 
+  async deleteTable(code) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const sql = await ensurePostgresReady();
+    const tableRows = await sql.query('SELECT * FROM tables WHERE UPPER(table_code) = $1', [
+      cleanCode,
+    ]);
+    const table = tableRows[0];
+    if (!table) throw new StoreError(`ไม่พบโต๊ะ ${cleanCode}`, 404);
+    const active = await sql.query(
+      `SELECT COUNT(*)::int AS cnt FROM orders
+       WHERE table_code = $1 AND session_closed = FALSE AND order_status != 'cancelled'`,
+      [table.table_code]
+    );
+    if (table.status !== 'available' || Number(active[0]?.cnt || 0) > 0) {
+      throw new StoreError(
+        `โต๊ะ ${table.table_code} กำลังมีลูกค้าหรือบิลค้างอยู่ กรุณาเช็คบิลและเคลียร์โต๊ะก่อนลบครับ`,
+        400
+      );
+    }
+    try {
+      await sql.query('DELETE FROM tables WHERE id = $1', [table.id]);
+    } catch {
+      throw new StoreError(
+        `ไม่สามารถลบโต๊ะ ${table.table_code} ได้เนื่องจากมีประวัติออเดอร์อ้างอิงอยู่`,
+        400
+      );
+    }
+    return { deleted: true, table_code: table.table_code };
+  },
+
   async rotateTableQr(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const sql = await ensurePostgresReady();

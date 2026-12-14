@@ -25,3 +25,19 @@ export async function GET(request, context) {
     return apiError('ไม่สามารถโหลดข้อมูลโต๊ะได้', 500);
   }
 }
+
+export async function DELETE(request, context) {
+  const { staff, errorResponse } = requireStaff(request, ['owner', 'staff']);
+  if (errorResponse) return errorResponse;
+
+  try {
+    const { code: rawCode } = await context.params;
+    const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
+    const result = await getStore().deleteTable(code, staff);
+    return jsonNoStore(result);
+  } catch (err) {
+    if (err instanceof StoreError) return apiError(err.message, err.status);
+    console.error('[DELETE /api/tables/[code]]', err);
+    return apiError('ไม่สามารถลบโต๊ะได้', 500);
+  }
+}

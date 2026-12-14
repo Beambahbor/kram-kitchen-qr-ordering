@@ -348,6 +348,19 @@ export default function AdminPage() {
     }
   };
 
+  const handleDeleteTable = async (code) => {
+    if (typeof window !== 'undefined' && !window.confirm(`ต้องการลบโต๊ะ ${code} ออกจากระบบใช่หรือไม่?`)) {
+      return;
+    }
+    try {
+      await api.deleteTable(code);
+      showToast(`ลบโต๊ะ ${code} ออกจากระบบแล้ว`);
+      loadAll({ force: true });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
   const handleToggleAvailability = async (item) => {
     try {
       await api.toggleMenuAvailability(item.id, !item.is_available);
@@ -1210,6 +1223,18 @@ export default function AdminPage() {
                         >
                           <ExternalLink className="w-3 h-3" /> ทดสอบ
                         </a>
+
+                        {t.status === 'available' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTable(t.table_code)}
+                            aria-label={`ลบโต๊ะ ${t.table_code}`}
+                            title={`ลบโต๊ะ ${t.table_code}`}
+                            className="px-2 py-1.5 rounded-[10px] bg-rose-500/20 hover:bg-rose-500/80 border border-rose-300/35 text-rose-200 hover:text-white text-[11px] inline-flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <Trash2 className="w-3 h-3" /> ลบ
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
