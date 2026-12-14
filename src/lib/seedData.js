@@ -445,15 +445,11 @@ export function createInitialBlobState() {
 export function buildTableSummary(orders) {
   const unpaidOrders = orders.filter((o) => o.payment_status !== 'paid');
   return {
-    subtotal: Number(orders.reduce((s, o) => s + Number(o.subtotal || 0), 0).toFixed(2)),
-    service_charge: Number(
-      orders.reduce((s, o) => s + Number(o.service_charge || 0), 0).toFixed(2)
-    ),
-    vat_amount: Number(orders.reduce((s, o) => s + Number(o.vat_amount || 0), 0).toFixed(2)),
-    total_amount: Number(orders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toFixed(2)),
-    unpaid_total: Number(
-      unpaidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toFixed(2)
-    ),
+    subtotal: Math.ceil(orders.reduce((s, o) => s + Number(o.subtotal || 0), 0)),
+    service_charge: Math.ceil(orders.reduce((s, o) => s + Number(o.service_charge || 0), 0)),
+    vat_amount: Math.ceil(orders.reduce((s, o) => s + Number(o.vat_amount || 0), 0)),
+    total_amount: Math.ceil(orders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
+    unpaid_total: Math.ceil(unpaidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
     is_fully_paid: orders.length > 0 && unpaidOrders.length === 0,
   };
 }
@@ -463,11 +459,10 @@ export function computeStatsFromLists({ orders, tables, serviceCalls, settings }
   const todayOrders = orders.filter(
     (o) => o.order_status !== 'cancelled' && getBangkokDateKey(o.created_at) === todayKey
   );
-  const todayRevenue = Number(
-    todayOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toFixed(2)
+  const todayRevenue = Math.ceil(
+    todayOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)
   );
-  const avgOrder =
-    todayOrders.length > 0 ? Number((todayRevenue / todayOrders.length).toFixed(2)) : 0;
+  const avgOrder = todayOrders.length > 0 ? Math.ceil(todayRevenue / todayOrders.length) : 0;
 
   const activeKitchen = orders.filter(
     (o) =>
@@ -516,7 +511,7 @@ export function computeAnalyticsFromLists({ orders, auditLogs }) {
     .map((d) => ({
       item_name: d.item_name,
       total_qty: Number(d.total_qty),
-      total_revenue: Number(d.total_revenue.toFixed(2)),
+      total_revenue: Math.ceil(d.total_revenue),
     }));
 
   const payMap = new Map();
@@ -535,7 +530,7 @@ export function computeAnalyticsFromLists({ orders, auditLogs }) {
     .map((p) => ({
       method: p.method,
       order_count: p.order_count,
-      total_amount: Number(p.total_amount.toFixed(2)),
+      total_amount: Math.ceil(p.total_amount),
     }));
 
   const statusMap = new Map();

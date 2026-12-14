@@ -37,9 +37,10 @@ export default function CartDrawer({
   const isStoreClosed = restaurant && restaurant.is_open === false;
   const scRate = restaurant?.service_charge_rate ?? 10;
   const vatRate = restaurant?.vat_rate ?? 7;
-  const serviceCharge = Number(((cartSubtotal * scRate) / 100).toFixed(2));
-  const vatAmount = Number((((cartSubtotal + serviceCharge) * vatRate) / 100).toFixed(2));
-  const total = Number((cartSubtotal + serviceCharge + vatAmount).toFixed(2));
+  const cleanSubtotal = Math.ceil(cartSubtotal);
+  const serviceCharge = Math.ceil((cleanSubtotal * scRate) / 100);
+  const vatAmount = Math.ceil(((cleanSubtotal + serviceCharge) * vatRate) / 100);
+  const total = cleanSubtotal + serviceCharge + vatAmount;
 
   const handleSubmitOrder = async () => {
     if (cart.length === 0 || submitting || isStoreClosed) return;
@@ -215,20 +216,20 @@ export default function CartDrawer({
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#4B5870]">
                 <span>ค่าอาหารรอบนี้</span>
-                <span className="font-numeral">฿{cartSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-numeral">฿{cleanSubtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-[#64748B] text-xs">
                 <span>ค่าบริการ ({scRate}%)</span>
-                <span className="font-numeral">฿{serviceCharge.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-numeral">฿{serviceCharge.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-[#64748B] text-xs">
                 <span>ภาษีมูลค่าเพิ่ม ({vatRate}%)</span>
-                <span className="font-numeral">฿{vatAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-numeral">฿{vatAmount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-display font-extrabold text-base text-[#0D1B36] pt-2.5 border-t border-[#EFECE0]">
                 <span>ยอดรวมรอบนี้</span>
                 <span className="font-numeral font-semibold text-lg">
-                  ฿{total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ฿{total.toLocaleString()}
                 </span>
               </div>
             </div>

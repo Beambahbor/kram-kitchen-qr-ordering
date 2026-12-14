@@ -126,9 +126,7 @@ export default function PaymentModal({
                 </div>
                 <div className="flex justify-between pt-2.5 border-t border-[#EFECE0] font-display font-extrabold text-base">
                   <span>ยอดชำระ</span>
-                  <span>
-                    ฿{Number(receipt.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+                  <span>฿{Math.ceil(Number(receipt.total_amount)).toLocaleString()}</span>
                 </div>
               </div>
               <a
@@ -154,7 +152,7 @@ export default function PaymentModal({
               <div className="p-4 rounded-[12px] bg-white border border-[#E4E0CC] flex items-center justify-between">
                 <span className="text-sm font-semibold text-[#4B5870]">ยอดที่ต้องชำระ</span>
                 <span className="font-display font-extrabold text-2xl text-[#0D1B36] tabular-nums">
-                  ฿{Number(unpaidTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  ฿{Math.ceil(Number(unpaidTotal)).toLocaleString()}
                 </span>
               </div>
 

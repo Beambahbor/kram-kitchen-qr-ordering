@@ -936,7 +936,7 @@ export default function AdminPage() {
                         <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 tabular-nums">
                           <div className="text-right">
                             <p className="font-display font-extrabold text-base text-[#0D1B36]">
-                              ฿{Number(order.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                              ฿{Math.ceil(Number(order.total_amount)).toLocaleString()}
                             </p>
                             <p className="text-[11px] text-[#4B5870]">
                               {PAYMENT_METHOD_LABELS[order.payment_method] || order.payment_method}{' '}
@@ -1016,7 +1016,7 @@ export default function AdminPage() {
                         <p className="text-xs text-[#4B5870]">{row.order_count} ออเดอร์</p>
                       </div>
                       <span className="font-display font-extrabold text-base text-[#0D1B36]">
-                        ฿{row.total_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        ฿{Math.ceil(row.total_amount).toLocaleString()}
                       </span>
                     </div>
                   ))}
