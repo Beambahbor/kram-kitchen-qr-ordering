@@ -21,7 +21,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
     const timer = window.setTimeout(() => {
       setRenderedItem(null);
       setClosing(false);
-    }, 320);
+    }, 460);
     return () => window.clearTimeout(timer);
   }, [isOpen, item, renderedItem]);
 

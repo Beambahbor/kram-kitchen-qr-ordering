@@ -752,31 +752,31 @@ a {
 }
 
 .animate-ios-backdrop-in {
-  animation: iosBackdropIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: iosBackdropIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity;
 }
 
 .animate-ios-backdrop-out {
-  animation: iosBackdropOut 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: iosBackdropOut 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
   will-change: opacity;
 }
 
 .animate-ios-sheet-in {
-  animation: iosSheetSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: iosSheetSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
 .animate-ios-sheet-out {
-  animation: iosSheetSlideDown 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: iosSheetSlideDown 0.46s cubic-bezier(0.32, 0.72, 0, 1) both;
   will-change: transform;
 }
 
 @media (min-width: 640px) {
   .animate-ios-sheet-in {
-    animation: iosCardPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: iosCardPopIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .animate-ios-sheet-out {
-    animation: iosCardPopOut 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation: iosCardPopOut 0.46s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 }
 
