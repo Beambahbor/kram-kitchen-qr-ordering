@@ -570,15 +570,18 @@ export default function MenuPage() {
                         )}
                       </div>
 
-                      <h3 className="font-display font-extrabold text-[18px] text-white leading-snug line-clamp-1 [text-shadow:0_1px_6px_rgba(3,10,28,0.75)]">
+                      <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-white leading-snug tracking-[-0.01em] line-clamp-1 [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
                         {item.name}
                       </h3>
 
-                      <p className="pill-liquid-glass inline-flex items-center px-3.5 py-0.5 rounded-full bg-[#051229]/45 font-display font-extrabold text-[14px] text-[#FEF08A] mt-2 tabular-nums [text-shadow:0_1px_3px_rgba(3,10,28,0.6)]">
-                        ฿{Number(item.price).toLocaleString()}
+                      <p className="mt-1.5 font-display font-bold text-[17px] text-[#FFFDF5] leading-none tracking-[-0.01em] tabular-nums [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
+                        <span className="text-[12px] font-semibold text-white/75 mr-0.5 align-[0.14em]">
+                          ฿
+                        </span>
+                        {Number(item.price).toLocaleString()}
                       </p>
 
-                      <p className="text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_4px_rgba(3,10,28,0.7)]">
+                      <p className="text-[13px] font-normal text-sky-100/85 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_3px_rgba(3,10,28,0.6)]">
                         {item.description}
                       </p>
                     </article>
@@ -634,12 +637,20 @@ export default function MenuPage() {
                   alt={item.name}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
-                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[235px] sm:max-w-[78%] bg-[#051229]/74 rounded-[18px] px-4 py-3.5 text-left">
-                  <h3 className="font-display font-extrabold text-sm sm:text-base text-white leading-snug">
-                    {item.name}
-                  </h3>
-                  <p className="text-xs font-medium text-sky-200 mt-1 tabular-nums">
-                    สั่งจานนี้ ฿{Number(item.price).toLocaleString()}
+                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[250px] sm:max-w-[82%] bg-[#051229]/74 rounded-[18px] px-4 py-3.5 text-left">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className="font-display font-bold text-sm sm:text-base text-white leading-snug">
+                      {item.name}
+                    </h3>
+                    <span className="font-display font-bold text-sm sm:text-base text-[#FFFDF5] shrink-0 tabular-nums">
+                      <span className="text-[11px] font-semibold text-white/75 mr-0.5 align-[0.12em]">
+                        ฿
+                      </span>
+                      {Number(item.price).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="text-xs font-normal text-sky-100/80 mt-1">
+                    แตะเพื่อปรับแต่งและสั่งจานนี้
                   </p>
                 </div>
               </div>
