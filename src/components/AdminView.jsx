@@ -1153,18 +1153,7 @@ export default function AdminPage() {
                       </p>
                     )}
 
-                    <div className="w-full grid grid-cols-2 gap-2 mt-4">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          router.push(
-                            `/?table=${encodeURIComponent(t.table_code)}&token=${encodeURIComponent(t.qr_token || '')}`
-                          )
-                        }
-                        className="px-3 py-2 rounded-[8px] bg-[#EEF5FF] hover:bg-sky-100 text-[#1D4ED8] text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" /> เปิดโต๊ะ
-                      </button>
+                    <div className="w-full space-y-2 mt-4">
                       <button
                         type="button"
                         onClick={() => {
@@ -1179,19 +1168,19 @@ export default function AdminPage() {
                           });
                           setTimeout(() => window.print(), 150);
                         }}
-                        className="px-3 py-2 rounded-[8px] bg-[#0D1F4D] hover:bg-[#1D4ED8] text-white text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
+                        className="w-full px-3 py-2.5 rounded-[8px] bg-[#0D1F4D] hover:bg-[#1D4ED8] text-white text-xs font-display font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
                       >
-                        <Printer className="w-3.5 h-3.5" /> พิมพ์ใบ QR
+                        <Printer className="w-3.5 h-3.5" /> พิมพ์ใบ QR เข้าโต๊ะ
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRotateQr(t.table_code)}
+                        className="w-full px-3 py-1.5 rounded-[8px] border border-[#D4CEB6] bg-white text-[#4B5870] hover:text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer transition"
+                      >
+                        <RefreshCw className="w-3 h-3" /> สร้าง QR ใบใหม่
                       </button>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRotateQr(t.table_code)}
-                      className="w-full mt-2 px-3 py-1.5 rounded-[8px] border border-[#D4CEB6] bg-white text-[#4B5870] hover:text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer transition"
-                    >
-                      <RefreshCw className="w-3 h-3" /> สร้าง QR ใบใหม่
-                    </button>
 
                     {t.status !== 'available' && (
                       <button
@@ -1202,6 +1191,15 @@ export default function AdminPage() {
                         <RotateCcw className="w-3.5 h-3.5" /> ปิดบิลและเคลียร์โต๊ะ
                       </button>
                     )}
+
+                    <a
+                      href={qrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2.5 text-[11px] text-[#64748B] hover:text-[#1D4ED8] inline-flex items-center gap-1 transition"
+                    >
+                      <ExternalLink className="w-3 h-3" /> ทดสอบหน้าลูกค้า (แท็บใหม่)
+                    </a>
                   </div>
                 );
               })}
