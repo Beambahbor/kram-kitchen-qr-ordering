@@ -340,17 +340,7 @@ export default function AdminPage() {
   const handleClearTable = async (code) => {
     try {
       await api.clearTable(code);
-      showToast(`ปิดบิล เคลียร์โต๊ะ ${code} และเปลี่ยนคิวอาร์โค้ดรอบใหม่แล้ว`);
-      loadAll({ force: true });
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  const handleRotateQr = async (code) => {
-    try {
-      await api.rotateTableQr(code);
-      showToast(`สร้างคิวอาร์โค้ดใบใหม่สำหรับโต๊ะ ${code} แล้ว (ใบเดิมหมดอายุทันที)`);
+      showToast(`เช็คบิล เคลียร์โต๊ะ ${code} และสร้าง QR ใบใหม่เรียบร้อยแล้ว`);
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
@@ -1173,30 +1163,26 @@ export default function AdminPage() {
                         <Printer className="w-3.5 h-3.5" /> พิมพ์ใบ QR เข้าโต๊ะ
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleRotateQr(t.table_code)}
-                        className="w-full px-3 py-1.5 rounded-[8px] border border-[#D4CEB6] bg-white text-[#4B5870] hover:text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer transition"
-                      >
-                        <RefreshCw className="w-3 h-3" /> สร้าง QR ใบใหม่
-                      </button>
+                      {t.status !== 'available' && (
+                        <button
+                          type="button"
+                          onClick={() => handleClearTable(t.table_code)}
+                          className="w-full px-3 py-2 rounded-[8px] border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-display font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" /> เช็คบิลและสร้าง QR ใบใหม่
+                        </button>
+                      )}
                     </div>
 
-                    {t.status !== 'available' && (
-                      <button
-                        type="button"
-                        onClick={() => handleClearTable(t.table_code)}
-                        className="w-full mt-2 px-3 py-2 rounded-[8px] border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" /> ปิดบิลและเคลียร์โต๊ะ
-                      </button>
-                    )}
+                    <p className="mt-2.5 text-[11px] text-[#64748B]">
+                      เปลี่ยน QR ใหม่อัตโนมัติทันทีที่เช็คบิลเสร็จ
+                    </p>
 
                     <a
                       href={qrUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2.5 text-[11px] text-[#64748B] hover:text-[#1D4ED8] inline-flex items-center gap-1 transition"
+                      className="mt-1 text-[11px] text-[#64748B] hover:text-[#1D4ED8] inline-flex items-center gap-1 transition"
                     >
                       <ExternalLink className="w-3 h-3" /> ทดสอบหน้าลูกค้า (แท็บใหม่)
                     </a>
