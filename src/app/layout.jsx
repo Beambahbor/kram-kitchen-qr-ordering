@@ -1,4 +1,4 @@
-import { Anuphan, Kanit } from 'next/font/google';
+import { Anuphan, Kanit, Fraunces } from 'next/font/google';
 import './globals.css';
 import Providers from '@/components/Providers';
 
@@ -16,6 +16,13 @@ const kanit = Kanit({
   display: 'swap',
 });
 
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-numeral',
+  display: 'swap',
+});
+
 export const metadata = {
   title: 'สายลม — สั่งอาหารที่โต๊ะ',
   description: 'อาหารไทยและซีฟู้ดรสจัดจ้าน ริมทะเลบางปู สั่งอาหารง่ายๆ ได้ทันทีที่โต๊ะ',
@@ -28,7 +35,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="th" className={`${anuphan.variable} ${kanit.variable}`}>
+    <html lang="th" className={`${anuphan.variable} ${kanit.variable} ${fraunces.variable}`}>
       <body className="bg-[#0D1F4D] text-white antialiased">
         <Providers>{children}</Providers>
       </body>

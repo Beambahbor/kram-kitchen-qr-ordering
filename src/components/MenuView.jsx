@@ -574,8 +574,8 @@ export default function MenuPage() {
                         {item.name}
                       </h3>
 
-                      <p className="mt-1.5 font-display font-bold text-[17px] text-[#7DD3FC] leading-none tracking-[-0.01em] tabular-nums [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
-                        <span className="text-[12px] font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.14em]">
+                      <p className="mt-1.5 font-numeral font-semibold text-[19px] text-[#7DD3FC] leading-none tracking-[-0.015em] [text-shadow:0_1px_4px_rgba(3,10,28,0.65)]">
+                        <span className="font-sans text-[12px] font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.16em]">
                           ฿
                         </span>
                         {Number(item.price).toLocaleString()}
@@ -612,7 +612,7 @@ export default function MenuPage() {
             <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
               จานเด็ดประจำร้าน
             </h2>
-            <span className="font-display font-black text-xl sm:text-2xl text-white tabular-nums [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
+            <span className="font-numeral font-semibold text-2xl sm:text-[28px] text-white [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
               {items.length}
             </span>
           </div>
@@ -642,8 +642,8 @@ export default function MenuPage() {
                     <h3 className="font-display font-bold text-sm sm:text-base text-white leading-snug">
                       {item.name}
                     </h3>
-                    <span className="font-display font-bold text-sm sm:text-base text-[#7DD3FC] shrink-0 tabular-nums">
-                      <span className="text-[11px] font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.12em]">
+                    <span className="font-numeral font-semibold text-base sm:text-lg text-[#7DD3FC] shrink-0">
+                      <span className="font-sans text-[11px] font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.14em]">
                         ฿
                       </span>
                       {Number(item.price).toLocaleString()}
@@ -860,7 +860,7 @@ export default function MenuPage() {
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 font-display font-extrabold text-base tabular-nums">
+              <div className="flex items-center gap-1.5 font-numeral font-semibold text-lg">
                 <ShoppingBag className="w-4 h-4 text-sky-300" />
                 <span>฿{cartSubtotal.toLocaleString()}</span>
               </div>

@@ -95,8 +95,8 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
               <h3 className="font-display font-extrabold text-xl text-[#0D1B36] leading-snug">
                 {item.name}
               </h3>
-              <span className="font-display font-bold text-xl text-[#0284C7] shrink-0 tabular-nums tracking-[-0.01em]">
-                <span className="text-sm font-semibold text-[#0284C7]/75 mr-0.5 align-[0.14em]">
+              <span className="font-numeral font-semibold text-2xl text-[#0284C7] shrink-0 tracking-[-0.015em]">
+                <span className="font-sans text-sm font-semibold text-[#0284C7]/75 mr-0.5 align-[0.16em]">
                   ฿
                 </span>
                 {Number(item.price).toLocaleString()}
@@ -154,7 +154,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
                           </span>
                         </div>
                         {Number(choice.price) > 0 && (
-                          <span className="text-sm font-semibold text-[#4B5870] tabular-nums">
+                          <span className="font-numeral text-sm font-semibold text-[#4B5870]">
                             +฿{Number(choice.price)}
                           </span>
                         )}

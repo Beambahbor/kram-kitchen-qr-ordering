@@ -40,6 +40,11 @@ h1, h2, h3, .font-display {
   font-family: var(--font-kanit), var(--font-anuphan), sans-serif;
 }
 
+.font-numeral {
+  font-family: var(--font-numeral), var(--font-anuphan), Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

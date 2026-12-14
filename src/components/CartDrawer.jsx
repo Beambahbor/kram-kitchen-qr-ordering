@@ -217,22 +217,22 @@ export default function CartDrawer({
 
         {cart.length > 0 && (
           <div className="p-5 border-t border-[#E4E0CC] bg-white space-y-3.5 shrink-0">
-            <div className="space-y-1.5 text-sm tabular-nums">
+            <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#4B5870]">
                 <span>ค่าอาหารรอบนี้</span>
-                <span>฿{cartSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-numeral">฿{cartSubtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between text-[#64748B] text-xs">
                 <span>ค่าบริการ ({scRate}%)</span>
-                <span>฿{serviceCharge.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-numeral">฿{serviceCharge.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between text-[#64748B] text-xs">
                 <span>ภาษีมูลค่าเพิ่ม ({vatRate}%)</span>
-                <span>฿{vatAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-numeral">฿{vatAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between font-display font-extrabold text-base text-[#0D1B36] pt-2.5 border-t border-[#EFECE0]">
                 <span>ยอดรวมรอบนี้</span>
-                <span>
+                <span className="font-numeral font-semibold text-lg">
                   ฿{total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </div>
