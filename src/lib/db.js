@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { hashPin } from './staffAuth';
+import { generateQrToken } from './storeHelpers';
 
 const SPICE_OPTION = {
   id: 'spice',
@@ -92,7 +93,9 @@ function initSchema(db) {
       table_code TEXT NOT NULL UNIQUE,
       zone TEXT NOT NULL DEFAULT 'โซนหลัก',
       seats INTEGER NOT NULL DEFAULT 4,
-      status TEXT NOT NULL DEFAULT 'available'
+      status TEXT NOT NULL DEFAULT 'available',
+      qr_token TEXT NOT NULL DEFAULT '',
+      qr_updated_at TEXT NOT NULL DEFAULT ''
     );
 
     CREATE TABLE IF NOT EXISTS orders (
@@ -160,6 +163,23 @@ function initSchema(db) {
       created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
   `);
+
+  // Safe migration for existing SQLite databases missing qr_token columns
+  const cols = db.prepare('PRAGMA table_info(tables)').all().map((c) => c.name);
+  if (!cols.includes('qr_token')) {
+    db.exec(`ALTER TABLE tables ADD COLUMN qr_token TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!cols.includes('qr_updated_at')) {
+    db.exec(`ALTER TABLE tables ADD COLUMN qr_updated_at TEXT NOT NULL DEFAULT ''`);
+  }
+  const missing = db.prepare(`SELECT id FROM tables WHERE qr_token = '' OR qr_token IS NULL`).all();
+  if (missing.length > 0) {
+    const ts = new Date().toISOString();
+    const upd = db.prepare('UPDATE tables SET qr_token = ?, qr_updated_at = ? WHERE id = ?');
+    for (const row of missing) {
+      upd.run(generateQrToken(), ts, row.id);
+    }
+  }
 }
 
 function seedDatabase(db) {

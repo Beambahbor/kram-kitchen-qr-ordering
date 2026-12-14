@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   CreditCard,
   Plus,
-  ChevronDown,
+  QrCode,
   RefreshCw,
   Star,
   ExternalLink,
@@ -20,7 +20,6 @@ import { SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
 import { formatThaiTime } from '@/lib/time';
 import PaymentModal from '@/components/PaymentModal';
 import CallStaffModal from '@/components/CallStaffModal';
-import TablePickerModal from '@/components/TablePickerModal';
 import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 const STATUS_STEPS = [
@@ -41,37 +40,42 @@ export default function BillAndTrackingPage() {
   const {
     restaurant,
     tableCode,
+    qrToken,
+    isTableVerified,
     tableSession,
     sessionLoading,
-    selectTable,
+    tableError,
+    bindTableFromQr,
     refreshTableSession,
   } = useTableSession();
   const [payOpen, setPayOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
-  const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
+  const urlToken = searchParams.get('token')?.trim().toUpperCase() || '';
   const activeTable = urlTable || tableCode || '';
+  const activeToken = urlToken || qrToken || '';
+  const verifiedTable = Boolean(isTableVerified && activeTable && activeToken);
 
   useEffect(() => {
-    if (urlTable && urlTable !== tableCode) {
-      selectTable(urlTable);
+    if (urlTable && urlToken && (urlTable !== tableCode || urlToken !== qrToken)) {
+      bindTableFromQr(urlTable, urlToken);
     }
-  }, [urlTable, tableCode, selectTable]);
+  }, [urlTable, urlToken, tableCode, qrToken, bindTableFromQr]);
 
   useEffect(() => {
-    if (!activeTable) return;
+    if (!activeTable || !activeToken) return;
     let active = true;
     const poll = () => {
       if (!active || document.hidden) return;
-      refreshTableSession(activeTable);
+      refreshTableSession(activeTable, activeToken);
     };
 
-    refreshTableSession(activeTable);
+    refreshTableSession(activeTable, activeToken);
     const interval = setInterval(poll, 6000);
     const handleFocus = () => {
-      if (!document.hidden) refreshTableSession(activeTable);
+      if (!document.hidden) refreshTableSession(activeTable, activeToken);
     };
     document.addEventListener('visibilitychange', handleFocus);
     window.addEventListener('focus', handleFocus);
@@ -82,23 +86,22 @@ export default function BillAndTrackingPage() {
       document.removeEventListener('visibilitychange', handleFocus);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [activeTable, refreshTableSession]);
+  }, [activeTable, activeToken, refreshTableSession]);
 
   const handleManualRefresh = async () => {
-    if (!activeTable) {
-      setTablePickerOpen(true);
-      return;
-    }
+    if (!activeTable || !activeToken) return;
     setRefreshing(true);
     try {
-      await refreshTableSession(activeTable);
+      await refreshTableSession(activeTable, activeToken);
     } finally {
       setRefreshing(false);
     }
   };
 
-  const sessionMatchesTable = Boolean(activeTable) && tableSession?.table?.table_code === activeTable;
-  const isInitialLoading = Boolean(activeTable) && sessionLoading && !sessionMatchesTable;
+  const sessionMatchesTable =
+    verifiedTable && tableSession?.table?.table_code === activeTable;
+  const isInitialLoading =
+    Boolean(activeTable && activeToken) && sessionLoading && !sessionMatchesTable && !tableError;
   const orders = sessionMatchesTable ? tableSession.orders || [] : [];
   const summary = sessionMatchesTable
     ? tableSession.summary
@@ -119,7 +122,13 @@ export default function BillAndTrackingPage() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => router.push(activeTable ? `/?table=${activeTable}` : '/')}
+              onClick={() =>
+                router.push(
+                  verifiedTable
+                    ? `/?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
+                    : '/'
+                )
+              }
               aria-label="กลับหน้าเมนู"
               className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
             >
@@ -127,61 +136,62 @@ export default function BillAndTrackingPage() {
             </button>
             <div className="min-w-0">
               <h1 className="font-display font-extrabold text-base sm:text-lg text-white truncate tabular-nums">
-                {activeTable ? `ออเดอร์และบิลโต๊ะ ${activeTable}` : 'ออเดอร์และบิลของโต๊ะ'}
+                {verifiedTable ? `ออเดอร์และบิลโต๊ะ ${activeTable}` : 'ออเดอร์และบิลของโต๊ะ'}
               </h1>
               <p className="text-xs text-sky-100/80">อัปเดตสถานะครัวอัตโนมัติ</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleManualRefresh}
-              aria-label="รีเฟรชสถานะออเดอร์"
-              className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={() => (activeTable ? setCallOpen(true) : setTablePickerOpen(true))}
-              className="h-9 px-3 rounded-full bg-white/12 hover:bg-white/22 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <BellRing className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">เรียกพนักงาน</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTablePickerOpen(true)}
-              className="h-9 px-3.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-bold flex items-center gap-1 transition cursor-pointer tabular-nums"
-            >
-              <span>{activeTable ? `โต๊ะ ${activeTable}` : 'เลือกโต๊ะ'}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
-            </button>
+            {verifiedTable && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleManualRefresh}
+                  aria-label="รีเฟรชสถานะออเดอร์"
+                  className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCallOpen(true)}
+                  className="h-9 px-3 rounded-full bg-white/12 hover:bg-white/22 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">เรียกพนักงาน</span>
+                </button>
+              </>
+            )}
+            <span className="h-9 px-3.5 rounded-full bg-white text-[#0D1B36] text-xs font-display font-bold flex items-center gap-1.5 tabular-nums">
+              <QrCode className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span>{verifiedTable ? `โต๊ะ ${activeTable}` : 'สแกน QR ที่โต๊ะ'}</span>
+            </span>
           </div>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {!activeTable ? (
+        {!verifiedTable && !isInitialLoading ? (
           <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
             <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#0D1B36] flex items-center justify-center mx-auto">
-              <ChefHat className="w-7 h-7" />
+              <QrCode className="w-7 h-7" />
             </div>
             <div>
               <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
-                ยังไม่ได้เลือกโต๊ะที่นั่ง
+                {tableError ? 'คิวอาร์โค้ดหมดอายุหรือไม่ถูกต้อง' : 'กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะ'}
               </h2>
-              <p className="text-sm text-[#4B5870] mt-1">
-                เลือกโต๊ะที่นั่งของคุณเพื่อดูสถานะออเดอร์และบิลรวมของโต๊ะ
+              <p className="text-sm text-[#4B5870] mt-1.5 max-w-md mx-auto leading-relaxed">
+                {tableError ||
+                  'เพื่อความปลอดภัยและป้องกันการสั่งอาหารผิดโต๊ะ กรุณาสแกนใบคิวอาร์โค้ดที่พนักงานพิมพ์ให้ที่โต๊ะของคุณครับ'}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => setTablePickerOpen(true)}
+              onClick={() => router.push('/')}
               className="btn-sailom px-6 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
             >
-              เลือกโต๊ะที่นั่ง
+              กลับหน้าดูเมนูอาหาร
             </button>
           </div>
         ) : isInitialLoading ? (
@@ -213,7 +223,11 @@ export default function BillAndTrackingPage() {
             </div>
             <button
               type="button"
-              onClick={() => router.push(`/?table=${activeTable}`)}
+              onClick={() =>
+                router.push(
+                  `/?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
+                )
+              }
               className="btn-sailom px-6 py-3 rounded-[10px] font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -377,12 +391,16 @@ export default function BillAndTrackingPage() {
         )}
       </main>
 
-      {orders.length > 0 && (
+      {verifiedTable && orders.length > 0 && (
         <div className="fixed bottom-0 inset-x-0 z-30 bg-[#061126]/95 border-t border-white/10 px-4 py-3">
           <div className="max-w-3xl mx-auto flex gap-2.5">
             <button
               type="button"
-              onClick={() => router.push(`/?table=${activeTable}`)}
+              onClick={() =>
+                router.push(
+                  `/?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
+                )
+              }
               className="px-4 py-3 rounded-[10px] bg-white text-[#0D1B36] font-display font-bold text-sm hover:bg-[#FAF8EC] flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
@@ -412,18 +430,14 @@ export default function BillAndTrackingPage() {
         onClose={() => setPayOpen(false)}
         unpaidTotal={summary.unpaid_total}
         tableCodeOverride={activeTable}
+        qrTokenOverride={activeToken}
       />
 
       <CallStaffModal
         isOpen={callOpen}
         onClose={() => setCallOpen(false)}
         tableCodeOverride={activeTable}
-      />
-
-      <TablePickerModal
-        isOpen={tablePickerOpen}
-        onClose={() => setTablePickerOpen(false)}
-        onSelected={(code) => router.replace(`/bill?table=${code}`)}
+        qrTokenOverride={activeToken}
       />
     </div>
   );

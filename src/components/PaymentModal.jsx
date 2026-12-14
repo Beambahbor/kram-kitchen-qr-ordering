@@ -13,8 +13,9 @@ export default function PaymentModal({
   unpaidTotal,
   onSuccess,
   tableCodeOverride,
+  qrTokenOverride,
 }) {
-  const { tableCode, refreshTableSession, showToast } = useTableSession();
+  const { tableCode, qrToken, markSessionCheckedOut, showToast } = useTableSession();
   const [method, setMethod] = useState('promptpay');
   const [processing, setProcessing] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -38,20 +39,25 @@ export default function PaymentModal({
 
   if (!isOpen) return null;
 
-  const activeTable = (tableCodeOverride || tableCode || 'A01').trim().toUpperCase();
+  const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
+  const activeToken = (qrTokenOverride || qrToken || '').trim().toUpperCase();
   const mins = String(Math.floor(countdown / 60)).padStart(2, '0');
   const secs = String(countdown % 60).padStart(2, '0');
 
   const handlePay = async () => {
+    if (!activeTable || !activeToken) {
+      showToast('คิวอาร์โค้ดไม่ถูกต้อง กรุณาสแกนใหม่จากพนักงานครับ', 'error');
+      return;
+    }
     setProcessing(true);
     try {
-      const res = await api.payTableBill(activeTable, method);
+      const res = await api.payTableBill(activeTable, method, activeToken);
       setReceipt(res);
-      await refreshTableSession(activeTable);
+      markSessionCheckedOut(method);
       showToast(
         method === 'cash'
-          ? 'แจ้งพนักงานรับชำระเงินสดแล้ว'
-          : 'ชำระเงินสำเร็จแล้ว'
+          ? 'แจ้งพนักงานรับชำระเงินสดแล้ว (เปลี่ยน QR โต๊ะเป็นรอบใหม่แล้ว)'
+          : 'ชำระเงินสำเร็จแล้ว (เปลี่ยน QR โต๊ะเป็นรอบใหม่แล้ว)'
       );
       if (onSuccess) onSuccess(res);
     } catch (err) {

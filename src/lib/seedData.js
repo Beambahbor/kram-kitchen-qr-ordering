@@ -1,4 +1,5 @@
 import { hashPin } from './staffAuth';
+import { generateQrToken } from './storeHelpers';
 
 export const DEFAULT_RESTAURANT = {
   id: 1,
@@ -404,6 +405,8 @@ export function createInitialBlobState() {
     zone: t.zone,
     seats: t.seats,
     status: 'available',
+    qr_token: generateQrToken(),
+    qr_updated_at: createdAt,
   }));
 
   const staff_users = DEFAULT_STAFF.map((s, idx) => ({

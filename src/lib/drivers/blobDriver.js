@@ -13,6 +13,9 @@ import {
   normalizeOrder,
   validateAndBuildOrderItems,
   formatOrderCode,
+  generateQrToken,
+  assertValidQrToken,
+  stripTableSecrets,
 } from '../storeHelpers';
 
 const STATE_PATH = 'sailom-bangpu/db-state-v1.json';
@@ -411,16 +414,44 @@ export const blobDriver = {
     });
   },
 
-  async getTables() {
-    const { state } = await readState();
-    return enrichTables(state);
+  async getTables({ includeTokens = false } = {}) {
+    let { state } = await readState();
+    const missingToken = state.tables.some((t) => !t.qr_token);
+    if (missingToken) {
+      await mutateState((draft) => {
+        const ts = nowIso();
+        let changed = false;
+        for (const t of draft.tables) {
+          if (!t.qr_token) {
+            t.qr_token = generateQrToken();
+            t.qr_updated_at = ts;
+            changed = true;
+          }
+        }
+        return changed ? { value: true } : { abort: true, value: false };
+      });
+      ({ state } = await readState({ bypassCache: true }));
+    }
+    const enriched = enrichTables(state);
+    return includeTokens ? enriched : enriched.map(stripTableSecrets);
   },
 
-  async getTableSession(code) {
+  async getTableSession(code, { qrToken = '', bypassAuth = false } = {}) {
     const cleanCode = String(code || '').trim().toUpperCase();
-    const { state } = await readState();
-    const table = state.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
+    let { state } = await readState();
+    let table = state.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
     if (!table) return null;
+
+    if (!table.qr_token) {
+      await this.getTables({ includeTokens: true });
+      ({ state } = await readState({ bypassCache: true }));
+      table = state.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
+      if (!table) return null;
+    }
+
+    if (!bypassAuth) {
+      assertValidQrToken(table, qrToken);
+    }
 
     const orders = state.orders
       .filter(
@@ -433,7 +464,7 @@ export const blobDriver = {
       .map((o) => normalizeOrder(o));
 
     return {
-      table,
+      table: bypassAuth ? table : stripTableSecrets(table),
       orders,
       summary: buildTableSummary(orders),
     };
@@ -449,6 +480,7 @@ export const blobDriver = {
       if (draft.tables.some((t) => t.table_code.toUpperCase() === normalized)) {
         throw new StoreError(`โต๊ะ ${normalized} มีอยู่ในระบบแล้ว`, 409);
       }
+      const ts = nowIso();
       draft.counters.tables += 1;
       const created = {
         id: draft.counters.tables,
@@ -456,18 +488,59 @@ export const blobDriver = {
         zone: String(zone).trim() || 'โซนหลัก',
         seats: Math.max(1, Number(seats) || 4),
         status: 'available',
+        qr_token: generateQrToken(),
+        qr_updated_at: ts,
       };
       draft.tables.push(created);
       return { value: created };
     });
   },
 
-  async payTableBill(code, payment_method = 'promptpay') {
+  async rotateTableQr(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     return mutateState((draft) => {
       const table = draft.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
       if (!table) {
         throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+      }
+      const ts = nowIso();
+      table.qr_token = generateQrToken();
+      table.qr_updated_at = ts;
+      draft.counters.order_audit_logs += 1;
+      draft.order_audit_logs.push({
+        id: draft.counters.order_audit_logs,
+        order_id: 0,
+        order_code: `QR-${table.table_code}`,
+        table_code: table.table_code,
+        action: 'qr_rotated',
+        from_status: '',
+        to_status: table.qr_token.slice(0, 6),
+        staff_name: staff?.display_name || 'ระบบ',
+        staff_role: staff?.role || 'staff',
+        created_at: ts,
+      });
+      return {
+        value: {
+          table_code: table.table_code,
+          qr_token: table.qr_token,
+          qr_updated_at: table.qr_updated_at,
+        },
+      };
+    });
+  },
+
+  async payTableBill(code, payment_method = 'promptpay', { qrToken = '', bypassAuth = false } = {}) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    return mutateState((draft) => {
+      const table = draft.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
+      if (!table) {
+        throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+      }
+      if (!table.qr_token) {
+        table.qr_token = generateQrToken();
+      }
+      if (!bypassAuth) {
+        assertValidQrToken(table, qrToken);
       }
       const unpaid = draft.orders.filter(
         (o) =>
@@ -492,6 +565,24 @@ export const blobDriver = {
       }
       table.status = nextTableStatus;
 
+      // Rotate QR token on every checkout so previous printed QR slips expire immediately
+      table.qr_token = generateQrToken();
+      table.qr_updated_at = ts;
+
+      draft.counters.order_audit_logs += 1;
+      draft.order_audit_logs.push({
+        id: draft.counters.order_audit_logs,
+        order_id: 0,
+        order_code: `QR-${table.table_code}`,
+        table_code: table.table_code,
+        action: 'qr_rotated_checkout',
+        from_status: payment_method,
+        to_status: table.qr_token.slice(0, 6),
+        staff_name: `เช็คบิลโต๊ะ ${table.table_code}`,
+        staff_role: 'system',
+        created_at: ts,
+      });
+
       if (isCash) {
         draft.counters.service_calls += 1;
         draft.service_calls.push({
@@ -515,12 +606,13 @@ export const blobDriver = {
           paid_orders_count: unpaid.length,
           total_amount: totalPaid,
           reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
+          qr_rotated: true,
         },
       };
     });
   },
 
-  async clearTable(code) {
+  async clearTable(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     return mutateState((draft) => {
       const table = draft.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
@@ -528,7 +620,6 @@ export const blobDriver = {
         throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
       }
       const ts = nowIso();
-      let changed = table.status !== 'available';
       for (const o of draft.orders) {
         if (o.table_code === table.table_code && !o.session_closed) {
           o.session_closed = true;
@@ -539,20 +630,40 @@ export const blobDriver = {
             o.order_status = 'served';
           }
           o.updated_at = ts;
-          changed = true;
         }
       }
       for (const c of draft.service_calls) {
         if (c.table_code === table.table_code && c.status === 'pending') {
           c.status = 'resolved';
-          changed = true;
         }
       }
       table.status = 'available';
-      if (!changed) {
-        return { abort: true, value: { cleared: true, table_code: table.table_code } };
-      }
-      return { value: { cleared: true, table_code: table.table_code } };
+      // Always rotate QR token when staff clears/resets a table for the next guests
+      table.qr_token = generateQrToken();
+      table.qr_updated_at = ts;
+
+      draft.counters.order_audit_logs += 1;
+      draft.order_audit_logs.push({
+        id: draft.counters.order_audit_logs,
+        order_id: 0,
+        order_code: `QR-${table.table_code}`,
+        table_code: table.table_code,
+        action: 'qr_rotated_clear',
+        from_status: '',
+        to_status: table.qr_token.slice(0, 6),
+        staff_name: staff?.display_name || 'ระบบ',
+        staff_role: staff?.role || 'staff',
+        created_at: ts,
+      });
+
+      return {
+        value: {
+          cleared: true,
+          table_code: table.table_code,
+          qr_token: table.qr_token,
+          qr_updated_at: table.qr_updated_at,
+        },
+      };
     });
   },
 
@@ -561,9 +672,9 @@ export const blobDriver = {
     return filterOrders(state, filters);
   },
 
-  async createOrder({ table_code, items, customer_note = '' }) {
+  async createOrder({ table_code, qr_token, items, customer_note = '' }) {
     if (!table_code) {
-      throw new StoreError('กรุณาระบุเลขโต๊ะก่อนสั่งอาหาร', 400);
+      throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนสั่งอาหาร', 400);
     }
     const normalizedCode = String(table_code).trim().toUpperCase();
 
@@ -572,6 +683,10 @@ export const blobDriver = {
       if (!table) {
         throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
       }
+      if (!table.qr_token) {
+        table.qr_token = generateQrToken();
+      }
+      assertValidQrToken(table, qr_token);
       if (!draft.restaurant_settings.is_open) {
         throw new StoreError('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว', 400);
       }
@@ -699,13 +814,21 @@ export const blobDriver = {
       .slice(0, 50);
   },
 
-  async createServiceCall({ table_code, request_type = 'call_staff', note = '' }) {
+  async createServiceCall({ table_code, qr_token, request_type = 'call_staff', note = '' }) {
     if (!table_code) {
-      throw new StoreError('กรุณาระบุเลขโต๊ะ', 400);
+      throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนเรียกพนักงาน', 400);
     }
     const normalizedCode = String(table_code).trim().toUpperCase();
 
     return mutateState((draft) => {
+      const table = draft.tables.find((t) => t.table_code.toUpperCase() === normalizedCode);
+      if (!table) {
+        throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
+      }
+      if (!table.qr_token) {
+        table.qr_token = generateQrToken();
+      }
+      assertValidQrToken(table, qr_token);
       const ts = nowIso();
       draft.counters.service_calls += 1;
       const created = {
@@ -882,7 +1005,11 @@ export const blobDriver = {
   },
 
   async getAdminDashboard({ staffRole, historyStatus = 'all', historySearch = '' }) {
-    const { state } = await readState();
+    let { state } = await readState();
+    if (state.tables.some((t) => !t.qr_token)) {
+      await this.getTables({ includeTokens: true });
+      ({ state } = await readState({ bypassCache: true }));
+    }
     const canManageTables = staffRole === 'owner' || staffRole === 'staff';
     const isOwner = staffRole === 'owner';
 

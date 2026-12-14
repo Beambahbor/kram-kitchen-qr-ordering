@@ -18,6 +18,9 @@ import {
   normalizeOrder,
   validateAndBuildOrderItems,
   formatOrderCode,
+  generateQrToken,
+  assertValidQrToken,
+  stripTableSecrets,
 } from '../storeHelpers';
 
 function getSql() {
@@ -74,9 +77,13 @@ async function ensurePostgresReady() {
           table_code TEXT NOT NULL UNIQUE,
           zone TEXT NOT NULL DEFAULT 'โซนหลัก',
           seats INTEGER NOT NULL DEFAULT 4,
-          status TEXT NOT NULL DEFAULT 'available'
+          status TEXT NOT NULL DEFAULT 'available',
+          qr_token TEXT NOT NULL DEFAULT '',
+          qr_updated_at TEXT NOT NULL DEFAULT ''
         )
       `);
+      await sql.query(`ALTER TABLE tables ADD COLUMN IF NOT EXISTS qr_token TEXT NOT NULL DEFAULT ''`);
+      await sql.query(`ALTER TABLE tables ADD COLUMN IF NOT EXISTS qr_updated_at TEXT NOT NULL DEFAULT ''`);
       await sql.query(`
         CREATE TABLE IF NOT EXISTS orders (
           id SERIAL PRIMARY KEY,
@@ -425,8 +432,19 @@ export const postgresDriver = {
     return { deleted: true, id: numId };
   },
 
-  async getTables() {
+  async getTables({ includeTokens = false } = {}) {
     const sql = await ensurePostgresReady();
+    const missing = await sql.query(`SELECT id FROM tables WHERE qr_token = '' OR qr_token IS NULL`);
+    if (missing.length > 0) {
+      const ts = nowIso();
+      for (const row of missing) {
+        await sql.query(`UPDATE tables SET qr_token = $1, qr_updated_at = $2 WHERE id = $3`, [
+          generateQrToken(),
+          ts,
+          row.id,
+        ]);
+      }
+    }
     const rows = await sql.query(`
       SELECT
         t.*,
@@ -446,19 +464,24 @@ export const postgresDriver = {
       ) o ON o.table_code = t.table_code
       ORDER BY t.table_code ASC
     `);
-    return rows.map((r) => ({
-      id: Number(r.id),
-      table_code: r.table_code,
-      zone: r.zone,
-      seats: Number(r.seats),
-      status: r.status,
-      order_count: Number(r.order_count),
-      active_total: Number(Number(r.active_total).toFixed(2)),
-      unpaid_total: Number(Number(r.unpaid_total).toFixed(2)),
-    }));
+    return rows.map((r) => {
+      const enriched = {
+        id: Number(r.id),
+        table_code: r.table_code,
+        zone: r.zone,
+        seats: Number(r.seats),
+        status: r.status,
+        qr_token: r.qr_token || '',
+        qr_updated_at: r.qr_updated_at || '',
+        order_count: Number(r.order_count),
+        active_total: Number(Number(r.active_total).toFixed(2)),
+        unpaid_total: Number(Number(r.unpaid_total).toFixed(2)),
+      };
+      return includeTokens ? enriched : stripTableSecrets(enriched);
+    });
   },
 
-  async getTableSession(code) {
+  async getTableSession(code, { qrToken = '', bypassAuth = false } = {}) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const sql = await ensurePostgresReady();
     const tableRows = await sql.query('SELECT * FROM tables WHERE UPPER(table_code) = $1', [
@@ -467,6 +490,10 @@ export const postgresDriver = {
     const table = tableRows[0];
     if (!table) return null;
 
+    if (!bypassAuth) {
+      assertValidQrToken(table, qrToken);
+    }
+
     const rawOrders = await sql.query(
       `SELECT * FROM orders
        WHERE table_code = $1 AND session_closed = FALSE AND order_status != 'cancelled'
@@ -474,8 +501,9 @@ export const postgresDriver = {
       [table.table_code]
     );
     const orders = await attachOrderItemsPg(sql, rawOrders);
+    const normalizedTable = { ...table, id: Number(table.id), seats: Number(table.seats) };
     return {
-      table: { ...table, id: Number(table.id), seats: Number(table.seats) },
+      table: bypassAuth ? normalizedTable : stripTableSecrets(normalizedTable),
       orders,
       summary: buildTableSummary(orders),
     };
@@ -490,16 +518,18 @@ export const postgresDriver = {
     ]);
     if (existing.length) throw new StoreError(`โต๊ะ ${normalized} มีอยู่ในระบบแล้ว`, 409);
 
+    const ts = nowIso();
+    const token = generateQrToken();
     const rows = await sql.query(
-      `INSERT INTO tables (table_code, zone, seats, status)
-       VALUES ($1, $2, $3, 'available')
+      `INSERT INTO tables (table_code, zone, seats, status, qr_token, qr_updated_at)
+       VALUES ($1, $2, $3, 'available', $4, $5)
        RETURNING *`,
-      [normalized, String(zone).trim() || 'โซนหลัก', Math.max(1, Number(seats) || 4)]
+      [normalized, String(zone).trim() || 'โซนหลัก', Math.max(1, Number(seats) || 4), token, ts]
     );
     return { ...rows[0], id: Number(rows[0].id), seats: Number(rows[0].seats) };
   },
 
-  async payTableBill(code, payment_method = 'promptpay') {
+  async rotateTableQr(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const sql = await ensurePostgresReady();
     const tableRows = await sql.query('SELECT * FROM tables WHERE UPPER(table_code) = $1', [
@@ -507,6 +537,27 @@ export const postgresDriver = {
     ]);
     const table = tableRows[0];
     if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+    const ts = nowIso();
+    const nextToken = generateQrToken();
+    await sql.query('UPDATE tables SET qr_token = $1, qr_updated_at = $2 WHERE id = $3', [
+      nextToken,
+      ts,
+      table.id,
+    ]);
+    return { table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
+  },
+
+  async payTableBill(code, payment_method = 'promptpay', { qrToken = '', bypassAuth = false } = {}) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const sql = await ensurePostgresReady();
+    const tableRows = await sql.query('SELECT * FROM tables WHERE UPPER(table_code) = $1', [
+      cleanCode,
+    ]);
+    const table = tableRows[0];
+    if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+    if (!bypassAuth) {
+      assertValidQrToken(table, qrToken);
+    }
 
     const unpaid = await sql.query(
       `SELECT id, total_amount FROM orders
@@ -519,6 +570,7 @@ export const postgresDriver = {
     const nextPayStatus = isCash ? 'pending' : 'paid';
     const nextTableStatus = isCash ? 'billing' : 'occupied';
     const ts = nowIso();
+    const nextToken = generateQrToken();
 
     await sql.query(
       `UPDATE orders
@@ -526,7 +578,10 @@ export const postgresDriver = {
        WHERE table_code = $4 AND session_closed = FALSE AND order_status != 'cancelled' AND payment_status != 'paid'`,
       [payment_method, nextPayStatus, ts, table.table_code]
     );
-    await sql.query('UPDATE tables SET status = $1 WHERE id = $2', [nextTableStatus, table.id]);
+    await sql.query(
+      'UPDATE tables SET status = $1, qr_token = $2, qr_updated_at = $3 WHERE id = $4',
+      [nextTableStatus, nextToken, ts, table.id]
+    );
 
     if (isCash) {
       await sql.query(
@@ -546,6 +601,7 @@ export const postgresDriver = {
       paid_orders_count: unpaid.length,
       total_amount: totalPaid,
       reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
+      qr_rotated: true,
     };
   },
 
@@ -559,6 +615,7 @@ export const postgresDriver = {
     if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
 
     const ts = nowIso();
+    const nextToken = generateQrToken();
     await sql.query(
       `UPDATE orders
        SET session_closed = TRUE,
@@ -572,8 +629,11 @@ export const postgresDriver = {
       `UPDATE service_calls SET status = 'resolved' WHERE table_code = $1 AND status = 'pending'`,
       [table.table_code]
     );
-    await sql.query(`UPDATE tables SET status = 'available' WHERE id = $1`, [table.id]);
-    return { cleared: true, table_code: table.table_code };
+    await sql.query(
+      `UPDATE tables SET status = 'available', qr_token = $1, qr_updated_at = $2 WHERE id = $3`,
+      [nextToken, ts, table.id]
+    );
+    return { cleared: true, table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
   },
 
   async getOrders({ table, status, paymentStatus, search, activeOnly } = {}) {
@@ -606,8 +666,8 @@ export const postgresDriver = {
     return attachOrderItemsPg(sql, rows);
   },
 
-  async createOrder({ table_code, items, customer_note = '' }) {
-    if (!table_code) throw new StoreError('กรุณาระบุเลขโต๊ะก่อนสั่งอาหาร', 400);
+  async createOrder({ table_code, qr_token, items, customer_note = '' }) {
+    if (!table_code) throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนสั่งอาหาร', 400);
     const sql = await ensurePostgresReady();
     const normalizedCode = String(table_code).trim().toUpperCase();
     const tableRows = await sql.query('SELECT * FROM tables WHERE UPPER(table_code) = $1', [
@@ -615,6 +675,7 @@ export const postgresDriver = {
     ]);
     const table = tableRows[0];
     if (!table) throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
+    assertValidQrToken(table, qr_token);
 
     const settings = await this.getRestaurant();
     if (!settings.is_open) throw new StoreError('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว', 400);
@@ -745,10 +806,16 @@ export const postgresDriver = {
     return sql.query('SELECT * FROM service_calls ORDER BY id DESC LIMIT 50');
   },
 
-  async createServiceCall({ table_code, request_type = 'call_staff', note = '' }) {
-    if (!table_code) throw new StoreError('กรุณาระบุเลขโต๊ะ', 400);
+  async createServiceCall({ table_code, qr_token, request_type = 'call_staff', note = '' }) {
+    if (!table_code) throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนเรียกพนักงาน', 400);
     const sql = await ensurePostgresReady();
     const normalizedCode = String(table_code).trim().toUpperCase();
+    const tableRows = await sql.query('SELECT * FROM tables WHERE UPPER(table_code) = $1', [
+      normalizedCode,
+    ]);
+    const table = tableRows[0];
+    if (!table) throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
+    assertValidQrToken(table, qr_token);
     const ts = nowIso();
     const rows = await sql.query(
       `INSERT INTO service_calls (table_code, request_type, note, status, created_at)
@@ -899,7 +966,7 @@ export const postgresDriver = {
       this.getAdminStats(),
       this.getOrders({ activeOnly: true }),
       this.getServiceCalls('pending'),
-      this.getTables(),
+      this.getTables({ includeTokens: true }),
       this.getMenu(),
       this.getRestaurant(),
     ]);

@@ -9,12 +9,14 @@ export default function CartDrawer({
   isOpen,
   onClose,
   onOrderSuccess,
-  onChangeTable,
   tableCodeOverride,
+  qrTokenOverride,
 }) {
   const {
     restaurant,
     tableCode,
+    qrToken,
+    isTableVerified,
     cart,
     cartSubtotal,
     updateCartQty,
@@ -30,6 +32,8 @@ export default function CartDrawer({
   if (!isOpen) return null;
 
   const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
+  const activeToken = (qrTokenOverride || qrToken || '').trim().toUpperCase();
+  const canOrder = Boolean(isTableVerified && activeTable && activeToken);
   const isStoreClosed = restaurant && restaurant.is_open === false;
   const scRate = restaurant?.service_charge_rate ?? 10;
   const vatRate = restaurant?.vat_rate ?? 7;
@@ -39,15 +43,15 @@ export default function CartDrawer({
 
   const handleSubmitOrder = async () => {
     if (cart.length === 0 || submitting || isStoreClosed) return;
-    if (!activeTable) {
-      showToast('กรุณาเลือกโต๊ะก่อนส่งออเดอร์เข้าครัวครับ', 'info');
-      if (onChangeTable) onChangeTable();
+    if (!canOrder) {
+      showToast('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะที่พนักงานพิมพ์ให้ก่อนสั่งอาหารครับ', 'error');
       return;
     }
     setSubmitting(true);
     try {
       const order = await api.createOrder({
         table_code: activeTable,
+        qr_token: activeToken,
         customer_note: customerNote,
         items: cart.map((item) => ({
           menu_item_id: item.menu_item_id,
@@ -59,7 +63,7 @@ export default function CartDrawer({
       appendCreatedOrder(order);
       clearCart();
       setCustomerNote('');
-      await refreshTableSession(activeTable);
+      await refreshTableSession(activeTable, activeToken);
       showToast(`ส่งออเดอร์รอบที่ ${order.round_number} (${order.order_code}) เข้าครัวแล้ว`);
       onClose();
       if (onOrderSuccess) onOrderSuccess(order);
@@ -83,17 +87,8 @@ export default function CartDrawer({
           <div>
             <div className="flex items-center gap-2.5">
               <h3 className="font-display font-extrabold text-lg text-[#0D1B36] tabular-nums">
-                {activeTable ? `ตะกร้าโต๊ะ ${activeTable}` : 'ตะกร้าอาหาร'}
+                {canOrder ? `ตะกร้าโต๊ะ ${activeTable}` : 'ตะกร้าอาหาร'}
               </h3>
-              {onChangeTable && (
-                <button
-                  type="button"
-                  onClick={onChangeTable}
-                  className="text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
-                >
-                  {activeTable ? 'เปลี่ยนโต๊ะ' : 'เลือกโต๊ะ'}
-                </button>
-              )}
             </div>
             <p className="text-xs text-[#4B5870] mt-0.5">ตรวจสอบรายการก่อนส่งเข้าครัว</p>
           </div>
@@ -238,20 +233,26 @@ export default function CartDrawer({
               </div>
             </div>
 
+            {!canOrder && (
+              <div className="p-3 rounded-[10px] bg-sky-50 border border-sky-200 text-[#0D1F4D] text-xs font-semibold leading-relaxed">
+                กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะที่ได้รับจากพนักงาน เพื่อยืนยันโต๊ะก่อนส่งออเดอร์เข้าครัวครับ
+              </div>
+            )}
+
             <button
               type="button"
               onClick={handleSubmitOrder}
-              disabled={submitting || isStoreClosed}
+              disabled={submitting || isStoreClosed || !canOrder}
               className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <ChefHat className="w-4 h-4" />
               {isStoreClosed
                 ? 'ร้านปิดรับออเดอร์ชั่วคราว'
+                : !canOrder
+                ? 'สแกนคิวอาร์โค้ดที่โต๊ะเพื่อสั่งอาหาร'
                 : submitting
                 ? 'กำลังส่งเข้าครัว...'
-                : activeTable
-                ? `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`
-                : 'เลือกโต๊ะเพื่อส่งออเดอร์เข้าครัว'}
+                : `ส่งออเดอร์เข้าครัว (โต๊ะ ${activeTable})`}
             </button>
           </div>
         )}

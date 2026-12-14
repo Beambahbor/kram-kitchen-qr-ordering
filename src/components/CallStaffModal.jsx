@@ -12,27 +12,29 @@ const QUICK_REQUESTS = [
   { type: 'check_bill', label: 'ขอเช็กบิลที่โต๊ะ', icon: Receipt },
 ];
 
-export default function CallStaffModal({ isOpen, onClose, tableCodeOverride }) {
-  const { tableCode, showToast, refreshTableSession } = useTableSession();
+export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrTokenOverride }) {
+  const { tableCode, qrToken, showToast, refreshTableSession } = useTableSession();
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
 
   if (!isOpen) return null;
 
   const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
+  const activeToken = (qrTokenOverride || qrToken || '').trim().toUpperCase();
 
   const sendRequest = async (requestType, label) => {
-    if (sending || !activeTable) return;
+    if (sending || !activeTable || !activeToken) return;
     setSending(true);
     try {
       await api.createServiceCall({
         table_code: activeTable,
+        qr_token: activeToken,
         request_type: requestType,
         note,
       });
       showToast(`แจ้งพนักงานแล้ว (${label})`);
       setNote('');
-      await refreshTableSession(activeTable);
+      await refreshTableSession(activeTable, activeToken);
       onClose();
     } catch (err) {
       showToast(err.message, 'error');

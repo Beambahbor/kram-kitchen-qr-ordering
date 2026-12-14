@@ -5,9 +5,11 @@ import { requireStaff } from '@/lib/staffAuth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request) {
   try {
-    const tables = await getStore().getTables();
+    const auth = requireStaff(request);
+    const includeTokens = !auth.errorResponse;
+    const tables = await getStore().getTables({ includeTokens });
     return jsonNoStore(tables);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);

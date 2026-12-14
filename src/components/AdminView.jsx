@@ -340,7 +340,17 @@ export default function AdminPage() {
   const handleClearTable = async (code) => {
     try {
       await api.clearTable(code);
-      showToast(`เคลียร์โต๊ะ ${code} พร้อมรับลูกค้าใหม่แล้ว`);
+      showToast(`ปิดบิล เคลียร์โต๊ะ ${code} และเปลี่ยนคิวอาร์โค้ดรอบใหม่แล้ว`);
+      loadAll({ force: true });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleRotateQr = async (code) => {
+    try {
+      await api.rotateTableQr(code);
+      showToast(`สร้างคิวอาร์โค้ดใบใหม่สำหรับโต๊ะ ${code} แล้ว (ใบเดิมหมดอายุทันที)`);
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
@@ -1102,7 +1112,7 @@ export default function AdminPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {tables.map((t) => {
-                const qrUrl = `${origin}/?table=${t.table_code}`;
+                const qrUrl = `${origin}/?table=${encodeURIComponent(t.table_code)}&token=${encodeURIComponent(t.qr_token || '')}`;
                 const statusBadge =
                   t.status === 'occupied'
                     ? { label: 'มีลูกค้า', cls: 'bg-sky-100 text-blue-900' }
@@ -1126,9 +1136,13 @@ export default function AdminPage() {
                       </span>
                     </div>
 
-                    <div className="p-3 bg-white border border-[#E4E0CC] rounded-[12px] mb-3">
+                    <div className="p-3 bg-white border border-[#E4E0CC] rounded-[12px] mb-2.5">
                       <QRCodeSVG value={qrUrl} size={132} fgColor="#0D1B36" />
                     </div>
+
+                    <p className="text-[11px] font-mono font-semibold text-[#1D4ED8] bg-[#EEF5FF] px-2.5 py-0.5 rounded-full mb-1.5">
+                      QR: {(t.qr_token || '------').slice(0, 8)}
+                    </p>
 
                     <p className="text-xs text-[#4B5870] tabular-nums">
                       {t.zone} ({t.seats} ที่นั่ง)
@@ -1142,7 +1156,11 @@ export default function AdminPage() {
                     <div className="w-full grid grid-cols-2 gap-2 mt-4">
                       <button
                         type="button"
-                        onClick={() => router.push(`/?table=${t.table_code}`)}
+                        onClick={() =>
+                          router.push(
+                            `/?table=${encodeURIComponent(t.table_code)}&token=${encodeURIComponent(t.qr_token || '')}`
+                          )
+                        }
                         className="px-3 py-2 rounded-[8px] bg-[#EEF5FF] hover:bg-sky-100 text-[#1D4ED8] text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                       >
                         <ExternalLink className="w-3.5 h-3.5" /> เปิดโต๊ะ
@@ -1150,14 +1168,30 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setPrintTable({ ...t, qrUrl });
+                          setPrintTable({
+                            ...t,
+                            qrUrl,
+                            printedAt: new Date().toLocaleString('th-TH', {
+                              timeZone: 'Asia/Bangkok',
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            }),
+                          });
                           setTimeout(() => window.print(), 150);
                         }}
-                        className="px-3 py-2 rounded-[8px] bg-white border border-[#D4CEB6] hover:bg-[#FAF8EC] text-[#0D1B36] text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
+                        className="px-3 py-2 rounded-[8px] bg-[#0D1F4D] hover:bg-[#1D4ED8] text-white text-xs font-display font-bold flex items-center justify-center gap-1 cursor-pointer transition"
                       >
-                        <Printer className="w-3.5 h-3.5" /> พิมพ์ป้าย
+                        <Printer className="w-3.5 h-3.5" /> พิมพ์ใบ QR
                       </button>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRotateQr(t.table_code)}
+                      className="w-full mt-2 px-3 py-1.5 rounded-[8px] border border-[#D4CEB6] bg-white text-[#4B5870] hover:text-[#0D1B36] hover:bg-[#FAF8EC] text-xs font-display font-semibold flex items-center justify-center gap-1 cursor-pointer transition"
+                    >
+                      <RefreshCw className="w-3 h-3" /> สร้าง QR ใบใหม่
+                    </button>
 
                     {t.status !== 'available' && (
                       <button
@@ -1487,20 +1521,40 @@ export default function AdminPage() {
       </main>
 
       {printTable && (
-        <div className="hidden print:flex flex-col items-center justify-center min-h-screen p-10 text-center bg-white text-[#0D1B36]">
-          <div className="border-2 border-[#0D1F4D] rounded-[18px] p-10 max-w-md w-full space-y-5">
-            <h2 className="font-display font-extrabold text-2xl text-[#0D1B36]">
-              {settings?.name || 'สายลม'}
-            </h2>
-            <p className="text-sm text-[#4B5870]">สแกนเพื่อเปิดหน้าเมนูประจำโต๊ะ</p>
-            <div className="inline-block p-4 border border-[#E4E0CC] rounded-[12px]">
-              <QRCodeSVG value={printTable.qrUrl} size={240} fgColor="#0D1B36" />
+        <div className="hidden print:flex flex-col items-center justify-start min-h-screen p-4 text-center bg-white text-[#0D1B36]">
+          <div className="border border-dashed border-[#0D1B36] rounded-[10px] p-6 max-w-[300px] w-full space-y-3 font-sans">
+            <div className="border-b border-dashed border-[#94A3B8] pb-3">
+              <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
+                {settings?.name || 'สายลม'} บางปู
+              </h2>
+              <p className="text-[11px] text-[#4B5870] mt-0.5">
+                ใบคิวอาร์โค้ดสำหรับสั่งอาหารที่โต๊ะ
+              </p>
             </div>
-            <div className="pt-2">
-              <p className="font-display font-black text-4xl text-[#0D1F4D] tabular-nums">
+
+            <div className="py-1">
+              <p className="font-display font-black text-3xl text-[#0D1F4D] tabular-nums">
                 โต๊ะ {printTable.table_code}
               </p>
-              <p className="text-sm text-[#4B5870] mt-1">{printTable.zone}</p>
+              <p className="text-xs text-[#4B5870] mt-0.5">
+                {printTable.zone} • {printTable.seats} ที่นั่ง
+              </p>
+            </div>
+
+            <div className="inline-block p-3 border border-[#CBD5E1] rounded-[10px] bg-white">
+              <QRCodeSVG value={printTable.qrUrl} size={196} fgColor="#0D1B36" />
+            </div>
+
+            <div className="text-[11px] text-[#4B5870] space-y-1 pt-1 border-t border-dashed border-[#94A3B8]">
+              <p className="font-mono font-bold text-[#0D1B36]">
+                รหัสรอบโต๊ะ: {(printTable.qr_token || '').slice(0, 8)}
+              </p>
+              {printTable.printedAt && <p>เวลาออกใบ: {printTable.printedAt} น.</p>}
+              <p className="pt-1 text-[10px] leading-relaxed">
+                สแกนด้วยกล้องมือถือเพื่อสั่งอาหารและดูบิล
+                <br />
+                คิวอาร์โค้ดนี้ใช้ได้เฉพาะรอบบิลปัจจุบันเท่านั้น
+              </p>
             </div>
           </div>
         </div>

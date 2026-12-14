@@ -12,6 +12,9 @@ import {
   normalizeOrder,
   validateAndBuildOrderItems,
   formatOrderCode,
+  generateQrToken,
+  assertValidQrToken,
+  stripTableSecrets,
 } from '../storeHelpers';
 
 function attachOrders(db, rows) {
@@ -196,7 +199,7 @@ export const sqliteDriver = {
     return { deleted: true, id: numId };
   },
 
-  async getTables() {
+  async getTables({ includeTokens = false } = {}) {
     const db = getDb();
     const tables = db.prepare('SELECT * FROM tables ORDER BY table_code ASC').all();
     const activeOrdersStmt = db.prepare(`
@@ -209,20 +212,25 @@ export const sqliteDriver = {
     `);
     return tables.map((t) => {
       const summary = activeOrdersStmt.get(t.table_code);
-      return {
+      const enriched = {
         ...t,
         order_count: Number(summary.order_count),
         active_total: Number(Number(summary.active_total).toFixed(2)),
         unpaid_total: Number(Number(summary.unpaid_total).toFixed(2)),
       };
+      return includeTokens ? enriched : stripTableSecrets(enriched);
     });
   },
 
-  async getTableSession(code) {
+  async getTableSession(code, { qrToken = '', bypassAuth = false } = {}) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const db = getDb();
     const table = db.prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?').get(cleanCode);
     if (!table) return null;
+
+    if (!bypassAuth) {
+      assertValidQrToken(table, qrToken);
+    }
 
     const rawOrders = db
       .prepare(
@@ -233,7 +241,7 @@ export const sqliteDriver = {
       .all(table.table_code);
     const orders = attachOrders(db, rawOrders);
     return {
-      table,
+      table: bypassAuth ? table : stripTableSecrets(table),
       orders,
       summary: buildTableSummary(orders),
     };
@@ -249,18 +257,58 @@ export const sqliteDriver = {
     if (exists) {
       throw new StoreError(`โต๊ะ ${normalized} มีอยู่ในระบบแล้ว`, 409);
     }
+    const ts = nowIso();
+    const token = generateQrToken();
     const res = db
-      .prepare('INSERT INTO tables (table_code, zone, seats, status) VALUES (?, ?, ?, ?)')
-      .run(normalized, String(zone).trim() || 'โซนหลัก', Math.max(1, Number(seats) || 4), 'available');
+      .prepare(
+        'INSERT INTO tables (table_code, zone, seats, status, qr_token, qr_updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+      .run(
+        normalized,
+        String(zone).trim() || 'โซนหลัก',
+        Math.max(1, Number(seats) || 4),
+        'available',
+        token,
+        ts
+      );
     return db.prepare('SELECT * FROM tables WHERE id = ?').get(Number(res.lastInsertRowid));
   },
 
-  async payTableBill(code, payment_method = 'promptpay') {
+  async rotateTableQr(code, staff) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const db = getDb();
+    const table = db.prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?').get(cleanCode);
+    if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+    const ts = nowIso();
+    const nextToken = generateQrToken();
+    db.prepare('UPDATE tables SET qr_token = ?, qr_updated_at = ? WHERE id = ?').run(
+      nextToken,
+      ts,
+      table.id
+    );
+    db.prepare(
+      `INSERT INTO order_audit_logs (order_id, order_code, table_code, action, from_status, to_status, staff_name, staff_role, created_at)
+       VALUES (0, ?, ?, 'qr_rotated', '', ?, ?, ?, ?)`
+    ).run(
+      `QR-${table.table_code}`,
+      table.table_code,
+      nextToken.slice(0, 6),
+      staff?.display_name || 'ระบบ',
+      staff?.role || 'staff',
+      ts
+    );
+    return { table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
+  },
+
+  async payTableBill(code, payment_method = 'promptpay', { qrToken = '', bypassAuth = false } = {}) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const db = getDb();
     const table = db.prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?').get(cleanCode);
     if (!table) {
       throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+    }
+    if (!bypassAuth) {
+      assertValidQrToken(table, qrToken);
     }
 
     const unpaid = db
@@ -277,6 +325,7 @@ export const sqliteDriver = {
     const nextPayStatus = isCash ? 'pending' : 'paid';
     const nextTableStatus = isCash ? 'billing' : 'occupied';
     const ts = nowIso();
+    const nextToken = generateQrToken();
 
     db.prepare(`
       UPDATE orders
@@ -284,7 +333,12 @@ export const sqliteDriver = {
       WHERE table_code = ? AND session_closed = 0 AND order_status != 'cancelled' AND payment_status != 'paid'
     `).run(payment_method, nextPayStatus, ts, table.table_code);
 
-    db.prepare('UPDATE tables SET status = ? WHERE id = ?').run(nextTableStatus, table.id);
+    db.prepare('UPDATE tables SET status = ?, qr_token = ?, qr_updated_at = ? WHERE id = ?').run(
+      nextTableStatus,
+      nextToken,
+      ts,
+      table.id
+    );
 
     if (isCash) {
       db.prepare(`
@@ -303,10 +357,11 @@ export const sqliteDriver = {
       paid_orders_count: unpaid.length,
       total_amount: totalPaid,
       reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
+      qr_rotated: true,
     };
   },
 
-  async clearTable(code) {
+  async clearTable(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const db = getDb();
     const table = db.prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?').get(cleanCode);
@@ -314,6 +369,7 @@ export const sqliteDriver = {
       throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
     }
     const ts = nowIso();
+    const nextToken = generateQrToken();
     db.prepare(`
       UPDATE orders
       SET session_closed = 1,
@@ -326,8 +382,21 @@ export const sqliteDriver = {
     db.prepare(
       `UPDATE service_calls SET status = 'resolved' WHERE table_code = ? AND status = 'pending'`
     ).run(table.table_code);
-    db.prepare(`UPDATE tables SET status = 'available' WHERE id = ?`).run(table.id);
-    return { cleared: true, table_code: table.table_code };
+    db.prepare(
+      `UPDATE tables SET status = 'available', qr_token = ?, qr_updated_at = ? WHERE id = ?`
+    ).run(nextToken, ts, table.id);
+    db.prepare(
+      `INSERT INTO order_audit_logs (order_id, order_code, table_code, action, from_status, to_status, staff_name, staff_role, created_at)
+       VALUES (0, ?, ?, 'qr_rotated_clear', '', ?, ?, ?, ?)`
+    ).run(
+      `QR-${table.table_code}`,
+      table.table_code,
+      nextToken.slice(0, 6),
+      staff?.display_name || 'ระบบ',
+      staff?.role || 'staff',
+      ts
+    );
+    return { cleared: true, table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
   },
 
   async getOrders({ table, status, paymentStatus, search, activeOnly } = {}) {
@@ -361,9 +430,9 @@ export const sqliteDriver = {
     return attachOrders(db, rows);
   },
 
-  async createOrder({ table_code, items, customer_note = '' }) {
+  async createOrder({ table_code, qr_token, items, customer_note = '' }) {
     if (!table_code) {
-      throw new StoreError('กรุณาระบุเลขโต๊ะก่อนสั่งอาหาร', 400);
+      throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนสั่งอาหาร', 400);
     }
     const db = getDb();
     const normalizedCode = String(table_code).trim().toUpperCase();
@@ -373,6 +442,7 @@ export const sqliteDriver = {
     if (!table) {
       throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
     }
+    assertValidQrToken(table, qr_token);
 
     const settings = await this.getRestaurant();
     if (!settings.is_open) {
@@ -506,12 +576,19 @@ export const sqliteDriver = {
     return db.prepare(sql).all(...params);
   },
 
-  async createServiceCall({ table_code, request_type = 'call_staff', note = '' }) {
+  async createServiceCall({ table_code, qr_token, request_type = 'call_staff', note = '' }) {
     if (!table_code) {
-      throw new StoreError('กรุณาระบุเลขโต๊ะ', 400);
+      throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนเรียกพนักงาน', 400);
     }
     const db = getDb();
     const normalizedCode = String(table_code).trim().toUpperCase();
+    const table = db
+      .prepare('SELECT * FROM tables WHERE UPPER(table_code) = ?')
+      .get(normalizedCode);
+    if (!table) {
+      throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
+    }
+    assertValidQrToken(table, qr_token);
     const ts = nowIso();
     const result = db
       .prepare(
@@ -678,7 +755,7 @@ export const sqliteDriver = {
       this.getAdminStats(),
       this.getOrders({ activeOnly: true }),
       this.getServiceCalls('pending'),
-      this.getTables(),
+      this.getTables({ includeTokens: true }),
       this.getMenu(),
       this.getRestaurant(),
     ]);

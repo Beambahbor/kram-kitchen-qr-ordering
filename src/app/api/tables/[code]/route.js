@@ -1,5 +1,6 @@
 import { jsonNoStore, apiError } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
+import { requireStaff } from '@/lib/staffAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -8,7 +9,12 @@ export async function GET(request, context) {
   try {
     const { code: rawCode } = await context.params;
     const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
-    const session = await getStore().getTableSession(code);
+    const { searchParams } = new URL(request.url);
+    const qrToken = searchParams.get('token') || '';
+    const staffAuth = requireStaff(request);
+    const bypassAuth = !staffAuth.errorResponse;
+
+    const session = await getStore().getTableSession(code, { qrToken, bypassAuth });
     if (!session) {
       return apiError(`ไม่พบโต๊ะหมายเลข ${code} ในระบบ`, 404);
     }

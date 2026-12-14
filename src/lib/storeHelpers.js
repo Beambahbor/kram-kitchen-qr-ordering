@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 export class StoreError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -148,4 +150,25 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
 
 export function formatOrderCode(num) {
   return `ORD-${String(num).padStart(4, '0')}`;
+}
+
+export function generateQrToken() {
+  return crypto.randomBytes(6).toString('hex').toUpperCase();
+}
+
+export function assertValidQrToken(table, qrToken) {
+  const expected = String(table?.qr_token || '').trim().toUpperCase();
+  const provided = String(qrToken || '').trim().toUpperCase();
+  if (!expected || !provided || provided !== expected) {
+    throw new StoreError(
+      'คิวอาร์โค้ดหมดอายุหรือไม่ถูกต้อง กรุณาสแกนคิวอาร์โค้ดใบใหม่จากพนักงานที่โต๊ะครับ',
+      403
+    );
+  }
+}
+
+export function stripTableSecrets(table) {
+  if (!table) return null;
+  const { qr_token, ...safe } = table;
+  return safe;
 }

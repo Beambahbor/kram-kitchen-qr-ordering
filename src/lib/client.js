@@ -73,16 +73,21 @@ export const api = {
 
   // Tables
   getTables: () => request('/tables'),
-  getTableSession: (code) => request(`/tables/${encodeURIComponent(code)}`),
+  getTableSession: (code, qrToken = '') => {
+    const qs = qrToken ? `?token=${encodeURIComponent(qrToken)}` : '';
+    return request(`/tables/${encodeURIComponent(code)}${qs}`);
+  },
   createTable: (payload) =>
     request('/tables', { method: 'POST', auth: true, body: JSON.stringify(payload) }),
-  payTableBill: (code, payment_method) =>
+  payTableBill: (code, payment_method, qr_token = '') =>
     request(`/tables/${encodeURIComponent(code)}/pay`, {
       method: 'POST',
-      body: JSON.stringify({ payment_method }),
+      body: JSON.stringify({ payment_method, qr_token }),
     }),
   clearTable: (code) =>
     request(`/tables/${encodeURIComponent(code)}/clear`, { method: 'POST', auth: true }),
+  rotateTableQr: (code) =>
+    request(`/tables/${encodeURIComponent(code)}/rotate-qr`, { method: 'POST', auth: true }),
 
   // Orders
   getOrders: (params = {}) => {

@@ -8,7 +8,7 @@ import {
   Receipt,
   Plus,
   Minus,
-  ChevronDown,
+  QrCode,
   UtensilsCrossed,
   X,
   ShoppingBag,
@@ -22,7 +22,6 @@ import { useTableSession } from '@/context/TableSessionContext';
 import ItemCustomizeModal from '@/components/ItemCustomizeModal';
 import CartDrawer from '@/components/CartDrawer';
 import CallStaffModal from '@/components/CallStaffModal';
-import TablePickerModal from '@/components/TablePickerModal';
 import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 function DishImage({ src, alt, className, eager = false }) {
@@ -55,8 +54,11 @@ export default function MenuPage() {
   const {
     restaurant,
     tableCode,
+    qrToken,
+    isTableVerified,
     tableSession,
-    selectTable,
+    tableError,
+    bindTableFromQr,
     refreshTableSession,
     cart,
     cartCount,
@@ -77,23 +79,23 @@ export default function MenuPage() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [callStaffOpen, setCallStaffOpen] = useState(false);
-  const [tablePickerOpen, setTablePickerOpen] = useState(
-    () => searchParams.get('pickTable') === '1'
-  );
 
   const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
+  const urlToken = searchParams.get('token')?.trim().toUpperCase() || '';
   const activeTable = urlTable || tableCode || '';
+  const activeToken = urlToken || qrToken || '';
+  const verifiedTable = Boolean(isTableVerified && activeTable && activeToken);
 
   useEffect(() => {
-    if (urlTable && urlTable !== tableCode) {
-      selectTable(urlTable);
+    if (urlTable && urlToken && (urlTable !== tableCode || urlToken !== qrToken)) {
+      bindTableFromQr(urlTable, urlToken);
     }
-  }, [urlTable, tableCode, selectTable]);
+  }, [urlTable, urlToken, tableCode, qrToken, bindTableFromQr]);
 
   useEffect(() => {
-    if (!activeTable) return;
+    if (!activeTable || !activeToken) return;
     const onFocus = () => {
-      if (!document.hidden) refreshTableSession(activeTable);
+      if (!document.hidden) refreshTableSession(activeTable, activeToken);
     };
     document.addEventListener('visibilitychange', onFocus);
     window.addEventListener('focus', onFocus);
@@ -101,7 +103,7 @@ export default function MenuPage() {
       document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('focus', onFocus);
     };
-  }, [activeTable, refreshTableSession]);
+  }, [activeTable, activeToken, refreshTableSession]);
 
   useEffect(() => {
     let active = true;
@@ -208,25 +210,25 @@ export default function MenuPage() {
   };
 
   const handleOpenBill = () => {
-    if (!activeTable) {
-      setTablePickerOpen(true);
-      showToast('กรุณาเลือกโต๊ะก่อนดูบิลครับ', 'info');
+    if (!verifiedTable) {
+      showToast('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะที่พนักงานพิมพ์ให้ก่อนดูบิลครับ', 'error');
       return;
     }
-    router.push(`/bill?table=${activeTable}`);
+    router.push(
+      `/bill?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
+    );
   };
 
   const handleOpenCallStaff = () => {
-    if (!activeTable) {
-      setTablePickerOpen(true);
-      showToast('กรุณาเลือกโต๊ะก่อนเรียกพนักงานครับ', 'info');
+    if (!verifiedTable) {
+      showToast('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะที่พนักงานพิมพ์ให้ก่อนเรียกพนักงานครับ', 'error');
       return;
     }
     setCallStaffOpen(true);
   };
 
   const activeOrderCount =
-    activeTable && tableSession?.table?.table_code === activeTable
+    verifiedTable && tableSession?.table?.table_code === activeTable
       ? tableSession?.orders?.length || 0
       : 0;
   const brandName = restaurant?.name?.split('(')[0]?.trim() || 'สายลม';
@@ -335,14 +337,17 @@ export default function MenuPage() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setTablePickerOpen(true)}
-              className="px-4 py-1.5 rounded-full bg-white text-[#0D1B36] hover:bg-[#FAF8EC] font-display font-bold text-xs flex items-center gap-1.5 transition cursor-pointer tabular-nums"
-            >
-              <span>{activeTable ? `โต๊ะ ${activeTable}` : 'เลือกโต๊ะ'}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#1D4ED8]" />
-            </button>
+            {verifiedTable ? (
+              <span className="px-4 py-1.5 rounded-full bg-white text-[#0D1B36] font-display font-bold text-xs flex items-center gap-1.5 tabular-nums shadow-sm">
+                <QrCode className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span>โต๊ะ {activeTable}</span>
+              </span>
+            ) : (
+              <span className="px-3.5 py-1.5 rounded-full bg-white/14 border border-white/25 text-white font-display font-semibold text-xs flex items-center gap-1.5">
+                <QrCode className="w-3.5 h-3.5 text-sky-200" />
+                <span>สแกน QR ที่โต๊ะ</span>
+              </span>
+            )}
           </div>
         </div>
       </header>
@@ -350,6 +355,12 @@ export default function MenuPage() {
       {restaurant && restaurant.is_open === false && (
         <div className="bg-amber-400 text-[#061126] text-xs sm:text-sm font-display font-bold text-center px-4 py-2.5">
           ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว หากต้องการสอบถามสามารถกดเรียกพนักงานที่โต๊ะได้ครับ
+        </div>
+      )}
+
+      {tableError && !verifiedTable && (
+        <div className="bg-rose-600/95 text-white text-xs sm:text-sm font-display font-semibold text-center px-4 py-2.5 shadow-md">
+          {tableError}
         </div>
       )}
 
@@ -672,7 +683,9 @@ export default function MenuPage() {
               onClick={handleOpenBill}
               className="px-6 py-2.5 rounded-[8px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm tracking-wide transition cursor-pointer tabular-nums shadow-md"
             >
-              {activeTable ? `ดูออเดอร์และบิลโต๊ะ ${activeTable}` : 'เลือกโต๊ะเพื่อดูออเดอร์และบิล'}
+              {verifiedTable
+                ? `ดูออเดอร์และบิลโต๊ะ ${activeTable}`
+                : 'สแกนคิวอาร์โค้ดที่โต๊ะเพื่อดูบิล'}
             </button>
             <a
               href={SAILOM_GOOGLE_REVIEW_URL}
@@ -732,15 +745,6 @@ export default function MenuPage() {
             <div className="space-y-2.5">
               <h4 className="font-display font-bold text-white text-sm">บริการที่โต๊ะ</h4>
               <ul className="space-y-1.5">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setTablePickerOpen(true)}
-                    className="hover:text-white transition cursor-pointer"
-                  >
-                    เปลี่ยนโต๊ะที่นั่ง
-                  </button>
-                </li>
                 <li>
                   <button
                     type="button"
@@ -856,7 +860,7 @@ export default function MenuPage() {
                     ตรวจสอบตะกร้าและสั่งอาหาร
                   </span>
                   <span className="text-[11px] text-sky-200 tabular-nums">
-                    {activeTable ? `โต๊ะ ${activeTable}` : 'ยังไม่ได้เลือกโต๊ะ'}
+                    {verifiedTable ? `โต๊ะ ${activeTable}` : 'สแกน QR ที่โต๊ะก่อนส่งออเดอร์'}
                   </span>
                 </div>
               </div>
@@ -881,22 +885,20 @@ export default function MenuPage() {
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         tableCodeOverride={activeTable}
+        qrTokenOverride={activeToken}
         onOrderSuccess={(order) =>
-          router.push(`/bill?table=${order?.table_code || activeTable}`)
+          router.push(
+            `/bill?table=${encodeURIComponent(order?.table_code || activeTable)}&token=${encodeURIComponent(activeToken)}`
+          )
         }
-        onChangeTable={() => {
-          setCartOpen(false);
-          setTablePickerOpen(true);
-        }}
       />
 
       <CallStaffModal
         isOpen={callStaffOpen}
         onClose={() => setCallStaffOpen(false)}
         tableCodeOverride={activeTable}
+        qrTokenOverride={activeToken}
       />
-
-      <TablePickerModal isOpen={tablePickerOpen} onClose={() => setTablePickerOpen(false)} />
     </div>
   );
 }
