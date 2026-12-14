@@ -204,8 +204,8 @@ export function TableSessionProvider({ children }) {
     if (!hydrated) return;
     const key =
       tableCode && qrToken
-        ? `kram_cart_${tableCode}_${qrToken.slice(0, 6)}`
-        : 'kram_cart_browse';
+        ? `sailom_cart_${tableCode}_${qrToken.slice(0, 6)}`
+        : 'sailom_cart_browse';
     loadedCartKeyRef.current = '';
     try {
       const saved = localStorage.getItem(key);
@@ -221,8 +221,8 @@ export function TableSessionProvider({ children }) {
     if (!hydrated) return;
     const key =
       tableCode && qrToken
-        ? `kram_cart_${tableCode}_${qrToken.slice(0, 6)}`
-        : 'kram_cart_browse';
+        ? `sailom_cart_${tableCode}_${qrToken.slice(0, 6)}`
+        : 'sailom_cart_browse';
     if (loadedCartKeyRef.current !== key) return;
     try {
       localStorage.setItem(key, JSON.stringify(cart));

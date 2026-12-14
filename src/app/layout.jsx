@@ -24,8 +24,8 @@ const fraunces = Fraunces({
 });
 
 export const metadata = {
-  title: 'สายลม — สั่งอาหารที่โต๊ะ',
-  description: 'อาหารไทยและซีฟู้ดรสจัดจ้าน ริมทะเลบางปู สั่งอาหารง่ายๆ ได้ทันทีที่โต๊ะ',
+  title: 'Sailom Bangpu — สั่งอาหารที่โต๊ะ',
+  description: 'Sailom Bangpu อาหารไทยและซีฟู้ดรสจัดจ้าน ริมทะเลบางปู สั่งอาหารง่ายๆ ได้ทันทีที่โต๊ะ',
 };
 
 export const viewport = {
