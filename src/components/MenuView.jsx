@@ -238,18 +238,18 @@ export default function MenuPage() {
       <CoastalBeachBackdrop />
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 bg-[#0B2259]/30 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-7 min-w-0">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-3 md:gap-7 min-w-0">
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label={`${brandName} บางปู กลับด้านบน`}
-              className="shrink-0 cursor-pointer rounded-[6px] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              className="min-w-0 cursor-pointer rounded-[6px] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <img
                 src="/sailom-sign-logo.png"
                 alt="สายลม บางปู"
-                className="h-8 sm:h-9 w-auto block rounded-[5px] shadow-[0_3px_12px_rgba(6,17,38,0.45)] ring-1 ring-white/20"
+                className="h-6 min-[390px]:h-7 sm:h-9 w-auto max-w-[104px] min-[390px]:max-w-[124px] sm:max-w-none object-contain block rounded-[5px] shadow-[0_3px_12px_rgba(6,17,38,0.45)] ring-1 ring-white/20"
                 loading="eager"
                 decoding="async"
               />
@@ -304,7 +304,7 @@ export default function MenuPage() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-5 shrink-0">
+          <div className="flex items-center gap-1.5 min-[390px]:gap-2 sm:gap-5 shrink-0">
             <a
               href={SAILOM_MAPS_URL}
               target="_blank"
@@ -319,7 +319,7 @@ export default function MenuPage() {
               type="button"
               onClick={handleOpenCallStaff}
               aria-label="เรียกพนักงาน"
-              className="md:hidden w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              className="md:hidden w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
             >
               <BellRing className="w-4 h-4" />
             </button>
@@ -327,7 +327,7 @@ export default function MenuPage() {
               type="button"
               onClick={handleOpenBill}
               aria-label="ดูบิลของโต๊ะ"
-              className="md:hidden relative w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              className="md:hidden relative w-8 h-8 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
             >
               <Receipt className="w-4 h-4" />
               {activeOrderCount > 0 && (
@@ -338,14 +338,16 @@ export default function MenuPage() {
             </button>
 
             {verifiedTable ? (
-              <span className="px-4 py-1.5 rounded-full bg-white text-[#0D1B36] font-display font-bold text-xs flex items-center gap-1.5 tabular-nums shadow-sm">
-                <QrCode className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white text-[#0D1B36] font-display font-bold text-[11px] sm:text-xs flex items-center gap-1 sm:gap-1.5 tabular-nums shadow-sm whitespace-nowrap shrink-0">
+                <QrCode className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" />
                 <span>โต๊ะ {activeTable}</span>
               </span>
             ) : (
-              <span className="px-3.5 py-1.5 rounded-full bg-white/14 border border-white/25 text-white font-display font-semibold text-xs flex items-center gap-1.5">
-                <QrCode className="w-3.5 h-3.5 text-sky-200" />
-                <span>สแกน QR ที่โต๊ะ</span>
+              <span className="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/14 border border-white/25 text-white font-display font-semibold text-[11px] sm:text-xs flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0">
+                <QrCode className="w-3.5 h-3.5 text-sky-200 shrink-0" />
+                <span>
+                  สแกน QR<span className="hidden min-[400px]:inline"> ที่โต๊ะ</span>
+                </span>
               </span>
             )}
           </div>
