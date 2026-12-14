@@ -720,8 +720,8 @@ a {
     transform: translate3d(0, 0, 0);
   }
   100% {
-    opacity: 0;
-    transform: translate3d(0, 100%, 0);
+    opacity: 1;
+    transform: translate3d(0, 110%, 0);
   }
 }
 
@@ -743,11 +743,11 @@ a {
 @keyframes iosCardPopOut {
   0% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.94);
+    opacity: 1;
+    transform: translate3d(0, 110vh, 0);
   }
 }
 
@@ -757,7 +757,7 @@ a {
 }
 
 .animate-ios-backdrop-out {
-  animation: iosBackdropOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: iosBackdropOut 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
   will-change: opacity;
 }
 
@@ -767,8 +767,8 @@ a {
 }
 
 .animate-ios-sheet-out {
-  animation: iosSheetSlideDown 0.24s cubic-bezier(0.4, 0, 1, 1) both;
-  will-change: transform, opacity;
+  animation: iosSheetSlideDown 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform;
 }
 
 @media (min-width: 640px) {
@@ -776,7 +776,7 @@ a {
     animation: iosCardPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .animate-ios-sheet-out {
-    animation: iosCardPopOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+    animation: iosCardPopOut 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 }
 
