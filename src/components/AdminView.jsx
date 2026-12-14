@@ -275,7 +275,7 @@ export default function AdminPage() {
     loadAll({ force: true });
     const timer = setInterval(() => {
       if (!document.hidden) loadAll();
-    }, 6000);
+    }, 3000);
     const clock = setInterval(() => setClockTick((n) => n + 1), 30000);
     const onFocus = () => {
       if (!document.hidden) loadAll({ force: true });
@@ -1137,6 +1137,11 @@ export default function AdminPage() {
                     <p className="text-xs text-[#4B5870] tabular-nums">
                       {t.zone} ({t.seats} ที่นั่ง)
                     </p>
+                    {t.status === 'occupied' && t.order_count === 0 && (
+                      <p className="text-[11px] font-semibold text-sky-700 mt-1">
+                        สแกน QR เข้าโต๊ะแล้ว (กำลังเลือกเมนู)
+                      </p>
+                    )}
                     {t.active_total > 0 && (
                       <p className="text-xs font-display font-extrabold text-[#1D4ED8] mt-1 tabular-nums">
                         บิลปัจจุบัน ฿{t.active_total.toLocaleString()}

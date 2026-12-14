@@ -230,6 +230,15 @@ export const sqliteDriver = {
 
     if (!bypassAuth) {
       assertValidQrToken(table, qrToken);
+      if (table.status === 'available') {
+        const ts = nowIso();
+        db.prepare(`UPDATE tables SET status = 'occupied' WHERE id = ?`).run(table.id);
+        db.prepare(
+          `INSERT INTO order_audit_logs (order_id, order_code, table_code, action, from_status, to_status, staff_name, staff_role, created_at)
+           VALUES (0, ?, ?, 'table_checked_in', 'available', 'occupied', ?, 'customer', ?)`
+        ).run(`QR-${table.table_code}`, table.table_code, `ลูกค้าสแกน QR โต๊ะ ${table.table_code}`, ts);
+        table.status = 'occupied';
+      }
     }
 
     const rawOrders = db

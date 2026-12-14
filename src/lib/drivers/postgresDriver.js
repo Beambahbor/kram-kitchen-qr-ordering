@@ -492,6 +492,16 @@ export const postgresDriver = {
 
     if (!bypassAuth) {
       assertValidQrToken(table, qrToken);
+      if (table.status === 'available') {
+        const ts = nowIso();
+        await sql.query(`UPDATE tables SET status = 'occupied' WHERE id = $1`, [table.id]);
+        await sql.query(
+          `INSERT INTO order_audit_logs (order_id, order_code, table_code, action, from_status, to_status, staff_name, staff_role, created_at)
+           VALUES (0, $1, $2, 'table_checked_in', 'available', 'occupied', $3, 'customer', $4)`,
+          [`QR-${table.table_code}`, table.table_code, `ลูกค้าสแกน QR โต๊ะ ${table.table_code}`, ts]
+        );
+        table.status = 'occupied';
+      }
     }
 
     const rawOrders = await sql.query(

@@ -451,6 +451,34 @@ export const blobDriver = {
 
     if (!bypassAuth) {
       assertValidQrToken(table, qrToken);
+      if (table.status === 'available') {
+        const updatedTable = await mutateState((draft) => {
+          const target = draft.tables.find((t) => t.table_code.toUpperCase() === cleanCode);
+          if (!target) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+          assertValidQrToken(target, qrToken);
+          if (target.status !== 'available') {
+            return { abort: true, value: target };
+          }
+          const ts = nowIso();
+          target.status = 'occupied';
+          target.seated_at = ts;
+          draft.counters.order_audit_logs += 1;
+          draft.order_audit_logs.push({
+            id: draft.counters.order_audit_logs,
+            order_id: 0,
+            order_code: `QR-${target.table_code}`,
+            table_code: target.table_code,
+            action: 'table_checked_in',
+            from_status: 'available',
+            to_status: 'occupied',
+            staff_name: `ลูกค้าสแกน QR โต๊ะ ${target.table_code}`,
+            staff_role: 'customer',
+            created_at: ts,
+          });
+          return { value: { ...target } };
+        });
+        table = updatedTable;
+      }
     }
 
     const orders = state.orders
@@ -638,6 +666,7 @@ export const blobDriver = {
         }
       }
       table.status = 'available';
+      table.seated_at = '';
       // Always rotate QR token when staff clears/resets a table for the next guests
       table.qr_token = generateQrToken();
       table.qr_updated_at = ts;
