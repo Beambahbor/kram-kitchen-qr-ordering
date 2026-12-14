@@ -31,7 +31,7 @@ import {
   PlayCircle,
   Upload,
 } from 'lucide-react';
-import { api, getStaffToken, setStaffToken } from '@/lib/client';
+import { api, setStaffToken } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
 import { formatThaiTime, formatThaiDateTime, getElapsedMinutes } from '@/lib/time';
 import StaffLoginView from '@/components/StaffLoginView';
@@ -90,11 +90,19 @@ const PAYMENT_METHOD_LABELS = {
   unpaid: 'รอชำระเงิน',
 };
 
+let sharedAudioCtx = null;
+
 function playKitchenChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    const ctx = sharedAudioCtx;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     const notes = [880, 1174.66];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -126,6 +134,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState('kitchen');
   const [kitchenFilter, setKitchenFilter] = useState('all');
   const [historySearch, setHistorySearch] = useState('');
+  const [debouncedHistorySearch, setDebouncedHistorySearch] = useState('');
   const [historyStatus, setHistoryStatus] = useState('all');
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -148,6 +157,20 @@ export default function AdminPage() {
   const seenCallIdsRef = useRef(null);
   const inFlightRef = useRef(false);
   const settingsDirtyRef = useRef(false);
+  const soundEnabledRef = useRef(true);
+  const requestSeqRef = useRef(0);
+  const abortControllerRef = useRef(null);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedHistorySearch(historySearch);
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [historySearch]);
 
   // Forms
   const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: 4 });
@@ -168,42 +191,79 @@ export default function AdminPage() {
     pin: '',
   });
 
-  // Verify existing staff token on mount
-  useEffect(() => {
-    const token = getStaffToken();
-    if (!token) {
-      setAuthChecking(false);
-      return;
+  const resetSessionState = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
     }
+    requestSeqRef.current += 1;
+    inFlightRef.current = false;
+    seenOrderIdsRef.current = null;
+    seenCallIdsRef.current = null;
+    settingsDirtyRef.current = false;
+    setStaffToken('');
+    setStaff(null);
+    setActiveTab('kitchen');
+    setStats(null);
+    setOrders([]);
+    setAllOrders([]);
+    setAnalytics(null);
+    setServiceCalls([]);
+    setTables([]);
+    setStaffUsers([]);
+    setSettings(null);
+    setPrintTable(null);
+    setLastSyncedAt('');
+    setSyncing(false);
+  }, []);
+
+  // Verify existing HttpOnly staff session cookie on mount
+  useEffect(() => {
+    setStaffToken('');
     api
       .staffMe()
       .then((res) => setStaff(res.staff))
       .catch(() => {
-        setStaffToken('');
         setStaff(null);
       })
       .finally(() => setAuthChecking(false));
   }, []);
 
-  const handleLogout = useCallback(() => {
-    setStaffToken('');
-    setStaff(null);
-    setActiveTab('kitchen');
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.staffLogout();
+    } catch {
+      // Ignore network error on logout
+    }
+    resetSessionState();
     showToast('ออกจากระบบพนักงานแล้ว');
-  }, [showToast]);
+  }, [resetSessionState, showToast]);
 
   const loadAll = useCallback(
     async ({ force = false } = {}) => {
       if (!staff) return;
       if (inFlightRef.current && !force) return;
+
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const reqSeq = ++requestSeqRef.current;
+
       inFlightRef.current = true;
       if (force) setSyncing(true);
 
       try {
-        const data = await api.getAdminDashboard({
-          historyStatus,
-          historySearch,
-        });
+        const data = await api.getAdminDashboard(
+          {
+            historyStatus,
+            historySearch: debouncedHistorySearch,
+          },
+          { signal: controller.signal }
+        );
+
+        if (reqSeq !== requestSeqRef.current) return;
 
         const activeO = data.activeOrders || [];
         const sc = data.serviceCalls || [];
@@ -229,7 +289,7 @@ export default function AdminPage() {
               break;
             }
           }
-          if (soundEnabled && (hasNewOrder || hasNewCall)) {
+          if (soundEnabledRef.current && (hasNewOrder || hasNewCall)) {
             playKitchenChime();
           }
         }
@@ -253,35 +313,46 @@ export default function AdminPage() {
         if (staff.role === 'owner' || staff.role === 'staff') {
           setAllOrders(data.historyOrders || []);
           setAnalytics(data.analytics || null);
+        } else {
+          setAllOrders([]);
+          setAnalytics(null);
         }
         if (staff.role === 'owner') {
           setStaffUsers(data.staffUsers || []);
+        } else {
+          setStaffUsers([]);
         }
         setLastSyncedAt(data.serverTime || new Date().toISOString());
       } catch (err) {
+        if (err?.name === 'AbortError' || reqSeq !== requestSeqRef.current) return;
         if (err.status === 401) {
-          setStaffToken('');
-          setStaff(null);
+          resetSessionState();
         } else {
           console.error(err);
         }
       } finally {
-        inFlightRef.current = false;
-        setSyncing(false);
+        if (reqSeq === requestSeqRef.current) {
+          inFlightRef.current = false;
+          setSyncing(false);
+        }
       }
     },
-    [staff, soundEnabled, historyStatus, historySearch]
+    [staff, historyStatus, debouncedHistorySearch, resetSessionState]
   );
 
   useEffect(() => {
     if (!staff) return;
     loadAll({ force: true });
+    let lastFocusSync = 0;
     const timer = setInterval(() => {
       if (!document.hidden) loadAll();
     }, 3000);
     const clock = setInterval(() => setClockTick((n) => n + 1), 30000);
     const onFocus = () => {
-      if (!document.hidden) loadAll({ force: true });
+      const now = Date.now();
+      if (document.hidden || now - lastFocusSync < 2000) return;
+      lastFocusSync = now;
+      loadAll({ force: true });
     };
     document.addEventListener('visibilitychange', onFocus);
     window.addEventListener('focus', onFocus);
@@ -290,6 +361,10 @@ export default function AdminPage() {
       clearInterval(clock);
       document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('focus', onFocus);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
     };
   }, [staff, loadAll]);
 
@@ -631,22 +706,24 @@ export default function AdminPage() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
         {/* KPI Strip — iPhone Liquid Glass cards matching storefront */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
-            <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
-              <span>ยอดขายวันนี้</span>
-              <TrendingUp className="w-4 h-4 text-[#7DD3FC]" />
+        <div className={`grid grid-cols-2 ${canManageTables ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3.5`}>
+          {canManageTables && (
+            <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
+              <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
+                <span>ยอดขายวันนี้</span>
+                <TrendingUp className="w-4 h-4 text-[#7DD3FC]" />
+              </div>
+              <p className="font-numeral font-semibold text-2xl sm:text-[28px] text-[#7DD3FC] mt-1.5 leading-none [text-shadow:0_1px_4px_rgba(3,10,28,0.6)]">
+                <span className="font-sans text-sm font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.14em]">
+                  ฿
+                </span>
+                {(stats?.today_revenue || 0).toLocaleString()}
+              </p>
+              <p className="text-[11px] text-sky-100/80 mt-2 tabular-nums">
+                {stats?.today_orders || 0} ออเดอร์ เฉลี่ย ฿{(stats?.avg_order_value || 0).toLocaleString()}
+              </p>
             </div>
-            <p className="font-numeral font-semibold text-2xl sm:text-[28px] text-[#7DD3FC] mt-1.5 leading-none [text-shadow:0_1px_4px_rgba(3,10,28,0.6)]">
-              <span className="font-sans text-sm font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.14em]">
-                ฿
-              </span>
-              {(stats?.today_revenue || 0).toLocaleString()}
-            </p>
-            <p className="text-[11px] text-sky-100/80 mt-2 tabular-nums">
-              {stats?.today_orders || 0} ออเดอร์ เฉลี่ย ฿{(stats?.avg_order_value || 0).toLocaleString()}
-            </p>
-          </div>
+          )}
           <div className="card-liquid-glass rounded-[22px] p-4 sm:p-5">
             <div className="flex items-center justify-between text-sky-100/85 text-xs font-medium">
               <span>ออเดอร์ค้างในครัว</span>
@@ -1289,11 +1366,19 @@ export default function AdminPage() {
                     </label>
                     <input
                       type="number"
+                      min="0"
+                      max="100"
                       step="0.5"
+                      required
                       value={settings.service_charge_rate}
                       onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         settingsDirtyRef.current = true;
-                        setSettings({ ...settings, service_charge_rate: Number(e.target.value) });
+                        setSettings({
+                          ...settings,
+                          service_charge_rate: Math.max(0, Math.min(100, val)),
+                        });
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
                     />
@@ -1304,11 +1389,19 @@ export default function AdminPage() {
                     </label>
                     <input
                       type="number"
+                      min="0"
+                      max="100"
                       step="0.5"
+                      required
                       value={settings.vat_rate}
                       onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         settingsDirtyRef.current = true;
-                        setSettings({ ...settings, vat_rate: Number(e.target.value) });
+                        setSettings({
+                          ...settings,
+                          vat_rate: Math.max(0, Math.min(100, val)),
+                        });
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
                     />
@@ -1427,11 +1520,17 @@ export default function AdminPage() {
                     className="p-4 flex items-center justify-between gap-4 hover:bg-white/60 transition"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <img
-                        src={item.image_url}
-                        alt={item.name}
-                        className="w-14 h-14 rounded-[10px] object-cover bg-[#EFECE0] shrink-0"
-                      />
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="w-14 h-14 rounded-[10px] object-cover bg-[#EFECE0] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-[10px] bg-[#EFECE0] text-[#94A3B8] flex items-center justify-center shrink-0">
+                          <Utensils className="w-5 h-5 opacity-60" />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <span className="text-[11px] font-medium text-[#4B5870]">
                           {item.category_name}
@@ -1594,7 +1693,7 @@ export default function AdminPage() {
           <div className="border border-dashed border-[#0D1B36] rounded-[10px] p-6 max-w-[300px] w-full space-y-3 font-sans">
             <div className="border-b border-dashed border-[#94A3B8] pb-3">
               <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
-                {settings?.name || 'สายลม'} บางปู
+                {settings?.name || 'สายลม บางปู'}
               </h2>
               <p className="text-[11px] text-[#4B5870] mt-0.5">
                 ใบคิวอาร์โค้ดสำหรับสั่งอาหารที่โต๊ะ

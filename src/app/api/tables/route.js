@@ -7,9 +7,12 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   try {
-    const auth = requireStaff(request);
-    const includeTokens = !auth.errorResponse;
-    const tables = await getStore().getTables({ includeTokens });
+    const auth = await requireStaff(request, ['owner', 'staff']);
+    const isPrivileged = !auth.errorResponse;
+    const tables = await getStore().getTables({
+      includeTokens: isPrivileged,
+      includeFinancials: isPrivileged,
+    });
     return jsonNoStore(tables);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);
@@ -19,7 +22,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const { errorResponse } = requireStaff(request, ['owner', 'staff']);
+  const { errorResponse } = await requireStaff(request, ['owner', 'staff']);
   if (errorResponse) return errorResponse;
 
   try {

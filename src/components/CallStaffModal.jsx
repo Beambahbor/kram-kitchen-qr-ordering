@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Droplets, Utensils, Receipt, UserCheck, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/client';
 import { useTableSession } from '@/context/TableSessionContext';
@@ -19,6 +19,15 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
   const [sending, setSending] = useState(false);
 
   useBodyScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !sending) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, sending, onClose]);
 
   if (!isOpen) return null;
 
@@ -48,8 +57,13 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`เรียกพนักงานโต๊ะ ${activeTable}`}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/70 sm:p-4"
-      onClick={onClose}
+      onClick={() => {
+        if (!sending) onClose();
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -66,9 +80,12 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={sending}
+            onClick={() => {
+              if (!sending) onClose();
+            }}
             aria-label="ปิดหน้าต่าง"
-            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center cursor-pointer disabled:opacity-40"
           >
             <X className="w-5 h-5" />
           </button>

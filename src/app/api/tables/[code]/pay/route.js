@@ -10,11 +10,13 @@ export async function POST(request, context) {
     const { code: rawCode } = await context.params;
     const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
     const body = await request.json().catch(() => ({}));
-    const staffAuth = requireStaff(request);
+    const staffAuth = await requireStaff(request, ['owner', 'staff']);
     const bypassAuth = !staffAuth.errorResponse;
+    const qrToken = request.headers.get('x-table-token') || body.qr_token || '';
     const result = await getStore().payTableBill(code, body.payment_method || 'promptpay', {
-      qrToken: body.qr_token || '',
+      qrToken,
       bypassAuth,
+      staff: staffAuth.staff || null,
     });
     return jsonNoStore(result);
   } catch (err) {

@@ -23,12 +23,14 @@ export default function PerfOptimizer() {
 
     let scrollTimer = 0;
     const onScroll = () => {
-      if (!root.classList.contains('is-scrolling')) {
-        root.classList.add('is-scrolling');
+      const backdrop = document.getElementById('coastal-backdrop');
+      if (backdrop && !backdrop.classList.contains('is-scrolling')) {
+        backdrop.classList.add('is-scrolling');
       }
       if (scrollTimer) window.clearTimeout(scrollTimer);
       scrollTimer = window.setTimeout(() => {
-        root.classList.remove('is-scrolling');
+        const el = document.getElementById('coastal-backdrop');
+        if (el) el.classList.remove('is-scrolling');
       }, 160);
     };
 
@@ -36,7 +38,8 @@ export default function PerfOptimizer() {
     return () => {
       window.removeEventListener('scroll', onScroll);
       if (scrollTimer) window.clearTimeout(scrollTimer);
-      root.classList.remove('is-scrolling');
+      const el = document.getElementById('coastal-backdrop');
+      if (el) el.classList.remove('is-scrolling');
     };
   }, []);
 

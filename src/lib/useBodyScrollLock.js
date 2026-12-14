@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 let lockCount = 0;
 let savedScrollY = 0;
+let lockedPathname = '';
 
 /**
  * Bulletproof iOS Safari + Android + Desktop body scroll lock.
@@ -19,6 +20,7 @@ export function useBodyScrollLock(locked) {
 
     if (lockCount === 0) {
       savedScrollY = window.scrollY || window.pageYOffset || 0;
+      lockedPathname = window.location.pathname;
       body.style.position = 'fixed';
       body.style.top = `-${savedScrollY}px`;
       body.style.left = '0';
@@ -41,7 +43,9 @@ export function useBodyScrollLock(locked) {
         body.style.width = '';
         body.style.overflow = '';
         html.style.overscrollBehavior = '';
-        window.scrollTo(0, savedScrollY);
+        if (window.location.pathname === lockedPathname) {
+          window.scrollTo(0, savedScrollY);
+        }
         html.style.scrollBehavior = prevScrollBehavior;
       }
     };

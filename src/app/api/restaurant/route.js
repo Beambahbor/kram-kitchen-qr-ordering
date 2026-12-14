@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function PUT(request) {
-  const { errorResponse } = requireStaff(request, ['owner']);
+  const { errorResponse } = await requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
   try {

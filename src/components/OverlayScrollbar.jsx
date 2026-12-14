@@ -11,12 +11,18 @@ export default function OverlayScrollbar() {
   const dragStateRef = useRef(null);
   const idleTimerRef = useRef(null);
   const rafRef = useRef(0);
+  const activeRef = useRef(false);
 
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(false);
 
   useEffect(() => {
-    if (isMainPage) return undefined;
+    const html = document.documentElement;
+    if (isMainPage) {
+      html.classList.remove('has-overlay-scrollbar');
+      return undefined;
+    }
+    html.classList.add('has-overlay-scrollbar');
     const update = () => {
       rafRef.current = 0;
       const doc = document.documentElement;
@@ -51,10 +57,16 @@ export default function OverlayScrollbar() {
     };
 
     const onScroll = () => {
-      setActive(true);
+      if (!activeRef.current) {
+        activeRef.current = true;
+        setActive(true);
+      }
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
       idleTimerRef.current = window.setTimeout(() => {
-        if (!dragStateRef.current) setActive(false);
+        if (!dragStateRef.current) {
+          activeRef.current = false;
+          setActive(false);
+        }
       }, 900);
       scheduleUpdate();
     };
@@ -70,6 +82,7 @@ export default function OverlayScrollbar() {
     }
 
     return () => {
+      html.classList.remove('has-overlay-scrollbar');
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', scheduleUpdate);
       if (resizeObserver) resizeObserver.disconnect();

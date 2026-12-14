@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Plus, Minus, ShoppingBag, ChefHat, Trash2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Plus, Minus, ShoppingBag, ChefHat, Trash2, UtensilsCrossed } from 'lucide-react';
 import { useTableSession } from '@/context/TableSessionContext';
 import { api } from '@/lib/client';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
@@ -29,8 +29,18 @@ export default function CartDrawer({
 
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [failedImages, setFailedImages] = useState({});
 
   useBodyScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, submitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -80,8 +90,13 @@ export default function CartDrawer({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="ตะกร้าอาหาร"
       className="fixed inset-0 z-50 flex justify-end bg-[#061126]/70"
-      onClick={onClose}
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -98,9 +113,12 @@ export default function CartDrawer({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={submitting}
+            onClick={() => {
+              if (!submitting) onClose();
+            }}
             aria-label="ปิดตะกร้า"
-            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center transition cursor-pointer disabled:opacity-40"
           >
             <X className="w-5 h-5" />
           </button>
@@ -133,8 +151,9 @@ export default function CartDrawer({
                 </span>
                 <button
                   type="button"
+                  disabled={submitting}
                   onClick={clearCart}
-                  className="text-xs text-[#64748B] hover:text-rose-700 flex items-center gap-1 cursor-pointer transition"
+                  className="text-xs text-[#64748B] hover:text-rose-700 flex items-center gap-1 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> ล้างทั้งหมด
                 </button>
@@ -146,11 +165,20 @@ export default function CartDrawer({
                     key={item.key}
                     className="p-3.5 rounded-[12px] bg-white border border-[#E4E0CC] flex gap-3"
                   >
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      className="w-16 h-16 rounded-[8px] object-cover bg-[#EFECE0] shrink-0"
-                    />
+                    {item.image_url && !failedImages[item.key] ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.name}
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [item.key]: true }))
+                        }
+                        className="w-16 h-16 rounded-[8px] object-cover bg-[#EFECE0] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-[8px] bg-[#EFECE0] text-[#94A3B8] flex items-center justify-center shrink-0">
+                        <UtensilsCrossed className="w-5 h-5 opacity-60" />
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <h4 className="font-display font-bold text-sm text-[#0D1B36] leading-snug">
                         {item.name}
@@ -170,9 +198,10 @@ export default function CartDrawer({
                         <div className="flex items-center bg-[#FAF8EC] border border-[#D4CEB6] rounded-full p-0.5">
                           <button
                             type="button"
+                            disabled={submitting}
                             onClick={() => updateCartQty(item.key, -1)}
                             aria-label={`ลด ${item.name}`}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-[#334155] hover:bg-white cursor-pointer"
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[#334155] hover:bg-white cursor-pointer disabled:opacity-40"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
@@ -181,9 +210,10 @@ export default function CartDrawer({
                           </span>
                           <button
                             type="button"
+                            disabled={submitting}
                             onClick={() => updateCartQty(item.key, 1)}
                             aria-label={`เพิ่ม ${item.name}`}
-                            className="w-7 h-7 rounded-full bg-[#0D1F4D] text-white hover:bg-[#1D4ED8] flex items-center justify-center cursor-pointer"
+                            className="w-7 h-7 rounded-full bg-[#0D1F4D] text-white hover:bg-[#1D4ED8] flex items-center justify-center cursor-pointer disabled:opacity-40"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>

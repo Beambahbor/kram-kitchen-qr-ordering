@@ -24,6 +24,50 @@ function computeSummary(orders) {
   };
 }
 
+const SESSION_STORAGE_KEY = 'sailom_active_qr_session';
+
+function readStoredQrSession() {
+  if (typeof window === 'undefined') return { table: '', token: '' };
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return { table: '', token: '' };
+    const parsed = JSON.parse(raw);
+    return {
+      table: String(parsed?.table || '').trim().toUpperCase(),
+      token: String(parsed?.token || '').trim().toUpperCase(),
+    };
+  } catch {
+    return { table: '', token: '' };
+  }
+}
+
+function writeStoredQrSession(table, token) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (table && token) {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ table, token }));
+    } else {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function stripTokenFromUrl() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('token')) {
+    url.searchParams.delete('token');
+    const cleanSearch = url.searchParams.toString();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${url.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${url.hash}`
+    );
+  }
+}
+
 export function TableSessionProvider({ children }) {
   const [restaurant, setRestaurant] = useState(null);
   const [tableCode, setTableCodeState] = useState('');
@@ -37,29 +81,48 @@ export function TableSessionProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [toast, setToast] = useState(null);
 
-  const loadedCartKeyRef = useRef('');
+  const skipNextPersistRef = useRef(true);
   const sessionSeqRef = useRef(0);
   const activeTableRef = useRef('');
   const activeTokenRef = useRef('');
+  const sessionTableRef = useRef('');
+  const toastTimerRef = useRef(null);
 
   useEffect(() => {
     activeTableRef.current = tableCode;
     activeTokenRef.current = qrToken;
   }, [tableCode, qrToken]);
 
-  // Hydrate table & QR token ONLY from URL (?table=...&token=...) scanned from staff-printed QR slip
+  useEffect(() => {
+    sessionTableRef.current = tableSession?.table?.table_code || '';
+  }, [tableSession]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Hydrate table & QR token from URL (?table=...&token=...) or sessionStorage, then strip token from URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('table')?.trim().toUpperCase() || '';
     const tokenFromUrl = params.get('token')?.trim().toUpperCase() || '';
+    const stored = readStoredQrSession();
 
     if (fromUrl && tokenFromUrl) {
       setTableCodeState(fromUrl);
       setQrTokenState(tokenFromUrl);
       activeTableRef.current = fromUrl;
       activeTokenRef.current = tokenFromUrl;
+      writeStoredQrSession(fromUrl, tokenFromUrl);
+      stripTokenFromUrl();
+    } else if (stored.table && stored.token && (!fromUrl || fromUrl === stored.table)) {
+      setTableCodeState(stored.table);
+      setQrTokenState(stored.token);
+      activeTableRef.current = stored.table;
+      activeTokenRef.current = stored.token;
     } else if (fromUrl && !tokenFromUrl) {
-      // Attempted to open ?table=A01 manually without a staff-printed QR token
       setTableError(
         'ไม่สามารถเข้าโต๊ะด้วยเลขโต๊ะโดยตรงได้ กรุณาสแกนคิวอาร์โค้ดที่พนักงานพิมพ์ให้ที่โต๊ะครับ'
       );
@@ -69,9 +132,12 @@ export function TableSessionProvider({ children }) {
   }, []);
 
   const showToast = useCallback((message, type = 'success') => {
-    setToast({ id: Date.now(), message, type });
-    setTimeout(() => {
-      setToast((prev) => (prev && prev.message === message ? null : prev));
+    const id = Date.now() + Math.random();
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ id, message, type });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((prev) => (prev && prev.id === id ? null : prev));
+      toastTimerRef.current = null;
     }, 3400);
   }, []);
 
@@ -96,12 +162,9 @@ export function TableSessionProvider({ children }) {
     }
 
     const seq = ++sessionSeqRef.current;
-    setTableSession((prev) => {
-      if (!prev || prev.table?.table_code !== activeCode) {
-        setSessionLoading(true);
-      }
-      return prev;
-    });
+    if (sessionTableRef.current !== activeCode) {
+      setSessionLoading(true);
+    }
 
     try {
       const data = await api.getTableSession(activeCode, activeToken);
@@ -118,6 +181,7 @@ export function TableSessionProvider({ children }) {
       if (err.status === 403 || err.status === 404) {
         setTableSession(null);
         setIsTableVerified(false);
+        writeStoredQrSession('', '');
       }
       return null;
     }
@@ -138,6 +202,8 @@ export function TableSessionProvider({ children }) {
       setQrTokenState(normalizedToken);
       activeTableRef.current = normalizedCode;
       activeTokenRef.current = normalizedToken;
+      writeStoredQrSession(normalizedCode, normalizedToken);
+      stripTokenFromUrl();
       return refreshTableSession(normalizedCode, normalizedToken);
     },
     [refreshTableSession]
@@ -173,16 +239,20 @@ export function TableSessionProvider({ children }) {
   }, []);
 
   // Called after checkout when the table's QR token has been rotated on the server
-  const markSessionCheckedOut = useCallback((paymentMethod = 'promptpay') => {
-    setIsTableVerified(false);
-    setQrTokenState('');
-    activeTokenRef.current = '';
-    setTableError(
-      paymentMethod === 'cash'
-        ? 'แจ้งเช็คบิลแล้ว คิวอาร์โค้ดรอบนี้หมดอายุแล้ว หากต้องการสั่งเพิ่มกรุณาขอ QR ใบใหม่จากพนักงานครับ'
-        : 'เช็คบิลเรียบร้อยแล้ว คิวอาร์โค้ดรอบนี้หมดอายุแล้ว ขอบคุณที่ใช้บริการร้านสายลมครับ'
-    );
-    setCart([]);
+  const markSessionCheckedOut = useCallback((paymentMethod = 'promptpay', qrRotated = false) => {
+    if (qrRotated) {
+      setIsTableVerified(false);
+      setQrTokenState('');
+      activeTokenRef.current = '';
+      writeStoredQrSession('', '');
+      stripTokenFromUrl();
+      setTableError(
+        paymentMethod === 'cash'
+          ? 'แจ้งเช็คบิลแล้ว คิวอาร์โค้ดรอบนี้หมดอายุแล้ว หากต้องการสั่งเพิ่มกรุณาขอ QR ใบใหม่จากพนักงานครับ'
+          : 'เช็คบิลเรียบร้อยแล้ว คิวอาร์โค้ดรอบนี้หมดอายุแล้ว ขอบคุณที่ใช้บริการร้านสายลมครับ'
+      );
+      setCart([]);
+    }
   }, []);
 
   const clearSelectedTable = useCallback(() => {
@@ -191,6 +261,8 @@ export function TableSessionProvider({ children }) {
     setIsTableVerified(false);
     activeTableRef.current = '';
     activeTokenRef.current = '';
+    writeStoredQrSession('', '');
+    stripTokenFromUrl();
     setTableSession(null);
     setCart([]);
   }, []);
@@ -202,24 +274,25 @@ export function TableSessionProvider({ children }) {
       tableCode && qrToken
         ? `sailom_cart_${tableCode}_${qrToken.slice(0, 6)}`
         : 'sailom_cart_browse';
-    loadedCartKeyRef.current = '';
+    skipNextPersistRef.current = true;
     try {
       const saved = localStorage.getItem(key);
       setCart(saved ? JSON.parse(saved) : []);
     } catch {
       setCart([]);
-    } finally {
-      loadedCartKeyRef.current = key;
     }
   }, [tableCode, qrToken, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
     const key =
       tableCode && qrToken
         ? `sailom_cart_${tableCode}_${qrToken.slice(0, 6)}`
         : 'sailom_cart_browse';
-    if (loadedCartKeyRef.current !== key) return;
     try {
       localStorage.setItem(key, JSON.stringify(cart));
     } catch {

@@ -30,10 +30,12 @@ import {
   buildTableSummary,
   computeStatsFromLists,
   computeAnalyticsFromLists,
+  getBangkokDateKey,
   nowIso,
 } from '../seedData.js';
 import {
   StoreError,
+  parsePositiveIntId,
   normalizeMenuItem,
   normalizeOrder,
   validateAndBuildOrderItems,
@@ -42,6 +44,35 @@ import {
   assertValidQrToken,
   stripTableSecrets,
 } from '../storeHelpers.js';
+
+const ALLOWED_PAYMENT_METHODS = ['promptpay', 'cash', 'card', 'credit_card'];
+const ALLOWED_PAYMENT_STATUSES = ['pending', 'paid', 'refunded'];
+const ALLOWED_SERVICE_CALL_TYPES = [
+  'refill_water',
+  'water',
+  'utensils',
+  'call_staff',
+  'check_bill',
+  'other',
+];
+const ATTACH_CHUNK_SIZE = 500;
+const ANALYTICS_ORDER_LIMIT = 2000;
+
+function validateRate(value, label) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0 || num > 100) {
+    throw new StoreError(`${label}ต้องอยู่ระหว่าง 0 ถึง 100`, 400);
+  }
+  return num;
+}
+
+function validatePrice(value, label = 'ราคา') {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0 || num > 1000000) {
+    throw new StoreError(`${label}ต้องเป็นตัวเลขที่ไม่ติดลบ`, 400);
+  }
+  return num;
+}
 
 function dbClient() {
   try {
@@ -54,11 +85,16 @@ function dbClient() {
 async function attachOrderItems(db, orderRows) {
   if (!orderRows.length) return [];
   const ids = orderRows.map((o) => Number(o.id));
-  const items = await db
-    .select()
-    .from(orderItems)
-    .where(inArray(orderItems.order_id, ids))
-    .orderBy(asc(orderItems.id));
+  const items = [];
+  for (let i = 0; i < ids.length; i += ATTACH_CHUNK_SIZE) {
+    const chunk = ids.slice(i, i + ATTACH_CHUNK_SIZE);
+    const chunkItems = await db
+      .select()
+      .from(orderItems)
+      .where(inArray(orderItems.order_id, chunk))
+      .orderBy(asc(orderItems.id));
+    items.push(...chunkItems);
+  }
 
   const byOrder = new Map();
   for (const it of items) {
@@ -118,13 +154,14 @@ export const drizzleDriver = {
     const db = dbClient();
     const cur = await this.getRestaurant();
     const nextValues = {
-      name: patch.name !== undefined ? String(patch.name) : cur.name,
-      tagline: patch.tagline !== undefined ? String(patch.tagline) : cur.tagline,
+      name: patch.name !== undefined ? String(patch.name).trim() || cur.name : cur.name,
+      tagline: patch.tagline !== undefined ? String(patch.tagline).trim() : cur.tagline,
       service_charge_rate:
         patch.service_charge_rate !== undefined
-          ? Number(patch.service_charge_rate)
+          ? validateRate(patch.service_charge_rate, 'อัตรา Service Charge')
           : cur.service_charge_rate,
-      vat_rate: patch.vat_rate !== undefined ? Number(patch.vat_rate) : cur.vat_rate,
+      vat_rate:
+        patch.vat_rate !== undefined ? validateRate(patch.vat_rate, 'อัตรา VAT') : cur.vat_rate,
       is_open: patch.is_open !== undefined ? Boolean(patch.is_open) : cur.is_open,
     };
 
@@ -209,18 +246,21 @@ export const drizzleDriver = {
       options = [],
     } = payload;
 
-    if (!category_id || !name || price === undefined || Number(price) < 0) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName || category_id === undefined || price === undefined) {
       throw new StoreError('กรุณากรอกชื่อเมนู หมวดหมู่ และราคาให้ถูกต้อง', 400);
     }
+    const cleanCatId = parsePositiveIntId(category_id, 'หมวดหมู่เมนู');
+    const cleanPrice = validatePrice(price, 'ราคาเมนู');
 
     const db = dbClient();
     const [inserted] = await db
       .insert(menuItems)
       .values({
-        category_id: Number(category_id),
-        name: String(name).trim(),
+        category_id: cleanCatId,
+        name: cleanName,
         description: String(description).trim(),
-        price: Number(price),
+        price: cleanPrice,
         image_url: String(image_url).trim(),
         is_popular: Boolean(is_popular),
         is_spicy: Boolean(is_spicy),
@@ -233,7 +273,7 @@ export const drizzleDriver = {
   },
 
   async updateMenuItem(id, payload) {
-    const numId = Number(id);
+    const numId = parsePositiveIntId(id, 'รหัสเมนู');
     const db = dbClient();
     const [existing] = await db
       .select()
@@ -242,17 +282,23 @@ export const drizzleDriver = {
       .limit(1);
     if (!existing) throw new StoreError('ไม่พบเมนูที่ต้องการแก้ไข', 404);
 
+    const nextCatId =
+      payload.category_id !== undefined
+        ? parsePositiveIntId(payload.category_id, 'หมวดหมู่เมนู')
+        : existing.category_id;
+    const nextPrice =
+      payload.price !== undefined ? validatePrice(payload.price, 'ราคาเมนู') : existing.price;
+
     await db
       .update(menuItems)
       .set({
-        category_id:
-          payload.category_id !== undefined ? Number(payload.category_id) : existing.category_id,
-        name: payload.name !== undefined ? String(payload.name).trim() : existing.name,
+        category_id: nextCatId,
+        name: payload.name !== undefined ? String(payload.name).trim() || existing.name : existing.name,
         description:
           payload.description !== undefined
             ? String(payload.description).trim()
             : existing.description,
-        price: payload.price !== undefined ? Number(payload.price) : existing.price,
+        price: nextPrice,
         image_url:
           payload.image_url !== undefined ? String(payload.image_url).trim() : existing.image_url,
         is_popular:
@@ -274,7 +320,7 @@ export const drizzleDriver = {
   },
 
   async toggleMenuAvailability(id, isAvailable) {
-    const numId = Number(id);
+    const numId = parsePositiveIntId(id, 'รหัสเมนู');
     const db = dbClient();
     const [existing] = await db
       .select()
@@ -290,7 +336,7 @@ export const drizzleDriver = {
   },
 
   async deleteMenuItem(id) {
-    const numId = Number(id);
+    const numId = parsePositiveIntId(id, 'รหัสเมนู');
     const db = dbClient();
     const deleted = await db
       .delete(menuItems)
@@ -300,7 +346,7 @@ export const drizzleDriver = {
     return { deleted: true, id: numId };
   },
 
-  async getTables({ includeTokens = false } = {}) {
+  async getTables({ includeTokens = false, includeFinancials = false } = {}) {
     const db = dbClient();
 
     // Ensure every table has a QR token
@@ -319,16 +365,19 @@ export const drizzleDriver = {
       }
     }
 
+    const showFinancials = includeFinancials || includeTokens;
     const [allTables, activeOrderRows] = await Promise.all([
       db.select().from(tables).orderBy(asc(tables.table_code)),
-      db
-        .select({
-          table_code: orders.table_code,
-          total_amount: orders.total_amount,
-          payment_status: orders.payment_status,
-        })
-        .from(orders)
-        .where(and(eq(orders.session_closed, false), ne(orders.order_status, 'cancelled'))),
+      showFinancials
+        ? db
+            .select({
+              table_code: orders.table_code,
+              total_amount: orders.total_amount,
+              payment_status: orders.payment_status,
+            })
+            .from(orders)
+            .where(and(eq(orders.session_closed, false), ne(orders.order_status, 'cancelled')))
+        : Promise.resolve([]),
     ]);
 
     const statsByTable = new Map();
@@ -348,12 +397,7 @@ export const drizzleDriver = {
     }
 
     return allTables.map((t) => {
-      const s = statsByTable.get(t.table_code) || {
-        order_count: 0,
-        active_total: 0,
-        unpaid_total: 0,
-      };
-      const enriched = {
+      const base = {
         id: Number(t.id),
         table_code: t.table_code,
         zone: t.zone,
@@ -361,11 +405,18 @@ export const drizzleDriver = {
         status: t.status,
         qr_token: t.qr_token || '',
         qr_updated_at: t.qr_updated_at || '',
-        order_count: s.order_count,
-        active_total: Number(s.active_total.toFixed(2)),
-        unpaid_total: Number(s.unpaid_total.toFixed(2)),
       };
-      return includeTokens ? enriched : stripTableSecrets(enriched);
+      if (showFinancials) {
+        const s = statsByTable.get(t.table_code) || {
+          order_count: 0,
+          active_total: 0,
+          unpaid_total: 0,
+        };
+        base.order_count = s.order_count;
+        base.active_total = Number(s.active_total.toFixed(2));
+        base.unpaid_total = Number(s.unpaid_total.toFixed(2));
+      }
+      return includeTokens ? base : stripTableSecrets(base);
     });
   },
 
@@ -383,24 +434,29 @@ export const drizzleDriver = {
       assertValidQrToken(table, qrToken);
       if (table.status === 'available') {
         const ts = nowIso();
-        await db.transaction(async (tx) => {
-          await tx
+        const checkedIn = await db.transaction(async (tx) => {
+          const updatedRows = await tx
             .update(tables)
             .set({ status: 'occupied' })
-            .where(eq(tables.id, table.id));
-          await tx.insert(orderAuditLogs).values({
-            order_id: 0,
-            order_code: `QR-${table.table_code}`,
-            table_code: table.table_code,
-            action: 'table_checked_in',
-            from_status: 'available',
-            to_status: 'occupied',
-            staff_name: `ลูกค้าสแกน QR โต๊ะ ${table.table_code}`,
-            staff_role: 'customer',
-            created_at: ts,
-          });
+            .where(and(eq(tables.id, table.id), eq(tables.status, 'available')))
+            .returning({ id: tables.id });
+          if (updatedRows.length > 0) {
+            await tx.insert(orderAuditLogs).values({
+              order_id: 0,
+              order_code: `QR-${table.table_code}`,
+              table_code: table.table_code,
+              action: 'table_checked_in',
+              from_status: 'available',
+              to_status: 'occupied',
+              staff_name: `ลูกค้าสแกน QR โต๊ะ ${table.table_code}`,
+              staff_role: 'customer',
+              created_at: ts,
+            });
+            return true;
+          }
+          return false;
         });
-        table.status = 'occupied';
+        if (checkedIn) table.status = 'occupied';
       }
     }
 
@@ -453,6 +509,66 @@ export const drizzleDriver = {
     return { ...created, id: Number(created.id), seats: Number(created.seats) };
   },
 
+  async deleteTable(code, staff) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) throw new StoreError('กรุณาระบุเลขโต๊ะ', 400);
+    const db = dbClient();
+    const ts = nowIso();
+
+    return db.transaction(async (tx) => {
+      const [table] = await tx
+        .select()
+        .from(tables)
+        .where(sql`UPPER(${tables.table_code}) = ${cleanCode}`)
+        .for('update')
+        .limit(1);
+      if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+      if (table.status !== 'available') {
+        throw new StoreError('สามารถลบได้เฉพาะโต๊ะที่สถานะว่าง (available) เท่านั้น', 400);
+      }
+
+      const [{ activeCount }] = await tx
+        .select({ activeCount: count() })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.table_id, table.id),
+            eq(orders.session_closed, false),
+            ne(orders.order_status, 'cancelled')
+          )
+        );
+      if (Number(activeCount || 0) > 0) {
+        throw new StoreError('ไม่สามารถลบโต๊ะที่ยังมีออเดอร์เปิดอยู่ได้', 400);
+      }
+
+      const [{ historyCount }] = await tx
+        .select({ historyCount: count() })
+        .from(orders)
+        .where(eq(orders.table_id, table.id));
+      if (Number(historyCount || 0) > 0) {
+        throw new StoreError(
+          `โต๊ะ ${table.table_code} มีประวัติออเดอร์เก่าอยู่ในระบบ ไม่สามารถลบถาวรได้`,
+          409
+        );
+      }
+
+      await tx.delete(tables).where(eq(tables.id, table.id));
+      await tx.insert(orderAuditLogs).values({
+        order_id: 0,
+        order_code: `TBL-${table.table_code}`,
+        table_code: table.table_code,
+        action: 'table_deleted',
+        from_status: table.status,
+        to_status: 'deleted',
+        staff_name: staff?.display_name || 'ระบบ',
+        staff_role: staff?.role || 'staff',
+        created_at: ts,
+      });
+
+      return { deleted: true, table_code: table.table_code };
+    });
+  },
+
   async rotateTableQr(code, staff) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const db = dbClient();
@@ -476,7 +592,7 @@ export const drizzleDriver = {
         table_code: table.table_code,
         action: 'qr_rotated',
         from_status: '',
-        to_status: nextToken.slice(0, 6),
+        to_status: 'rotated',
         staff_name: staff?.display_name || 'ระบบ',
         staff_role: staff?.role || 'staff',
         created_at: ts,
@@ -486,43 +602,42 @@ export const drizzleDriver = {
     return { table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
   },
 
-  async payTableBill(code, payment_method = 'promptpay', { qrToken = '', bypassAuth = false } = {}) {
+  async payTableBill(
+    code,
+    payment_method = 'promptpay',
+    { qrToken = '', bypassAuth = false, staff = null } = {}
+  ) {
     const cleanCode = String(code || '').trim().toUpperCase();
-    const db = dbClient();
-    const [table] = await db
-      .select()
-      .from(tables)
-      .where(sql`UPPER(${tables.table_code}) = ${cleanCode}`)
-      .limit(1);
-    if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
-    if (!bypassAuth) {
-      assertValidQrToken(table, qrToken);
+    const cleanMethod = String(payment_method || '').trim().toLowerCase();
+    if (!ALLOWED_PAYMENT_METHODS.includes(cleanMethod)) {
+      throw new StoreError('วิธีชำระเงินไม่ถูกต้อง', 400);
     }
 
-    const unpaid = await db
-      .select({ id: orders.id, total_amount: orders.total_amount })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.table_code, table.table_code),
-          eq(orders.session_closed, false),
-          ne(orders.order_status, 'cancelled'),
-          ne(orders.payment_status, 'paid')
-        )
-      );
-    if (!unpaid.length) throw new StoreError('ไม่มีรายการค้างชำระสำหรับโต๊ะนี้', 400);
-
-    const isCash = payment_method === 'cash';
-    const nextPayStatus = isCash ? 'pending' : 'paid';
-    const nextTableStatus = isCash ? 'billing' : 'occupied';
+    const db = dbClient();
     const ts = nowIso();
-    const nextToken = generateQrToken();
 
-    await db.transaction(async (tx) => {
-      await tx
+    return db.transaction(async (tx) => {
+      const [table] = await tx
+        .select()
+        .from(tables)
+        .where(sql`UPPER(${tables.table_code}) = ${cleanCode}`)
+        .for('update')
+        .limit(1);
+      if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+      if (!bypassAuth) {
+        assertValidQrToken(table, qrToken);
+      }
+
+      // Only authenticated owner/staff can finalize payment_status = 'paid'.
+      // Customer-initiated requests transition the table to 'billing' and alert staff to verify payment.
+      const isStaffConfirmed = Boolean(bypassAuth);
+      const nextPayStatus = isStaffConfirmed ? 'paid' : 'pending';
+      const nextTableStatus = isStaffConfirmed ? 'occupied' : 'billing';
+
+      const updatedOrders = await tx
         .update(orders)
         .set({
-          payment_method,
+          payment_method: cleanMethod,
           payment_status: nextPayStatus,
           updated_at: ts,
         })
@@ -533,60 +648,101 @@ export const drizzleDriver = {
             ne(orders.order_status, 'cancelled'),
             ne(orders.payment_status, 'paid')
           )
-        );
+        )
+        .returning({ id: orders.id, total_amount: orders.total_amount });
 
-      await tx
-        .update(tables)
-        .set({
-          status: nextTableStatus,
-          qr_token: nextToken,
-          qr_updated_at: ts,
-        })
-        .where(eq(tables.id, table.id));
+      if (!updatedOrders.length) {
+        throw new StoreError('ไม่มีรายการค้างชำระสำหรับโต๊ะนี้', 400);
+      }
 
-      if (isCash) {
-        await tx.insert(serviceCalls).values({
+      const tableUpdate = { status: nextTableStatus };
+      if (isStaffConfirmed) {
+        tableUpdate.qr_token = generateQrToken();
+        tableUpdate.qr_updated_at = ts;
+      }
+      await tx.update(tables).set(tableUpdate).where(eq(tables.id, table.id));
+
+      if (!isStaffConfirmed) {
+        const existingPendingCall = await tx
+          .select({ id: serviceCalls.id })
+          .from(serviceCalls)
+          .where(
+            and(
+              eq(serviceCalls.table_code, table.table_code),
+              eq(serviceCalls.request_type, 'check_bill'),
+              eq(serviceCalls.status, 'pending')
+            )
+          )
+          .limit(1);
+
+        const methodLabel =
+          cleanMethod === 'cash'
+            ? 'เงินสด'
+            : cleanMethod === 'card'
+              ? 'บัตรเครดิต/เดบิต'
+              : 'PromptPay (รอพนักงานตรวจสอบยอดโอน)';
+
+        if (!existingPendingCall.length) {
+          await tx.insert(serviceCalls).values({
+            table_code: table.table_code,
+            request_type: 'check_bill',
+            note: `ลูกค้าแจ้งชำระเงินด้วย ${methodLabel}`,
+            status: 'pending',
+            created_at: ts,
+          });
+        }
+      } else {
+        await tx.insert(orderAuditLogs).values({
+          order_id: 0,
+          order_code: `PAY-${table.table_code}`,
           table_code: table.table_code,
-          request_type: 'check_bill',
-          note: 'ลูกค้าเลือกชำระเงินสดที่เคาน์เตอร์/โต๊ะ',
-          status: 'pending',
+          action: 'table_bill_paid',
+          from_status: 'pending',
+          to_status: `paid:${cleanMethod}`,
+          staff_name: staff?.display_name || 'พนักงาน',
+          staff_role: staff?.role || 'staff',
           created_at: ts,
         });
       }
-    });
 
-    const totalPaid = Number(
-      unpaid.reduce((sum, r) => sum + Number(r.total_amount || 0), 0).toFixed(2)
-    );
-    return {
-      table_code: table.table_code,
-      payment_method,
-      payment_status: nextPayStatus,
-      paid_orders_count: unpaid.length,
-      total_amount: totalPaid,
-      reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
-      qr_rotated: true,
-    };
+      const totalPaid = Math.ceil(
+        updatedOrders.reduce((sum, r) => sum + Number(r.total_amount || 0), 0)
+      );
+      return {
+        table_code: table.table_code,
+        payment_method: cleanMethod,
+        payment_status: nextPayStatus,
+        paid_orders_count: updatedOrders.length,
+        total_amount: totalPaid,
+        reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
+        qr_rotated: isStaffConfirmed,
+      };
+    });
   },
 
-  async clearTable(code, staff) {
+  async clearTable(code, staff, { payment_method = 'cash' } = {}) {
     const cleanCode = String(code || '').trim().toUpperCase();
+    const fallbackMethod = ALLOWED_PAYMENT_METHODS.includes(payment_method)
+      ? payment_method
+      : 'cash';
     const db = dbClient();
-    const [table] = await db
-      .select()
-      .from(tables)
-      .where(sql`UPPER(${tables.table_code}) = ${cleanCode}`)
-      .limit(1);
-    if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
-
     const ts = nowIso();
     const nextToken = generateQrToken();
 
-    await db.transaction(async (tx) => {
+    return db.transaction(async (tx) => {
+      const [table] = await tx
+        .select()
+        .from(tables)
+        .where(sql`UPPER(${tables.table_code}) = ${cleanCode}`)
+        .for('update')
+        .limit(1);
+      if (!table) throw new StoreError('ไม่พบโต๊ะที่ระบุ', 404);
+
       await tx
         .update(orders)
         .set({
           session_closed: true,
+          payment_method: sql`CASE WHEN ${orders.order_status} != 'cancelled' AND ${orders.payment_method} = 'unpaid' THEN ${fallbackMethod} ELSE ${orders.payment_method} END`,
           payment_status: sql`CASE WHEN ${orders.order_status} != 'cancelled' THEN 'paid' ELSE ${orders.payment_status} END`,
           order_status: sql`CASE WHEN ${orders.order_status} NOT IN ('served', 'cancelled') THEN 'served' ELSE ${orders.order_status} END`,
           updated_at: ts,
@@ -611,14 +767,14 @@ export const drizzleDriver = {
         table_code: table.table_code,
         action: 'qr_rotated_clear',
         from_status: '',
-        to_status: nextToken.slice(0, 6),
+        to_status: 'rotated',
         staff_name: staff?.display_name || 'ระบบ',
         staff_role: staff?.role || 'staff',
         created_at: ts,
       });
-    });
 
-    return { cleared: true, table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
+      return { cleared: true, table_code: table.table_code, qr_token: nextToken, qr_updated_at: ts };
+    });
   },
 
   async getOrders({ table, status, paymentStatus, search, activeOnly } = {}) {
@@ -655,26 +811,32 @@ export const drizzleDriver = {
     if (!table_code) throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนสั่งอาหาร', 400);
     const db = dbClient();
     const normalizedCode = String(table_code).trim().toUpperCase();
-    const [table] = await db
-      .select()
-      .from(tables)
-      .where(sql`UPPER(${tables.table_code}) = ${normalizedCode}`)
-      .limit(1);
-    if (!table) throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
-    assertValidQrToken(table, qr_token);
-
-    const settings = await this.getRestaurant();
-    if (!settings.is_open) throw new StoreError('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว', 400);
-
-    const menuRows = (await db.select().from(menuItems)).map(normalizeMenuItem);
-    const menuById = new Map(menuRows.map((m) => [m.id, m]));
-    const { validatedItems, subtotal, serviceCharge, vatAmount, totalAmount } =
-      validateAndBuildOrderItems(menuById, items, settings);
-
     const ts = nowIso();
     const tmpCode = `TMP-${crypto.randomUUID().slice(0, 8)}`;
 
     const createdOrder = await db.transaction(async (tx) => {
+      const [table] = await tx
+        .select()
+        .from(tables)
+        .where(sql`UPPER(${tables.table_code}) = ${normalizedCode}`)
+        .for('update')
+        .limit(1);
+      if (!table) throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
+      assertValidQrToken(table, qr_token);
+
+      const settingsRows = await tx
+        .select()
+        .from(restaurantSettings)
+        .where(eq(restaurantSettings.id, 1))
+        .limit(1);
+      const settings = settingsRows[0] || DEFAULT_RESTAURANT;
+      if (!settings.is_open) throw new StoreError('ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว', 400);
+
+      const menuRows = (await tx.select().from(menuItems)).map(normalizeMenuItem);
+      const menuById = new Map(menuRows.map((m) => [m.id, m]));
+      const { validatedItems, subtotal, serviceCharge, vatAmount, totalAmount } =
+        validateAndBuildOrderItems(menuById, items, settings);
+
       const [roundRow] = await tx
         .select({
           max_round: sql`COALESCE(MAX(${orders.round_number}), 0)::int`,
@@ -703,7 +865,7 @@ export const drizzleDriver = {
           payment_method: 'unpaid',
           payment_status: 'pending',
           order_status: 'received',
-          customer_note: String(customer_note || '').trim(),
+          customer_note: String(customer_note || '').trim().slice(0, 500),
           session_closed: false,
           created_at: ts,
           updated_at: ts,
@@ -727,7 +889,7 @@ export const drizzleDriver = {
           unit_price: it.unit_price,
           quantity: it.quantity,
           selected_options_json: it.selected_options_json,
-          item_note: it.item_note,
+          item_note: it.item_note.slice(0, 300),
         }))
       );
 
@@ -752,7 +914,7 @@ export const drizzleDriver = {
   },
 
   async updateOrderStatus(id, { order_status, payment_status }, staff) {
-    const numId = Number(id);
+    const numId = parsePositiveIntId(id, 'รหัสออเดอร์');
     const db = dbClient();
     const [existing] = await db.select().from(orders).where(eq(orders.id, numId)).limit(1);
     if (!existing) throw new StoreError('ไม่พบออเดอร์', 404);
@@ -760,6 +922,15 @@ export const drizzleDriver = {
     const allowedStatuses = ['received', 'preparing', 'ready', 'served', 'cancelled'];
     if (order_status && !allowedStatuses.includes(order_status)) {
       throw new StoreError('สถานะออเดอร์ไม่ถูกต้อง', 400);
+    }
+
+    if (payment_status !== undefined) {
+      if (!staff || !['owner', 'staff'].includes(staff.role)) {
+        throw new StoreError('ตำแหน่งของคุณไม่มีสิทธิ์แก้ไขสถานะการชำระเงิน', 403);
+      }
+      if (!ALLOWED_PAYMENT_STATUSES.includes(payment_status)) {
+        throw new StoreError('สถานะการชำระเงินไม่ถูกต้อง', 400);
+      }
     }
 
     const nextStatus = order_status || existing.order_status;
@@ -791,6 +962,20 @@ export const drizzleDriver = {
         });
       }
 
+      if (nextPayment !== existing.payment_status) {
+        await tx.insert(orderAuditLogs).values({
+          order_id: existing.id,
+          order_code: existing.order_code,
+          table_code: existing.table_code,
+          action: 'payment_status_change',
+          from_status: existing.payment_status,
+          to_status: nextPayment,
+          staff_name: staff?.display_name || 'ระบบ',
+          staff_role: staff?.role || '',
+          created_at: ts,
+        });
+      }
+
       return row;
     });
 
@@ -812,6 +997,12 @@ export const drizzleDriver = {
 
   async createServiceCall({ table_code, qr_token, request_type = 'call_staff', note = '' }) {
     if (!table_code) throw new StoreError('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะก่อนเรียกพนักงาน', 400);
+    const cleanType = String(request_type || 'call_staff').trim();
+    if (!ALLOWED_SERVICE_CALL_TYPES.includes(cleanType)) {
+      throw new StoreError('ประเภทคำขอเรียกพนักงานไม่ถูกต้อง', 400);
+    }
+    const cleanNote = String(note || '').trim().slice(0, 300);
+
     const db = dbClient();
     const normalizedCode = String(table_code).trim().toUpperCase();
     const [table] = await db
@@ -822,26 +1013,47 @@ export const drizzleDriver = {
     if (!table) throw new StoreError(`ไม่พบโต๊ะหมายเลข ${normalizedCode}`, 404);
     assertValidQrToken(table, qr_token);
 
+    // Deduplicate rapid repeated calls of the same type within 60 seconds
+    const recentPending = await db
+      .select()
+      .from(serviceCalls)
+      .where(
+        and(
+          eq(serviceCalls.table_code, table.table_code),
+          eq(serviceCalls.request_type, cleanType),
+          eq(serviceCalls.status, 'pending')
+        )
+      )
+      .orderBy(desc(serviceCalls.id))
+      .limit(1);
+
+    if (recentPending.length > 0) {
+      const lastTs = Date.parse(recentPending[0].created_at);
+      if (!Number.isNaN(lastTs) && Date.now() - lastTs < 60 * 1000) {
+        return recentPending[0];
+      }
+    }
+
     const ts = nowIso();
     const [created] = await db
       .insert(serviceCalls)
       .values({
-        table_code: normalizedCode,
-        request_type,
-        note: String(note || '').trim(),
+        table_code: table.table_code,
+        request_type: cleanType,
+        note: cleanNote,
         status: 'pending',
         created_at: ts,
       })
       .returning();
 
-    if (request_type === 'check_bill') {
+    if (cleanType === 'check_bill') {
       await db.update(tables).set({ status: 'billing' }).where(eq(tables.id, table.id));
     }
     return created;
   },
 
   async resolveServiceCall(id) {
-    const numId = Number(id);
+    const numId = parsePositiveIntId(id, 'รหัสรายการเรียกพนักงาน');
     const db = dbClient();
     const rows = await db
       .update(serviceCalls)
@@ -850,6 +1062,30 @@ export const drizzleDriver = {
       .returning();
     if (!rows.length) throw new StoreError('ไม่พบรายการเรียกพนักงาน', 404);
     return rows[0];
+  },
+
+  async getActiveStaffById(id) {
+    const numId = Number(id);
+    if (!Number.isInteger(numId) || numId <= 0) return null;
+    const db = dbClient();
+    const [row] = await db
+      .select({
+        id: staffUsers.id,
+        username: staffUsers.username,
+        display_name: staffUsers.display_name,
+        role: staffUsers.role,
+        is_active: staffUsers.is_active,
+      })
+      .from(staffUsers)
+      .where(and(eq(staffUsers.id, numId), eq(staffUsers.is_active, true)))
+      .limit(1);
+    if (!row) return null;
+    return {
+      id: Number(row.id),
+      username: row.username,
+      display_name: row.display_name,
+      role: row.role,
+    };
   },
 
   async authenticateStaff({ username, pin }) {
@@ -951,48 +1187,86 @@ export const drizzleDriver = {
   },
 
   async deleteStaffUser(id, actingStaffId) {
-    const numId = Number(id);
+    const numId = parsePositiveIntId(id, 'รหัสพนักงาน');
     if (numId === Number(actingStaffId)) {
       throw new StoreError('ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้', 400);
     }
     const db = dbClient();
-    const [target] = await db.select().from(staffUsers).where(eq(staffUsers.id, numId)).limit(1);
-    if (!target) throw new StoreError('ไม่พบบัญชีพนักงาน', 404);
 
-    if (target.role === 'owner') {
-      const [{ total }] = await db
-        .select({ total: count() })
+    return db.transaction(async (tx) => {
+      const [target] = await tx
+        .select()
         .from(staffUsers)
-        .where(and(eq(staffUsers.role, 'owner'), eq(staffUsers.is_active, true)));
-      if (Number(total || 0) <= 1) {
-        throw new StoreError('ต้องมีบัญชีผู้จัดการร้านอย่างน้อย 1 บัญชีในระบบ', 400);
-      }
-    }
+        .where(eq(staffUsers.id, numId))
+        .for('update')
+        .limit(1);
+      if (!target) throw new StoreError('ไม่พบบัญชีพนักงาน', 404);
 
-    await db.delete(staffUsers).where(eq(staffUsers.id, numId));
-    return { deleted: true, id: numId };
+      if (target.role === 'owner') {
+        const activeOwners = await tx
+          .select({ id: staffUsers.id })
+          .from(staffUsers)
+          .where(and(eq(staffUsers.role, 'owner'), eq(staffUsers.is_active, true)))
+          .for('update');
+        if (activeOwners.length <= 1) {
+          throw new StoreError('ต้องมีบัญชีผู้จัดการร้านอย่างน้อย 1 บัญชีในระบบ', 400);
+        }
+      }
+
+      await tx.delete(staffUsers).where(eq(staffUsers.id, numId));
+      return { deleted: true, id: numId };
+    });
   },
 
-  async getAdminStats() {
+  async getAdminStats({ includeRevenue = true } = {}) {
     const db = dbClient();
-    const [allOrders, allTables, allCalls, settings] = await Promise.all([
-      db.select().from(orders),
-      db.select().from(tables),
-      db.select().from(serviceCalls),
+    // Compute Bangkok day boundaries in UTC ISO format for index-friendly SQL aggregation
+    const bangkokDateKey = getBangkokDateKey(new Date());
+    const startUtcIso = new Date(`${bangkokDateKey}T00:00:00+07:00`).toISOString();
+    const endUtcIso = new Date(`${bangkokDateKey}T23:59:59.999+07:00`).toISOString();
+
+    const [[orderAgg], [tableAgg], [callAgg], settings] = await Promise.all([
+      db
+        .select({
+          today_orders: sql`COUNT(*) FILTER (WHERE ${orders.order_status} != 'cancelled' AND ${orders.created_at} >= ${startUtcIso} AND ${orders.created_at} <= ${endUtcIso})::int`,
+          today_revenue: sql`COALESCE(SUM(${orders.total_amount}) FILTER (WHERE ${orders.order_status} != 'cancelled' AND ${orders.created_at} >= ${startUtcIso} AND ${orders.created_at} <= ${endUtcIso}), 0)::double precision`,
+          active_kitchen_orders: sql`COUNT(*) FILTER (WHERE ${orders.session_closed} = false AND ${orders.order_status} IN ('received', 'preparing', 'ready'))::int`,
+        })
+        .from(orders),
+      db
+        .select({
+          total_tables: sql`COUNT(*)::int`,
+          occupied_tables: sql`COUNT(*) FILTER (WHERE ${tables.status} IN ('occupied', 'billing'))::int`,
+        })
+        .from(tables),
+      db
+        .select({
+          pending_service_calls: sql`COUNT(*) FILTER (WHERE ${serviceCalls.status} = 'pending')::int`,
+        })
+        .from(serviceCalls),
       this.getRestaurant(),
     ]);
-    return computeStatsFromLists({
-      orders: allOrders,
-      tables: allTables,
-      serviceCalls: allCalls,
-      settings,
-    });
+
+    const todayOrders = Number(orderAgg?.today_orders || 0);
+    const todayRevenue = Math.ceil(Number(orderAgg?.today_revenue || 0));
+    const avgOrder = todayOrders > 0 ? Math.ceil(todayRevenue / todayOrders) : 0;
+
+    return {
+      today_revenue: includeRevenue ? todayRevenue : null,
+      today_orders: todayOrders,
+      avg_order_value: includeRevenue ? avgOrder : null,
+      active_kitchen_orders: Number(orderAgg?.active_kitchen_orders || 0),
+      occupied_tables: Number(tableAgg?.occupied_tables || 0),
+      total_tables: Number(tableAgg?.total_tables || 0),
+      pending_service_calls: Number(callAgg?.pending_service_calls || 0),
+      is_open: Boolean(settings?.is_open ?? true),
+    };
   },
 
   async getAdminAnalytics() {
     const db = dbClient();
     const [rawOrders, auditLogs] = await Promise.all([
-      db.select().from(orders).orderBy(desc(orders.id)),
+      db.select().from(orders).orderBy(desc(orders.id)).limit(ANALYTICS_ORDER_LIMIT),
       db.select().from(orderAuditLogs).orderBy(desc(orderAuditLogs.id)).limit(30),
     ]);
     const enrichedOrders = await attachOrderItems(db, rawOrders);
@@ -1009,10 +1283,10 @@ export const drizzleDriver = {
     const isOwner = staffRole === 'owner';
 
     const [stats, activeOrders, pendingCalls, allTables, menu, restaurant] = await Promise.all([
-      this.getAdminStats(),
+      this.getAdminStats({ includeRevenue: canManageTables }),
       this.getOrders({ activeOnly: true }),
       this.getServiceCalls('pending'),
-      this.getTables({ includeTokens: true }),
+      this.getTables({ includeTokens: canManageTables, includeFinancials: canManageTables }),
       this.getMenu(),
       this.getRestaurant(),
     ]);

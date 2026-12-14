@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const { staff, errorResponse } = requireStaff(request);
+  const { staff, errorResponse } = await requireStaff(request);
   if (errorResponse) return errorResponse;
 
   try {

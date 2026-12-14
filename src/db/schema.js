@@ -76,9 +76,7 @@ export const orders = sailomSchema
     {
       id: serial('id').primaryKey(),
       order_code: text('order_code').notNull().unique(),
-      table_id: integer('table_id')
-        .notNull()
-        .references(() => tables.id),
+      table_id: integer('table_id').references(() => tables.id, { onDelete: 'set null' }),
       table_code: text('table_code').notNull(),
       round_number: integer('round_number').notNull().default(1),
       subtotal: doublePrecision('subtotal').notNull().default(0),

@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const { errorResponse } = requireStaff(request);
+  const { errorResponse } = await requireStaff(request);
   if (errorResponse) return errorResponse;
 
   try {
@@ -29,7 +29,11 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const created = await getStore().createOrder(body);
+    const headerToken = request.headers.get('x-table-token') || '';
+    const created = await getStore().createOrder({
+      ...body,
+      qr_token: headerToken || body.qr_token || '',
+    });
     return jsonNoStore(created, { status: 201 });
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);

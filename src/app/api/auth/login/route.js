@@ -2,6 +2,7 @@ import { jsonNoStore, apiError } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import {
   signStaffToken,
+  buildStaffSessionCookie,
   getClientIp,
   isRateLimited,
   recordLoginFailure,
@@ -31,9 +32,15 @@ export async function POST(request) {
 
     clearLoginFailures(ip);
     const token = signStaffToken(matched);
-    return jsonNoStore({ token, staff: matched });
+    return jsonNoStore(
+      { staff: matched },
+      { headers: { 'Set-Cookie': buildStaffSessionCookie(token) } }
+    );
   } catch (err) {
-    if (err instanceof StoreError) return apiError(err.message, err.status);
+    if (err instanceof StoreError) {
+      recordLoginFailure(ip);
+      return apiError(err.message, err.status);
+    }
     console.error('[POST /api/auth/login]', err);
     return apiError('ไม่สามารถเข้าสู่ระบบได้ในขณะนี้', 500);
   }

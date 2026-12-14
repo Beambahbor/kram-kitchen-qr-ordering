@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function PUT(request, context) {
-  const { errorResponse } = requireStaff(request, ['owner']);
+  const { errorResponse } = await requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
   try {
@@ -22,7 +22,7 @@ export async function PUT(request, context) {
 }
 
 export async function DELETE(request, context) {
-  const { errorResponse } = requireStaff(request, ['owner']);
+  const { errorResponse } = await requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
   try {

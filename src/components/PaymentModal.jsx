@@ -30,13 +30,23 @@ export default function PaymentModal({
     if (!isOpen) {
       setReceipt(null);
       setCountdown(300);
-      return;
+      return undefined;
     }
+    if (receipt || countdown === 0) return undefined;
     const timer = setInterval(() => {
-      setCountdown((c) => (c > 0 ? c - 1 : 0));
+      setCountdown((c) => (c > 1 ? c - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [isOpen]);
+  }, [isOpen, receipt, countdown === 0]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !processing) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, processing, onClose]);
 
   useBodyScrollLock(isOpen);
 
@@ -56,11 +66,11 @@ export default function PaymentModal({
     try {
       const res = await api.payTableBill(activeTable, method, activeToken);
       setReceipt(res);
-      markSessionCheckedOut(method);
+      markSessionCheckedOut(method, Boolean(res.qr_rotated));
       showToast(
-        method === 'cash'
-          ? 'แจ้งพนักงานรับชำระเงินสดแล้ว (เปลี่ยน QR โต๊ะเป็นรอบใหม่แล้ว)'
-          : 'ชำระเงินสำเร็จแล้ว (เปลี่ยน QR โต๊ะเป็นรอบใหม่แล้ว)'
+        res.payment_status === 'paid'
+          ? 'ชำระเงินสำเร็จแล้ว ขอบคุณที่ใช้บริการครับ'
+          : 'แจ้งชำระเงินเรียบร้อยแล้ว พนักงานกำลังตรวจสอบและปิดบิลให้ครับ'
       );
       if (onSuccess) onSuccess(res);
     } catch (err) {
@@ -72,8 +82,13 @@ export default function PaymentModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`ชำระเงินโต๊ะ ${activeTable}`}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/70 sm:p-4"
-      onClick={onClose}
+      onClick={() => {
+        if (!processing) onClose();
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -88,9 +103,12 @@ export default function PaymentModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={processing}
+            onClick={() => {
+              if (!processing) onClose();
+            }}
             aria-label="ปิดหน้าต่าง"
-            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full hover:bg-[#F2EFE0] text-[#4B5870] flex items-center justify-center cursor-pointer disabled:opacity-40"
           >
             <X className="w-5 h-5" />
           </button>
@@ -104,9 +122,9 @@ export default function PaymentModal({
               </div>
               <div>
                 <h4 className="font-display font-extrabold text-xl text-[#0D1B36]">
-                  {receipt.payment_method === 'cash'
-                    ? 'แจ้งพนักงานเช็กบิลแล้ว'
-                    : 'ชำระเงินสำเร็จ'}
+                  {receipt.payment_status === 'paid'
+                    ? 'ชำระเงินสำเร็จ'
+                    : 'แจ้งพนักงานเช็กบิลแล้ว'}
                 </h4>
                 <p className="text-xs text-[#4B5870] mt-1 tabular-nums">
                   เลขอ้างอิง <span className="font-bold text-[#0D1B36]">{receipt.reference_code}</span>
@@ -188,7 +206,8 @@ export default function PaymentModal({
               {method === 'promptpay' && (
                 <div className="p-5 rounded-[12px] border border-[#E4E0CC] bg-white text-center space-y-3">
                   <div className="inline-flex items-center gap-1.5 text-[#4B5870] text-xs font-medium tabular-nums">
-                    <Clock className="w-3.5 h-3.5" /> หมดอายุใน {mins}:{secs}
+                    <Clock className="w-3.5 h-3.5" />{' '}
+                    {countdown > 0 ? `หมดอายุใน ${mins}:${secs}` : 'QR หมดอายุแล้ว'}
                   </div>
                   <div className="p-3 bg-white border border-[#E4E0CC] rounded-[12px] inline-block">
                     <QRCodeSVG
@@ -197,19 +216,35 @@ export default function PaymentModal({
                       fgColor="#0D1B36"
                     />
                   </div>
-                  <p className="text-xs text-[#4B5870]">
-                    สแกนด้วยแอปธนาคาร หรือกดปุ่มด้านล่างเพื่อจำลองการโอนสำเร็จ
-                  </p>
+                  {countdown === 0 ? (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setCountdown(300)}
+                        className="text-xs font-bold text-[#1D4ED8] underline cursor-pointer"
+                      >
+                        สร้างคิวอาร์โค้ดใหม่
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#4B5870]">
+                      สแกนด้วยแอปธนาคาร แล้วกดปุ่มด้านล่างเพื่อให้พนักงานตรวจสอบยอดโอน
+                    </p>
+                  )}
                 </div>
               )}
 
               {method === 'credit_card' && (
                 <div className="space-y-3 p-4 rounded-[12px] border border-[#E4E0CC] bg-white">
                   <div>
-                    <label className="block text-xs font-semibold text-[#4B5870] mb-1">
+                    <label
+                      htmlFor="pay-card-number"
+                      className="block text-xs font-semibold text-[#4B5870] mb-1"
+                    >
                       หมายเลขบัตร (จำลอง)
                     </label>
                     <input
+                      id="pay-card-number"
                       type="text"
                       value={cardNumber}
                       onChange={(e) => setCardNumber(e.target.value)}
@@ -218,10 +253,14 @@ export default function PaymentModal({
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#4B5870] mb-1">
+                      <label
+                        htmlFor="pay-card-name"
+                        className="block text-xs font-semibold text-[#4B5870] mb-1"
+                      >
                         ชื่อบนบัตร
                       </label>
                       <input
+                        id="pay-card-name"
                         type="text"
                         value={cardName}
                         onChange={(e) => setCardName(e.target.value)}
@@ -229,10 +268,14 @@ export default function PaymentModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#4B5870] mb-1">
+                      <label
+                        htmlFor="pay-card-exp"
+                        className="block text-xs font-semibold text-[#4B5870] mb-1"
+                      >
                         วันหมดอายุ
                       </label>
                       <input
+                        id="pay-card-exp"
                         type="text"
                         value={cardExp}
                         onChange={(e) => setCardExp(e.target.value)}
@@ -257,8 +300,8 @@ export default function PaymentModal({
               <button
                 type="button"
                 onClick={handlePay}
-                disabled={processing}
-                className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm cursor-pointer disabled:opacity-60"
+                disabled={processing || (method === 'promptpay' && countdown === 0)}
+                className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {processing
                   ? 'กำลังดำเนินการ...'

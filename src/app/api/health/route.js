@@ -24,8 +24,9 @@ export async function GET(request) {
       await db.execute(sql`SELECT 1`);
       dbStatus = 'connected';
     } catch (err) {
+      console.error('[GET /api/health]', err);
       ok = false;
-      dbStatus = `error: ${err?.message || 'connection failed'}`;
+      dbStatus = 'disconnected';
     }
   }
 

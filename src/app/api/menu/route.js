@@ -22,7 +22,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const { errorResponse } = requireStaff(request, ['owner']);
+  const { errorResponse } = await requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
   try {

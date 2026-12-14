@@ -577,15 +577,16 @@ h1, h2, h3, .font-display {
   /* Reduce background animation overhead on mobile while keeping gentle live ocean waves */
   .animate-water-glint {
     animation: none;
+    will-change: auto;
     opacity: 0.42;
   }
 }
 
 /* Pause background wave ticks strictly while finger is actively swiping for locked 60fps scroll */
-html.is-scrolling .animate-wave-wash-1,
-html.is-scrolling .animate-wave-wash-2,
-html.is-scrolling .animate-wave-swell,
-html.is-scrolling .animate-wet-sand {
+#coastal-backdrop.is-scrolling .animate-wave-wash-1,
+#coastal-backdrop.is-scrolling .animate-wave-wash-2,
+#coastal-backdrop.is-scrolling .animate-wave-swell,
+#coastal-backdrop.is-scrolling .animate-wet-sand {
   animation-play-state: paused;
 }
 
@@ -616,6 +617,7 @@ html.perf-lite .animate-wave-wash-2,
 html.perf-lite .animate-wave-swell,
 html.perf-lite .animate-wet-sand {
   animation: none;
+  will-change: auto;
 }
 
 /* Smooth touch interaction & off-screen paint skipping */
@@ -777,13 +779,13 @@ a {
   }
 }
 
-/* Hide opaque native page scrollbar gutter; replaced by thin sky-blue OverlayScrollbar */
-html {
+/* Hide opaque native page scrollbar gutter only on routes where OverlayScrollbar is active */
+html.has-overlay-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar {
+html.has-overlay-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
@@ -825,6 +827,7 @@ html::-webkit-scrollbar {
   .animate-wave-swell,
   .animate-wet-sand {
     animation: none;
+    will-change: auto;
   }
 }
 

@@ -27,6 +27,10 @@ import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 function DishImage({ src, alt, className, eager = false }) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   if (!src || failed) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-[#EFECE0] text-[#94A3B8]">
@@ -93,9 +97,13 @@ export default function MenuPage() {
   }, [urlTable, urlToken, tableCode, qrToken, bindTableFromQr]);
 
   useEffect(() => {
-    if (!activeTable || !activeToken) return;
+    if (!activeTable || !activeToken || !isTableVerified) return;
+    let lastFocusRefresh = 0;
     const onFocus = () => {
-      if (!document.hidden) refreshTableSession(activeTable, activeToken);
+      const now = Date.now();
+      if (document.hidden || now - lastFocusRefresh < 3000) return;
+      lastFocusRefresh = now;
+      refreshTableSession(activeTable, activeToken);
     };
     document.addEventListener('visibilitychange', onFocus);
     window.addEventListener('focus', onFocus);
@@ -103,7 +111,7 @@ export default function MenuPage() {
       document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('focus', onFocus);
     };
-  }, [activeTable, activeToken, refreshTableSession]);
+  }, [activeTable, activeToken, isTableVerified, refreshTableSession]);
 
   useEffect(() => {
     let active = true;
@@ -214,9 +222,7 @@ export default function MenuPage() {
       showToast('กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะที่พนักงานพิมพ์ให้ก่อนดูบิลครับ', 'error');
       return;
     }
-    router.push(
-      `/bill?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
-    );
+    router.push(`/bill?table=${encodeURIComponent(activeTable)}`);
   };
 
   const handleOpenCallStaff = () => {
@@ -382,9 +388,10 @@ export default function MenuPage() {
           <div className="md:col-span-6 flex justify-center md:justify-end">
             <button
               type="button"
-              onClick={() => heroSignatureItem && setSelectedItem(heroSignatureItem)}
+              disabled={!heroSignatureItem?.is_available}
+              onClick={() => heroSignatureItem?.is_available && setSelectedItem(heroSignatureItem)}
               aria-label="สั่งผัดไทยเส้นจันท์กุ้งแม่น้ำมันกุ้ง"
-              className="w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] cursor-pointer block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
+              className="w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
             >
               <img
                 src="/hero-sailom.png"
@@ -516,41 +523,37 @@ export default function MenuPage() {
                   return (
                     <article
                       key={item.id}
-                      role="button"
-                      tabIndex={unavailable ? -1 : 0}
-                      aria-disabled={unavailable}
-                      onClick={() => !unavailable && setSelectedItem(item)}
-                      onKeyDown={(e) => {
-                        if (!unavailable && (e.key === 'Enter' || e.key === ' ')) {
-                          e.preventDefault();
-                          setSelectedItem(item);
-                        }
-                      }}
+                      aria-disabled={unavailable || undefined}
                       className={`card-liquid-glass rounded-[26px] p-4 sm:p-5 pb-5 sm:pb-6 flex flex-col items-center text-center ${
-                        unavailable ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer group'
+                        unavailable ? 'opacity-60 cursor-not-allowed' : 'group'
                       }`}
                     >
                       <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-[#061126]/30 ring-1 ring-white/35 shadow-[0_10px_24px_-10px_rgba(3,10,28,0.5)] mb-4">
-                        <DishImage
-                          src={item.image_url}
-                          alt={item.name}
-                          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${unavailable ? 'grayscale' : ''}`}
-                          eager={idx < 2}
-                        />
+                        <button
+                          type="button"
+                          disabled={unavailable}
+                          onClick={() => !unavailable && setSelectedItem(item)}
+                          aria-label={`ดูรายละเอียดและสั่ง ${item.name}`}
+                          className="w-full h-full block p-0 border-0 bg-transparent cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                          <DishImage
+                            src={item.image_url}
+                            alt={item.name}
+                            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${unavailable ? 'grayscale' : ''}`}
+                            eager={idx < 2}
+                          />
+                        </button>
 
                         {unavailable ? (
-                          <div className="absolute inset-0 bg-[#061126]/65 flex items-center justify-center">
+                          <div className="absolute inset-0 bg-[#061126]/65 flex items-center justify-center pointer-events-none">
                             <span className="px-3.5 py-1 rounded-full bg-white/90 text-[#051229] font-display font-bold text-xs shadow">
                               หมดชั่วคราว
                             </span>
                           </div>
                         ) : (
-                          <div className="absolute bottom-2.5 right-2.5">
+                          <div className="absolute bottom-2.5 right-2.5 z-10">
                             {inCartQty > 0 ? (
-                              <div
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center rounded-full bg-[#061126]/82 ring-1 ring-white/40 text-white p-0.5 shadow-lg"
-                              >
+                              <div className="inline-flex items-center rounded-full bg-[#061126]/82 ring-1 ring-white/40 text-white p-0.5 shadow-lg">
                                 <button
                                   type="button"
                                   onClick={(e) => handleQuickMinus(e, item)}
@@ -585,20 +588,27 @@ export default function MenuPage() {
                         )}
                       </div>
 
-                      <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-white leading-snug tracking-[-0.01em] line-clamp-1 [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.72)]">
-                        {item.name}
-                      </h3>
+                      <button
+                        type="button"
+                        disabled={unavailable}
+                        onClick={() => !unavailable && setSelectedItem(item)}
+                        className="w-full flex flex-col items-center text-center bg-transparent border-0 p-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-[12px]"
+                      >
+                        <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-white leading-snug tracking-[-0.01em] line-clamp-1 [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.72)]">
+                          {item.name}
+                        </h3>
 
-                      <p className="mt-1.5 font-numeral font-bold text-[19px] text-[#E0F7FF] leading-none tracking-[-0.015em] [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.75)]">
-                        <span className="font-sans text-[12px] font-bold text-white/95 mr-0.5 align-[0.16em]">
-                          ฿
-                        </span>
-                        {Number(item.price).toLocaleString()}
-                      </p>
+                        <p className="mt-1.5 font-numeral font-bold text-[19px] text-[#E0F7FF] leading-none tracking-[-0.015em] [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.75)]">
+                          <span className="font-sans text-[12px] font-bold text-white/95 mr-0.5 align-[0.16em]">
+                            ฿
+                          </span>
+                          {Number(item.price).toLocaleString()}
+                        </p>
 
-                      <p className="text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_2px_rgba(3,10,28,0.9),0_2px_6px_rgba(3,10,28,0.68)]">
-                        {item.description}
-                      </p>
+                        <p className="text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_2px_rgba(3,10,28,0.9),0_2px_6px_rgba(3,10,28,0.68)]">
+                          {item.description}
+                        </p>
+                      </button>
                     </article>
                   );
                 })}
@@ -633,24 +643,22 @@ export default function MenuPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {editorialPicks.map((item) => (
-              <div
+            {editorialPicks.map((item) => {
+              const unavailable = !item.is_available;
+              return (
+              <button
                 key={item.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => item.is_available && setSelectedItem(item)}
-                onKeyDown={(e) => {
-                  if (item.is_available && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setSelectedItem(item);
-                  }
-                }}
-                className="relative aspect-[4/3.6] rounded-[26px] overflow-hidden cursor-pointer bg-[#061126] ring-1 ring-white/30 shadow-[0_20px_44px_-16px_rgba(3,10,28,0.58)] group"
+                type="button"
+                disabled={unavailable}
+                onClick={() => !unavailable && setSelectedItem(item)}
+                className={`relative aspect-[4/3.6] rounded-[26px] overflow-hidden bg-[#061126] ring-1 ring-white/30 shadow-[0_20px_44px_-16px_rgba(3,10,28,0.58)] text-left border-0 p-0 ${
+                  unavailable ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer group'
+                }`}
               >
                 <DishImage
                   src={item.image_url}
                   alt={item.name}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${unavailable ? 'grayscale' : ''}`}
                 />
                 <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[250px] sm:max-w-[82%] bg-[#051229]/74 rounded-[18px] px-4 py-3.5 text-left">
                   <div className="flex items-baseline justify-between gap-4">
@@ -665,11 +673,12 @@ export default function MenuPage() {
                     </span>
                   </div>
                   <p className="text-xs font-normal text-sky-100/80 mt-1">
-                    แตะเพื่อปรับแต่งและสั่งจานนี้
+                    {unavailable ? 'หมดชั่วคราว' : 'แตะเพื่อปรับแต่งและสั่งจานนี้'}
                   </p>
                 </div>
-              </div>
-            ))}
+              </button>
+              );
+            })}
           </div>
         </section>
 
@@ -709,9 +718,10 @@ export default function MenuPage() {
                 <button
                   key={dish.id}
                   type="button"
+                  disabled={!dish.is_available}
                   onClick={() => dish.is_available && setSelectedItem(dish)}
-                  title={dish.name}
-                  className="aspect-[4/3] rounded-[10px] overflow-hidden bg-[#061126]/20 cursor-pointer"
+                  title={dish.is_available ? dish.name : `${dish.name} (หมดชั่วคราว)`}
+                  className="aspect-[4/3] rounded-[10px] overflow-hidden bg-[#061126]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <DishImage
                     src={dish.image_url}
@@ -891,9 +901,7 @@ export default function MenuPage() {
         tableCodeOverride={activeTable}
         qrTokenOverride={activeToken}
         onOrderSuccess={(order) =>
-          router.push(
-            `/bill?table=${encodeURIComponent(order?.table_code || activeTable)}&token=${encodeURIComponent(activeToken)}`
-          )
+          router.push(`/bill?table=${encodeURIComponent(order?.table_code || activeTable)}`)
         }
       />
 

@@ -65,28 +65,27 @@ export default function BillAndTrackingPage() {
   }, [urlTable, urlToken, tableCode, qrToken, bindTableFromQr]);
 
   useEffect(() => {
-    if (!activeTable || !activeToken) return;
+    if (!activeTable || !activeToken || !isTableVerified) return;
     let active = true;
-    const poll = () => {
-      if (!active || document.hidden) return;
+    let lastRefresh = 0;
+    const triggerRefresh = () => {
+      const now = Date.now();
+      if (!active || document.hidden || now - lastRefresh < 3000) return;
+      lastRefresh = now;
       refreshTableSession(activeTable, activeToken);
     };
 
-    refreshTableSession(activeTable, activeToken);
-    const interval = setInterval(poll, 6000);
-    const handleFocus = () => {
-      if (!document.hidden) refreshTableSession(activeTable, activeToken);
-    };
-    document.addEventListener('visibilitychange', handleFocus);
-    window.addEventListener('focus', handleFocus);
+    const interval = setInterval(triggerRefresh, 6000);
+    document.addEventListener('visibilitychange', triggerRefresh);
+    window.addEventListener('focus', triggerRefresh);
 
     return () => {
       active = false;
       clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleFocus);
-      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', triggerRefresh);
+      window.removeEventListener('focus', triggerRefresh);
     };
-  }, [activeTable, activeToken, refreshTableSession]);
+  }, [activeTable, activeToken, isTableVerified, refreshTableSession]);
 
   const handleManualRefresh = async () => {
     if (!activeTable || !activeToken) return;
@@ -123,11 +122,7 @@ export default function BillAndTrackingPage() {
             <button
               type="button"
               onClick={() =>
-                router.push(
-                  verifiedTable
-                    ? `/?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
-                    : '/'
-                )
+                router.push(verifiedTable ? `/?table=${encodeURIComponent(activeTable)}` : '/')
               }
               aria-label="กลับหน้าเมนู"
               className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
@@ -223,11 +218,7 @@ export default function BillAndTrackingPage() {
             </div>
             <button
               type="button"
-              onClick={() =>
-                router.push(
-                  `/?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
-                )
-              }
+              onClick={() => router.push(`/?table=${encodeURIComponent(activeTable)}`)}
               className="btn-sailom px-6 py-3 rounded-[10px] font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -290,7 +281,7 @@ export default function BillAndTrackingPage() {
                     </div>
 
                     <div className="divide-y divide-[#EAE6D1] border-t border-[#EAE6D1] pt-1">
-                      {order.items.map((it) => (
+                      {(order.items || []).map((it) => (
                         <div key={it.id} className="py-2.5 flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-[#0D1B36]">
@@ -388,11 +379,7 @@ export default function BillAndTrackingPage() {
           <div className="max-w-3xl mx-auto flex gap-2.5">
             <button
               type="button"
-              onClick={() =>
-                router.push(
-                  `/?table=${encodeURIComponent(activeTable)}&token=${encodeURIComponent(activeToken)}`
-                )
-              }
+              onClick={() => router.push(`/?table=${encodeURIComponent(activeTable)}`)}
               className="px-4 py-3 rounded-[10px] bg-white text-[#0D1B36] font-display font-bold text-sm hover:bg-[#FAF8EC] flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />

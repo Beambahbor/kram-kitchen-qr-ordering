@@ -1,31 +1,30 @@
 const API_BASE = '/api';
-const STAFF_TOKEN_KEY = 'sailom_staff_token';
 
+// Staff auth now uses HttpOnly session cookies set by /api/auth/login and cleared by /api/auth/logout.
+// Keep legacy helper exports as safe no-ops to avoid breaking any callers.
 export function getStaffToken() {
-  if (typeof window === 'undefined') return '';
-  return localStorage.getItem(STAFF_TOKEN_KEY) || '';
+  return '';
 }
 
-export function setStaffToken(token) {
-  if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem(STAFF_TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(STAFF_TOKEN_KEY);
+export function setStaffToken() {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem('sailom_staff_token');
+    } catch {
+      // Ignore storage errors
+    }
   }
 }
 
 async function request(path, options = {}) {
   const { auth = false, headers = {}, ...rest } = options;
-  const token = auth ? getStaffToken() : '';
-  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
   const res = await fetch(`${API_BASE}${path}`, {
     cache: 'no-store',
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-cache',
-      ...authHeader,
       ...headers,
     },
     ...rest,
@@ -44,6 +43,7 @@ export const api = {
   // Staff Auth
   staffLogin: (payload) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  staffLogout: () => request('/auth/logout', { method: 'POST' }),
   staffMe: () => request('/auth/me', { auth: true }),
   getStaffUsers: () => request('/auth/staff', { auth: true }),
   createStaffUser: (payload) =>
@@ -71,13 +71,12 @@ export const api = {
     }),
   deleteMenuItem: (id) => request(`/menu/${id}`, { method: 'DELETE', auth: true }),
   uploadMenuImage: async (file) => {
-    const token = getStaffToken();
     const formData = new FormData();
     formData.append('file', file);
     const res = await fetch(`${API_BASE}/upload/menu-image`, {
       method: 'POST',
       cache: 'no-store',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'same-origin',
       body: formData,
     });
     const data = await res.json().catch(() => ({}));
@@ -92,18 +91,21 @@ export const api = {
   // Tables
   getTables: () => request('/tables'),
   getTableSession: (code, qrToken = '') => {
-    const qs = qrToken ? `?token=${encodeURIComponent(qrToken)}` : '';
-    return request(`/tables/${encodeURIComponent(code)}${qs}`);
+    const headers = qrToken ? { 'X-Table-Token': qrToken } : {};
+    return request(`/tables/${encodeURIComponent(code)}`, { headers });
   },
   createTable: (payload) =>
     request('/tables', { method: 'POST', auth: true, body: JSON.stringify(payload) }),
   deleteTable: (code) =>
     request(`/tables/${encodeURIComponent(code)}`, { method: 'DELETE', auth: true }),
-  payTableBill: (code, payment_method, qr_token = '') =>
-    request(`/tables/${encodeURIComponent(code)}/pay`, {
+  payTableBill: (code, payment_method, qr_token = '') => {
+    const headers = qr_token ? { 'X-Table-Token': qr_token } : {};
+    return request(`/tables/${encodeURIComponent(code)}/pay`, {
       method: 'POST',
-      body: JSON.stringify({ payment_method, qr_token }),
-    }),
+      headers,
+      body: JSON.stringify({ payment_method }),
+    });
+  },
   clearTable: (code) =>
     request(`/tables/${encodeURIComponent(code)}/clear`, { method: 'POST', auth: true }),
   rotateTableQr: (code) =>
@@ -114,23 +116,29 @@ export const api = {
     const qs = new URLSearchParams(params).toString();
     return request(`/orders${qs ? `?${qs}` : ''}`, { auth: true });
   },
-  createOrder: (payload) =>
-    request('/orders', { method: 'POST', body: JSON.stringify(payload) }),
+  createOrder: (payload) => {
+    const { qr_token, ...body } = payload || {};
+    const headers = qr_token ? { 'X-Table-Token': qr_token } : {};
+    return request('/orders', { method: 'POST', headers, body: JSON.stringify(body) });
+  },
   updateOrderStatus: (id, payload) =>
     request(`/orders/${id}/status`, { method: 'PATCH', auth: true, body: JSON.stringify(payload) }),
 
   // Service Calls
   getServiceCalls: (status = 'pending') =>
     request(`/service-calls?status=${encodeURIComponent(status)}`, { auth: true }),
-  createServiceCall: (payload) =>
-    request('/service-calls', { method: 'POST', body: JSON.stringify(payload) }),
+  createServiceCall: (payload) => {
+    const { qr_token, ...body } = payload || {};
+    const headers = qr_token ? { 'X-Table-Token': qr_token } : {};
+    return request('/service-calls', { method: 'POST', headers, body: JSON.stringify(body) });
+  },
   resolveServiceCall: (id) =>
     request(`/service-calls/${id}/resolve`, { method: 'PATCH', auth: true }),
 
   // Admin & Analytics
-  getAdminDashboard: (params = {}) => {
+  getAdminDashboard: (params = {}, options = {}) => {
     const qs = new URLSearchParams(params).toString();
-    return request(`/admin/dashboard${qs ? `?${qs}` : ''}`, { auth: true });
+    return request(`/admin/dashboard${qs ? `?${qs}` : ''}`, { auth: true, ...options });
   },
   getAdminStats: () => request('/admin/stats', { auth: true }),
   getAdminAnalytics: () => request('/admin/analytics', { auth: true }),

@@ -10,8 +10,8 @@ export async function GET(request, context) {
     const { code: rawCode } = await context.params;
     const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
     const { searchParams } = new URL(request.url);
-    const qrToken = searchParams.get('token') || '';
-    const staffAuth = requireStaff(request);
+    const qrToken = request.headers.get('x-table-token') || searchParams.get('token') || '';
+    const staffAuth = await requireStaff(request, ['owner', 'staff']);
     const bypassAuth = !staffAuth.errorResponse;
 
     const session = await getStore().getTableSession(code, { qrToken, bypassAuth });
@@ -27,7 +27,7 @@ export async function GET(request, context) {
 }
 
 export async function DELETE(request, context) {
-  const { staff, errorResponse } = requireStaff(request, ['owner', 'staff']);
+  const { staff, errorResponse } = await requireStaff(request, ['owner', 'staff']);
   if (errorResponse) return errorResponse;
 
   try {

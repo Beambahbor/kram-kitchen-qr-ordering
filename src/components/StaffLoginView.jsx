@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Delete, ArrowLeft } from 'lucide-react';
-import { api, setStaffToken } from '@/lib/client';
+import { api } from '@/lib/client';
 import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 export default function StaffLoginView({ onLoginSuccess }) {
@@ -22,7 +22,6 @@ export default function StaffLoginView({ onLoginSuccess }) {
         username: targetUser.trim(),
         pin: targetPin.trim(),
       });
-      setStaffToken(res.token);
       onLoginSuccess(res.staff);
     } catch (err) {
       setError(err.message);

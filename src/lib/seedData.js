@@ -346,9 +346,24 @@ export const DEFAULT_TABLES = [
 ];
 
 export const DEFAULT_STAFF = [
-  { username: 'Beam', display_name: 'Beam', role: 'owner', pin: '1223' },
-  { username: 'staff', display_name: 'พนักงานหน้าร้าน', role: 'staff', pin: '2222' },
-  { username: 'kitchen', display_name: 'หัวหน้าครัว', role: 'kitchen', pin: '3333' },
+  {
+    username: 'Beam',
+    display_name: 'Beam',
+    role: 'owner',
+    pin: process.env.SEED_OWNER_PIN || '1223',
+  },
+  {
+    username: 'staff',
+    display_name: 'พนักงานหน้าร้าน',
+    role: 'staff',
+    pin: process.env.SEED_STAFF_PIN || '2222',
+  },
+  {
+    username: 'kitchen',
+    display_name: 'หัวหน้าครัว',
+    role: 'kitchen',
+    pin: process.env.SEED_KITCHEN_PIN || '3333',
+  },
 ];
 
 export function nowIso() {

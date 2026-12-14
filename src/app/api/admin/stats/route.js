@@ -6,11 +6,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const { errorResponse } = requireStaff(request);
+  const { staff, errorResponse } = await requireStaff(request);
   if (errorResponse) return errorResponse;
 
   try {
-    const stats = await getStore().getAdminStats();
+    const includeRevenue = staff.role === 'owner' || staff.role === 'staff';
+    const stats = await getStore().getAdminStats({ includeRevenue });
     return jsonNoStore(stats);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);

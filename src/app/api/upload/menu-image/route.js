@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
-  const { errorResponse } = requireStaff(request, ['owner']);
+  const { errorResponse } = await requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
   try {
@@ -18,6 +18,6 @@ export async function POST(request) {
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);
     console.error('[POST /api/upload/menu-image]', err);
-    return apiError(err?.message || 'ไม่สามารถอัปโหลดรูปเมนูได้', 500);
+    return apiError('ไม่สามารถอัปโหลดรูปเมนูได้', 500);
   }
 }

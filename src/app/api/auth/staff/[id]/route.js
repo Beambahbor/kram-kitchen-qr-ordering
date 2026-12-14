@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function DELETE(request, context) {
-  const { staff, errorResponse } = requireStaff(request, ['owner']);
+  const { staff, errorResponse } = await requireStaff(request, ['owner']);
   if (errorResponse) return errorResponse;
 
   try {

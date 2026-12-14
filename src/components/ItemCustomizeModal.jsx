@@ -10,6 +10,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   const [selectedByGroup, setSelectedByGroup] = useState({});
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     if (isOpen && item) {
@@ -40,6 +41,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
     setSelectedByGroup(defaults);
     setQuantity(1);
     setNote('');
+    setImgFailed(false);
   }, [item]);
 
   useEffect(() => {
@@ -83,13 +85,21 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   const unitPrice = Number(activeItem.price) + extraPrice;
   const totalPrice = unitPrice * quantity;
 
+  const missingRequiredGroup = (activeItem.options || []).find(
+    (group) => group.required && !(selectedByGroup[group.id]?.length > 0)
+  );
+
   const handleConfirm = () => {
+    if (missingRequiredGroup) return;
     onAdd(activeItem, flattenedOptions, quantity, note);
     onClose();
   };
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={activeItem.name}
       className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/65 pt-10 sm:p-4 touch-none ${
         closing ? 'animate-ios-backdrop-out pointer-events-none' : 'animate-ios-backdrop-in'
       }`}
@@ -117,14 +127,13 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
         </button>
 
         <div className="relative h-44 sm:h-52 bg-[#EFECE0] shrink-0">
-          {activeItem.image_url ? (
+          {activeItem.image_url && !imgFailed ? (
             <img
+              key={activeItem.image_url}
               src={activeItem.image_url}
               alt={activeItem.name}
               className="w-full h-full object-cover"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
+              onError={() => setImgFailed(true)}
             />
           ) : null}
         </div>
@@ -248,10 +257,13 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
           </div>
           <button
             type="button"
+            disabled={Boolean(missingRequiredGroup)}
             onClick={handleConfirm}
-            className="flex-1 btn-sailom h-11 px-5 rounded-[10px] font-display font-bold text-sm flex items-center justify-between cursor-pointer"
+            className="flex-1 btn-sailom h-11 px-5 rounded-[10px] font-display font-bold text-sm flex items-center justify-between cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >
-            <span>เพิ่มลงตะกร้า</span>
+            <span>
+              {missingRequiredGroup ? `กรุณาเลือก${missingRequiredGroup.label}` : 'เพิ่มลงตะกร้า'}
+            </span>
             <span className="tabular-nums">฿{totalPrice.toLocaleString()}</span>
           </button>
         </div>

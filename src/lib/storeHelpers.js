@@ -8,6 +8,14 @@ export class StoreError extends Error {
   }
 }
 
+export function parsePositiveIntId(raw, label = 'รหัสรายการ') {
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num <= 0 || num > 2147483647) {
+    throw new StoreError(`${label}ไม่ถูกต้อง`, 400);
+  }
+  return num;
+}
+
 export function normalizeMenuItem(row) {
   if (!row) return null;
   let options = row.options;
@@ -96,27 +104,93 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
       throw new StoreError(`ขออภัย เมนู "${menuItem.name}" หมดชั่วคราว`, 400);
     }
 
-    const quantity = Math.max(1, Number(reqItem.quantity) || 1);
+    const rawQty = Number(reqItem.quantity);
+    if (!Number.isInteger(rawQty) || rawQty < 1 || rawQty > 99) {
+      throw new StoreError(`จำนวนของ "${menuItem.name}" ต้องเป็นจำนวนเต็มระหว่าง 1 ถึง 99`, 400);
+    }
+    const quantity = rawQty;
     const selectedOptions = Array.isArray(reqItem.selected_options) ? reqItem.selected_options : [];
     const optionGroups = Array.isArray(menuItem.options) ? menuItem.options : [];
 
     let optionsExtraPrice = 0;
     const sanitizedOptions = [];
+    const selectedByGroup = new Map();
+
     for (const opt of selectedOptions) {
-      let matchedPrice = 0;
-      for (const group of optionGroups) {
-        const found = (group.choices || []).find((c) => c.label === opt.label);
-        if (found) {
-          matchedPrice = Number(found.price) || 0;
-          break;
+      const optLabel = String(opt?.label || '').trim();
+      const optGroupName = String(opt?.group || '').trim();
+      if (!optLabel) {
+        throw new StoreError(`ตัวเลือกเพิ่มเติมของ "${menuItem.name}" ไม่ถูกต้อง`, 400);
+      }
+
+      let matchedGroup = null;
+      let matchedChoice = null;
+
+      if (optGroupName) {
+        const targetGroup = optionGroups.find((g) => g.group === optGroupName);
+        if (targetGroup) {
+          const found = (targetGroup.choices || []).find((c) => c.label === optLabel);
+          if (found) {
+            matchedGroup = targetGroup;
+            matchedChoice = found;
+          }
         }
       }
+
+      if (!matchedChoice) {
+        for (const group of optionGroups) {
+          const found = (group.choices || []).find((c) => c.label === optLabel);
+          if (found) {
+            matchedGroup = group;
+            matchedChoice = found;
+            break;
+          }
+        }
+      }
+
+      if (!matchedGroup || !matchedChoice) {
+        throw new StoreError(
+          `ไม่พบตัวเลือก "${optLabel}" สำหรับเมนู "${menuItem.name}"`,
+          400
+        );
+      }
+
+      const groupKey = matchedGroup.group || '';
+      const chosenSet = selectedByGroup.get(groupKey) || new Set();
+      if (chosenSet.has(matchedChoice.label)) {
+        throw new StoreError(
+          `เลือกตัวเลือก "${matchedChoice.label}" ซ้ำในเมนู "${menuItem.name}"`,
+          400
+        );
+      }
+      if (matchedGroup.type === 'single' && chosenSet.size >= 1) {
+        throw new StoreError(
+          `หมวด "${groupKey}" ของเมนู "${menuItem.name}" เลือกได้เพียง 1 ตัวเลือก`,
+          400
+        );
+      }
+      chosenSet.add(matchedChoice.label);
+      selectedByGroup.set(groupKey, chosenSet);
+
+      const matchedPrice = Math.max(0, Number(matchedChoice.price) || 0);
       optionsExtraPrice += matchedPrice;
       sanitizedOptions.push({
-        group: opt.group || '',
-        label: opt.label,
+        group: groupKey,
+        label: matchedChoice.label,
         price: matchedPrice,
       });
+    }
+
+    for (const group of optionGroups) {
+      if (group.required) {
+        const chosenSet = selectedByGroup.get(group.group || '');
+        if (!chosenSet || chosenSet.size === 0) {
+          throw new StoreError(
+            `กรุณาเลือก "${group.group}" สำหรับเมนู "${menuItem.name}"`,
+            400
+          );
+        }
+      }
     }
 
     const unitPrice = Number(menuItem.price) + optionsExtraPrice;
@@ -154,13 +228,19 @@ export function formatOrderCode(num) {
 }
 
 export function generateQrToken() {
-  return crypto.randomBytes(6).toString('hex').toUpperCase();
+  return crypto.randomBytes(16).toString('hex').toUpperCase();
 }
 
 export function assertValidQrToken(table, qrToken) {
   const expected = String(table?.qr_token || '').trim().toUpperCase();
   const provided = String(qrToken || '').trim().toUpperCase();
-  if (!expected || !provided || provided !== expected) {
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const providedBuf = Buffer.from(provided, 'utf8');
+  const isValid =
+    expectedBuf.length > 0 &&
+    expectedBuf.length === providedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, providedBuf);
+  if (!isValid) {
     throw new StoreError(
       'คิวอาร์โค้ดหมดอายุหรือไม่ถูกต้อง กรุณาสแกนคิวอาร์โค้ดใบใหม่จากพนักงานที่โต๊ะครับ',
       403

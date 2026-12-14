@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request, context) {
-  const { staff, errorResponse } = requireStaff(request, ['owner', 'staff']);
+  const { staff, errorResponse } = await requireStaff(request, ['owner', 'staff']);
   if (errorResponse) return errorResponse;
 
   try {

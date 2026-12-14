@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function PATCH(request, context) {
-  const { errorResponse } = requireStaff(request, ['owner', 'staff', 'kitchen']);
+  const { errorResponse } = await requireStaff(request, ['owner', 'staff', 'kitchen']);
   if (errorResponse) return errorResponse;
 
   try {
