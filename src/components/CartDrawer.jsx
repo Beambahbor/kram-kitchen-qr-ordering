@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Plus, Minus, ShoppingBag, ChefHat, Trash2 } from 'lucide-react';
 import { useTableSession } from '@/context/TableSessionContext';
 import { api } from '@/lib/client';
+import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 
 export default function CartDrawer({
   isOpen,
@@ -28,6 +29,8 @@ export default function CartDrawer({
 
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
@@ -103,7 +106,7 @@ export default function CartDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
           {isStoreClosed && (
             <div className="p-3 rounded-[10px] bg-amber-100 border border-amber-300 text-amber-950 text-xs font-semibold">
               ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว กรุณาสอบถามพนักงานที่โต๊ะครับ

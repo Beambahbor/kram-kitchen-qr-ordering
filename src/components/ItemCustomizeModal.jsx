@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Minus, Check } from 'lucide-react';
+import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 
 export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   const [renderedItem, setRenderedItem] = useState(item);
@@ -51,6 +52,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   }, [isOpen, onClose]);
 
   const activeItem = item || renderedItem;
+  useBodyScrollLock(Boolean(activeItem));
   if (!activeItem) return null;
 
   const toggleChoice = (group, choice) => {
@@ -88,14 +90,14 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/65 pt-10 sm:p-4 ${
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061126]/65 pt-10 sm:p-4 touch-none ${
         closing ? 'animate-ios-backdrop-out pointer-events-none' : 'animate-ios-backdrop-in'
       }`}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full sm:max-w-lg bg-[#FAF8EC] text-[#0D1B36] rounded-t-[26px] sm:rounded-[24px] shadow-[0_28px_70px_-16px_rgba(3,10,28,0.72)] max-h-[85dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden ${
+        className={`relative w-full sm:max-w-lg bg-[#FAF8EC] text-[#0D1B36] rounded-t-[26px] sm:rounded-[24px] shadow-[0_28px_70px_-16px_rgba(3,10,28,0.72)] max-h-[85dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden touch-auto ${
           closing ? 'animate-ios-sheet-out' : 'animate-ios-sheet-in'
         }`}
       >
@@ -127,7 +129,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
           ) : null}
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-5 flex-1">
+        <div className="p-5 overflow-y-auto overscroll-contain space-y-5 flex-1">
           <div className="space-y-1.5">
             <div className="flex items-start justify-between gap-4">
               <h3 className="font-display font-extrabold text-xl text-[#0D1B36] leading-snug">

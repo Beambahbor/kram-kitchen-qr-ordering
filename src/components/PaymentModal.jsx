@@ -6,6 +6,7 @@ import { X, QrCode, CreditCard, Banknote, CheckCircle2, ShieldCheck, Clock, Star
 import { api } from '@/lib/client';
 import { SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
 import { useTableSession } from '@/context/TableSessionContext';
+import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 
 export default function PaymentModal({
   isOpen,
@@ -36,6 +37,8 @@ export default function PaymentModal({
     }, 1000);
     return () => clearInterval(timer);
   }, [isOpen]);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
