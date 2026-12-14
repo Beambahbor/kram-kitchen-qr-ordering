@@ -317,19 +317,6 @@ export function TableSessionProvider({ children }) {
       }}
     >
       {children}
-      {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-4 w-full max-w-md pointer-events-none">
-          <div
-            className={`px-4 py-3 rounded-[10px] shadow-xl text-sm font-semibold text-center border ${
-              toast.type === 'error'
-                ? 'bg-rose-700 text-white border-rose-500'
-                : 'bg-[#061126] text-white border-sky-400/40'
-            }`}
-          >
-            {toast.message}
-          </div>
-        </div>
-      )}
     </TableSessionContext.Provider>
   );
 }

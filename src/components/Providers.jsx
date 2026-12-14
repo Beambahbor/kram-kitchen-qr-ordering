@@ -15,13 +15,13 @@ function ToastBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-4 inset-x-4 sm:inset-x-auto sm:right-5 z-[60] flex justify-center sm:justify-end pointer-events-none"
+      className="fixed top-[72px] inset-x-3 sm:inset-x-auto sm:right-5 z-[60] flex justify-center sm:justify-end pointer-events-none"
     >
       <div
-        className={`animate-sheet-open pointer-events-auto max-w-sm px-4 py-2.5 rounded-[10px] shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 border ${
+        className={`animate-sheet-open pointer-events-auto max-w-sm px-4 py-2.5 rounded-[14px] shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 border ${
           isError
-            ? 'bg-rose-700 border-rose-500/40 text-white'
-            : 'bg-[#061126] border-sky-400/30 text-white'
+            ? 'bg-rose-700/95 border-rose-400/50 text-white'
+            : 'bg-[#061126]/95 border-sky-400/35 text-white'
         }`}
       >
         {isError ? (
@@ -29,7 +29,7 @@ function ToastBanner() {
         ) : (
           <Check className="w-4 h-4 shrink-0 text-sky-300" />
         )}
-        <span className="truncate">{toast.message}</span>
+        <span className="leading-snug">{toast.message}</span>
       </div>
     </div>
   );
