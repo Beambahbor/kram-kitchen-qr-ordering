@@ -370,7 +370,7 @@ export default function MenuPage() {
         {/* Hero: Pure Stacked Editorial Typography Left + Frameless Transparent Culinary Cutout Right */}
         <section className="pt-8 pb-10 sm:pt-12 sm:pb-14 grid grid-cols-1 md:grid-cols-12 items-center gap-6 md:gap-4">
           <div className="md:col-span-6 text-left">
-            <h1 className="font-display font-black text-white leading-[0.95] tracking-[-0.025em] text-[56px] sm:text-[72px] md:text-[68px] lg:text-[88px] whitespace-nowrap">
+            <h1 className="font-hero-display font-black text-white leading-[0.95] tracking-[-0.025em] text-[56px] sm:text-[72px] md:text-[68px] lg:text-[88px] whitespace-nowrap">
               ลมทะเล
               <br />
               รสจัดจ้าน
@@ -399,7 +399,7 @@ export default function MenuPage() {
 
         {/* Centered Statement + Quiet Liquid Glass Category Navigation */}
         <section id="menu-grid" className="scroll-mt-20 pt-2">
-          <h2 className="text-center font-display font-black text-white text-3xl sm:text-4xl lg:text-[44px] leading-[1.06] tracking-[-0.02em] [text-shadow:0_2px_12px_rgba(5,16,44,0.55)]">
+          <h2 className="text-center font-hero-display font-black text-white text-3xl sm:text-4xl lg:text-[44px] leading-[1.06] tracking-[-0.02em] [text-shadow:0_2px_12px_rgba(5,16,44,0.55)]">
             สดจากทะเลบางปู
             <br />
             ปรุงร้อนทุกจาน

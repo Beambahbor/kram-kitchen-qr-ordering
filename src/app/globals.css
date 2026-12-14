@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-ios: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Sukhumvit Set', var(--font-ios-latin), var(--font-ios-thai), sans-serif;
   --gulf-sky: #0ea5e9;
   --sea-azure: #0284c7;
   --coastal-cobalt: #1d4ed8;
@@ -19,7 +20,7 @@ html {
 }
 
 body {
-  font-family: var(--font-anuphan), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-ios);
   background-color: var(--twilight-navy);
   color: #ffffff;
   caret-color: var(--gulf-sky);
@@ -37,12 +38,17 @@ body {
 }
 
 h1, h2, h3, .font-display {
-  font-family: var(--font-kanit), var(--font-anuphan), sans-serif;
+  font-family: var(--font-ios);
+}
+
+/* Reserved exclusively for the two bold hero display headings */
+.font-hero-display {
+  font-family: var(--font-kanit), var(--font-ios);
 }
 
 .font-numeral,
 .tabular-nums {
-  font-family: var(--font-numeral), var(--font-anuphan), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-ios);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
