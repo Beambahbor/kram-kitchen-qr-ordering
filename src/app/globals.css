@@ -647,6 +647,43 @@ a {
   animation: sheetOpen 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* iOS-style spring notification banner entrance & exit */
+@keyframes iosToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.92);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosToastOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.94);
+  }
+}
+
+.animate-ios-toast-in {
+  animation: iosToastIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-ios-toast-out {
+  animation: iosToastOut 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: transform, opacity;
+}
+
 /* Hide opaque native page scrollbar gutter; replaced by thin sky-blue OverlayScrollbar */
 html {
   scrollbar-width: none;
