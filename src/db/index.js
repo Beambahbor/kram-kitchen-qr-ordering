@@ -11,7 +11,7 @@ function createPgClient() {
   // Disable prepared statements for Supabase PgBouncer Transaction Pooler (port 6543)
   return postgres(connectionString, {
     prepare: false,
-    max: 10,
+    max: 5,
     idle_timeout: 20,
     connect_timeout: 10,
   });

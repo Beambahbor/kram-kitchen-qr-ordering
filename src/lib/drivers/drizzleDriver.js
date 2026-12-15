@@ -56,7 +56,7 @@ const ALLOWED_SERVICE_CALL_TYPES = [
   'other',
 ];
 const ATTACH_CHUNK_SIZE = 500;
-const ANALYTICS_ORDER_LIMIT = 2000;
+const ANALYTICS_ORDER_LIMIT = 300;
 
 function validateRate(value, label) {
   const num = Number(value);
@@ -349,24 +349,8 @@ export const drizzleDriver = {
 
   async getTables({ includeTokens = false, includeFinancials = false } = {}) {
     const db = dbClient();
-
-    // Ensure every table has a QR token
-    const missing = await db
-      .select({ id: tables.id })
-      .from(tables)
-      .where(or(eq(tables.qr_token, ''), isNull(tables.qr_token)));
-
-    if (missing.length > 0) {
-      const ts = nowIso();
-      for (const row of missing) {
-        await db
-          .update(tables)
-          .set({ qr_token: generateQrToken(), qr_updated_at: ts })
-          .where(eq(tables.id, row.id));
-      }
-    }
-
     const showFinancials = includeFinancials || includeTokens;
+
     const [allTables, activeOrderRows] = await Promise.all([
       db.select().from(tables).orderBy(asc(tables.table_code)),
       showFinancials
@@ -380,6 +364,23 @@ export const drizzleDriver = {
             .where(and(eq(orders.session_closed, false), ne(orders.order_status, 'cancelled')))
         : Promise.resolve([]),
     ]);
+
+    // Backfill QR token only if any table row actually lacks one
+    const missing = allTables.filter((t) => !t.qr_token);
+    if (missing.length > 0) {
+      const ts = nowIso();
+      await Promise.all(
+        missing.map((row) => {
+          const nextToken = generateQrToken();
+          row.qr_token = nextToken;
+          row.qr_updated_at = ts;
+          return db
+            .update(tables)
+            .set({ qr_token: nextToken, qr_updated_at: ts })
+            .where(eq(tables.id, row.id));
+        })
+      );
+    }
 
     const statsByTable = new Map();
     for (const o of activeOrderRows) {
@@ -1219,7 +1220,7 @@ export const drizzleDriver = {
     });
   },
 
-  async getAdminStats({ includeRevenue = true } = {}) {
+  async getAdminStats({ includeRevenue = true, restaurant = null } = {}) {
     const db = dbClient();
     // Compute Bangkok day boundaries in UTC ISO format for index-friendly SQL aggregation
     const bangkokDateKey = getBangkokDateKey(new Date());
@@ -1245,7 +1246,7 @@ export const drizzleDriver = {
           pending_service_calls: sql`COUNT(*) FILTER (WHERE ${serviceCalls.status} = 'pending')::int`,
         })
         .from(serviceCalls),
-      this.getRestaurant(),
+      restaurant ? Promise.resolve(restaurant) : this.getRestaurant(),
     ]);
 
     const todayOrders = Number(orderAgg?.today_orders || 0);
@@ -1279,36 +1280,48 @@ export const drizzleDriver = {
     return db.select().from(orderAuditLogs).orderBy(desc(orderAuditLogs.id)).limit(40);
   },
 
-  async getAdminDashboard({ staffRole, historyStatus = 'all', historySearch = '' }) {
+  async getAdminDashboard({
+    staffRole,
+    tab = 'all',
+    historyStatus = 'all',
+    historySearch = '',
+  }) {
     const canManageTables = staffRole === 'owner' || staffRole === 'staff';
     const isOwner = staffRole === 'owner';
+    const fetchAll = !tab || tab === 'all';
 
-    const [stats, activeOrders, pendingCalls, allTables, menu, restaurant] = await Promise.all([
-      this.getAdminStats({ includeRevenue: canManageTables }),
+    // Core lightweight queries always needed for header/KPI/kitchen alerts
+    const [restaurant, activeOrders, pendingCalls] = await Promise.all([
+      this.getRestaurant(),
       this.getOrders({ activeOnly: true }),
       this.getServiceCalls('pending'),
-      this.getTables({ includeTokens: canManageTables, includeFinancials: canManageTables }),
-      this.getMenu(),
-      this.getRestaurant(),
     ]);
 
-    const [historyOrders, analytics, staffList] = await Promise.all([
-      canManageTables ? this.getOrders({ status: historyStatus, search: historySearch }) : [],
-      canManageTables ? this.getAdminAnalytics() : null,
-      isOwner ? this.getStaffUsers() : [],
+    const [stats, allTables, menu, historyOrders, analytics, staffList] = await Promise.all([
+      this.getAdminStats({ includeRevenue: canManageTables, restaurant }),
+      fetchAll || tab === 'tables'
+        ? this.getTables({ includeTokens: canManageTables, includeFinancials: canManageTables })
+        : Promise.resolve(undefined),
+      fetchAll || tab === 'menu' ? this.getMenu() : Promise.resolve(undefined),
+      canManageTables && (fetchAll || tab === 'history')
+        ? this.getOrders({ status: historyStatus, search: historySearch })
+        : Promise.resolve(undefined),
+      canManageTables && (fetchAll || tab === 'analytics')
+        ? this.getAdminAnalytics()
+        : Promise.resolve(undefined),
+      isOwner && (fetchAll || tab === 'staff') ? this.getStaffUsers() : Promise.resolve(undefined),
     ]);
 
     return {
       stats,
       activeOrders,
       serviceCalls: pendingCalls,
-      tables: allTables,
-      categories: menu.categories,
-      menuItems: menu.items,
+      ...(allTables !== undefined ? { tables: allTables } : {}),
+      ...(menu !== undefined ? { categories: menu.categories, menuItems: menu.items } : {}),
       restaurant,
-      historyOrders,
-      analytics,
-      staffUsers: staffList,
+      ...(historyOrders !== undefined ? { historyOrders } : {}),
+      ...(analytics !== undefined ? { analytics } : {}),
+      ...(staffList !== undefined ? { staffUsers: staffList } : {}),
       storageBackend: 'supabase-drizzle',
       serverTime: nowIso(),
     };

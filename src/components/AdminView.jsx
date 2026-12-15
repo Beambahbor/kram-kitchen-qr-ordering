@@ -160,6 +160,7 @@ export default function AdminPage() {
   const soundEnabledRef = useRef(true);
   const requestSeqRef = useRef(0);
   const abortControllerRef = useRef(null);
+  const skipInitialLoadRef = useRef(false);
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -217,17 +218,93 @@ export default function AdminPage() {
     setSyncing(false);
   }, []);
 
-  // Verify existing HttpOnly staff session cookie on mount
+  const applyDashboardPayload = useCallback((data, activeStaff) => {
+    const activeO = data.activeOrders || [];
+    const sc = data.serviceCalls || [];
+
+    // Reliable new-order & service-call chime based on unseen IDs
+    const activeReceivedIds = new Set(
+      activeO.filter((o) => o.order_status === 'received').map((o) => o.id)
+    );
+    const pendingCallIds = new Set(sc.map((c) => c.id));
+
+    if (seenOrderIdsRef.current !== null && seenCallIdsRef.current !== null) {
+      let hasNewOrder = false;
+      for (const id of activeReceivedIds) {
+        if (!seenOrderIdsRef.current.has(id)) {
+          hasNewOrder = true;
+          break;
+        }
+      }
+      let hasNewCall = false;
+      for (const id of pendingCallIds) {
+        if (!seenCallIdsRef.current.has(id)) {
+          hasNewCall = true;
+          break;
+        }
+      }
+      if (soundEnabledRef.current && (hasNewOrder || hasNewCall)) {
+        playKitchenChime();
+      }
+    }
+    seenOrderIdsRef.current = activeReceivedIds;
+    seenCallIdsRef.current = pendingCallIds;
+
+    setStats(data.stats || null);
+    setOrders(activeO);
+    setServiceCalls(sc);
+    if (data.tables !== undefined) {
+      setTables(data.tables || []);
+    }
+    if (data.categories !== undefined) {
+      setCategories(data.categories || []);
+      setNewMenu((prev) => ({
+        ...prev,
+        category_id:
+          prev.category_id || (data.categories?.[0]?.id ? String(data.categories[0].id) : ''),
+      }));
+    }
+    if (data.menuItems !== undefined) {
+      setMenuItems(data.menuItems || []);
+    }
+    if (!settingsDirtyRef.current && data.restaurant) {
+      setSettings(data.restaurant);
+    }
+    const role = activeStaff?.role;
+    if (role === 'owner' || role === 'staff') {
+      if (data.historyOrders !== undefined) setAllOrders(data.historyOrders || []);
+      if (data.analytics !== undefined) setAnalytics(data.analytics || null);
+    } else {
+      setAllOrders([]);
+      setAnalytics(null);
+    }
+    if (role === 'owner') {
+      if (data.staffUsers !== undefined) setStaffUsers(data.staffUsers || []);
+    } else {
+      setStaffUsers([]);
+    }
+    setLastSyncedAt(data.serverTime || new Date().toISOString());
+  }, []);
+
+  // Verify HttpOnly session AND hydrate initial kitchen data in a single round-trip
   useEffect(() => {
     setStaffToken('');
     api
-      .staffMe()
-      .then((res) => setStaff(res.staff))
+      .getAdminDashboard({ tab: 'kitchen' })
+      .then((res) => {
+        if (res.staff) {
+          skipInitialLoadRef.current = true;
+          setStaff(res.staff);
+          applyDashboardPayload(res, res.staff);
+        } else {
+          setStaff(null);
+        }
+      })
       .catch(() => {
         setStaff(null);
       })
       .finally(() => setAuthChecking(false));
-  }, []);
+  }, [applyDashboardPayload]);
 
   const handleLogout = useCallback(async () => {
     try {
@@ -257,6 +334,7 @@ export default function AdminPage() {
       try {
         const data = await api.getAdminDashboard(
           {
+            tab: activeTab,
             historyStatus,
             historySearch: debouncedHistorySearch,
           },
@@ -264,65 +342,7 @@ export default function AdminPage() {
         );
 
         if (reqSeq !== requestSeqRef.current) return;
-
-        const activeO = data.activeOrders || [];
-        const sc = data.serviceCalls || [];
-
-        // Reliable new-order & service-call chime based on unseen IDs
-        const activeReceivedIds = new Set(
-          activeO.filter((o) => o.order_status === 'received').map((o) => o.id)
-        );
-        const pendingCallIds = new Set(sc.map((c) => c.id));
-
-        if (seenOrderIdsRef.current !== null && seenCallIdsRef.current !== null) {
-          let hasNewOrder = false;
-          for (const id of activeReceivedIds) {
-            if (!seenOrderIdsRef.current.has(id)) {
-              hasNewOrder = true;
-              break;
-            }
-          }
-          let hasNewCall = false;
-          for (const id of pendingCallIds) {
-            if (!seenCallIdsRef.current.has(id)) {
-              hasNewCall = true;
-              break;
-            }
-          }
-          if (soundEnabledRef.current && (hasNewOrder || hasNewCall)) {
-            playKitchenChime();
-          }
-        }
-        seenOrderIdsRef.current = activeReceivedIds;
-        seenCallIdsRef.current = pendingCallIds;
-
-        setStats(data.stats || null);
-        setOrders(activeO);
-        setServiceCalls(sc);
-        setTables(data.tables || []);
-        setCategories(data.categories || []);
-        setMenuItems(data.menuItems || []);
-        if (!settingsDirtyRef.current && data.restaurant) {
-          setSettings(data.restaurant);
-        }
-        setNewMenu((prev) => ({
-          ...prev,
-          category_id:
-            prev.category_id || (data.categories?.[0]?.id ? String(data.categories[0].id) : ''),
-        }));
-        if (staff.role === 'owner' || staff.role === 'staff') {
-          setAllOrders(data.historyOrders || []);
-          setAnalytics(data.analytics || null);
-        } else {
-          setAllOrders([]);
-          setAnalytics(null);
-        }
-        if (staff.role === 'owner') {
-          setStaffUsers(data.staffUsers || []);
-        } else {
-          setStaffUsers([]);
-        }
-        setLastSyncedAt(data.serverTime || new Date().toISOString());
+        applyDashboardPayload(data, staff);
       } catch (err) {
         if (err?.name === 'AbortError' || reqSeq !== requestSeqRef.current) return;
         if (err.status === 401) {
@@ -337,16 +357,20 @@ export default function AdminPage() {
         }
       }
     },
-    [staff, historyStatus, debouncedHistorySearch, resetSessionState]
+    [staff, activeTab, historyStatus, debouncedHistorySearch, applyDashboardPayload, resetSessionState]
   );
 
   useEffect(() => {
     if (!staff) return;
-    loadAll({ force: true });
+    if (skipInitialLoadRef.current) {
+      skipInitialLoadRef.current = false;
+    } else {
+      loadAll({ force: true });
+    }
     let lastFocusSync = 0;
     const timer = setInterval(() => {
       if (!document.hidden) loadAll();
-    }, 3000);
+    }, 5000);
     const clock = setInterval(() => setClockTick((n) => n + 1), 30000);
     const onFocus = () => {
       const now = Date.now();
