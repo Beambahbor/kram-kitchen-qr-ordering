@@ -17,14 +17,14 @@ export function setStaffToken() {
 }
 
 async function request(path, options = {}) {
-  const { auth = false, headers = {}, ...rest } = options;
+  const { auth = false, publicCache = false, headers = {}, ...rest } = options;
 
   const res = await fetch(`${API_BASE}${path}`, {
-    cache: 'no-store',
+    cache: publicCache ? 'default' : 'no-store',
     credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
-      'Cache-Control': 'no-cache',
+      ...(publicCache ? {} : { 'Cache-Control': 'no-cache' }),
       ...headers,
     },
     ...rest,
@@ -52,12 +52,12 @@ export const api = {
     request(`/auth/staff/${id}`, { method: 'DELETE', auth: true }),
 
   // Restaurant & Menu
-  getRestaurant: () => request('/restaurant'),
+  getRestaurant: () => request('/restaurant', { publicCache: true }),
   updateRestaurant: (payload) =>
     request('/restaurant', { method: 'PUT', auth: true, body: JSON.stringify(payload) }),
   getMenu: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
-    return request(`/menu${qs ? `?${qs}` : ''}`);
+    return request(`/menu${qs ? `?${qs}` : ''}`, { publicCache: !qs });
   },
   createMenuItem: (payload) =>
     request('/menu', { method: 'POST', auth: true, body: JSON.stringify(payload) }),

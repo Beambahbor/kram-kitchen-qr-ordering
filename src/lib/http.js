@@ -16,6 +16,15 @@ export function jsonNoStore(data, init = {}) {
   });
 }
 
+export function jsonCached(data, { maxAge = 15, swr = 60, status = 200 } = {}) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      'Cache-Control': `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=${swr}`,
+    },
+  });
+}
+
 export function apiError(message, status = 400) {
   return jsonNoStore({ error: message }, { status });
 }

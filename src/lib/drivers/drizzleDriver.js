@@ -184,11 +184,6 @@ export const drizzleDriver = {
 
   async getMenu({ category, search, includeUnavailable } = {}) {
     const db = dbClient();
-    const catRows = await db
-      .select()
-      .from(categories)
-      .orderBy(asc(categories.sort_order), asc(categories.id));
-
     const conditions = [];
     if (category && category !== 'all') {
       conditions.push(
@@ -224,8 +219,14 @@ export const drizzleDriver = {
       .from(menuItems)
       .innerJoin(categories, eq(categories.id, menuItems.category_id));
 
-    const itemRows = await (conditions.length ? baseQuery.where(and(...conditions)) : baseQuery)
-      .orderBy(desc(menuItems.is_popular), asc(categories.sort_order), asc(menuItems.id));
+    const [catRows, itemRows] = await Promise.all([
+      db.select().from(categories).orderBy(asc(categories.sort_order), asc(categories.id)),
+      (conditions.length ? baseQuery.where(and(...conditions)) : baseQuery).orderBy(
+        desc(menuItems.is_popular),
+        asc(categories.sort_order),
+        asc(menuItems.id)
+      ),
+    ]);
 
     return {
       categories: catRows,

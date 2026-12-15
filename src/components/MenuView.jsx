@@ -51,12 +51,12 @@ function DishImage({ src, alt, className, eager = false }) {
   );
 }
 
-export default function MenuPage() {
+export default function MenuPage({ initialMenu = null, initialRestaurant = null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const searchInputRef = useRef(null);
   const {
-    restaurant,
+    restaurant: contextRestaurant,
     tableCode,
     qrToken,
     isTableVerified,
@@ -72,13 +72,14 @@ export default function MenuPage() {
     showToast,
   } = useTableSession();
 
-  const [categories, setCategories] = useState([]);
-  const [items, setItems] = useState([]);
+  const restaurant = contextRestaurant || initialRestaurant;
+  const [categories, setCategories] = useState(() => initialMenu?.categories || []);
+  const [items, setItems] = useState(() => initialMenu?.items || []);
   const [activeCat, setActiveCat] = useState('all');
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [showAllMenu, setShowAllMenu] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialMenu);
 
   const [selectedItem, setSelectedItem] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -115,7 +116,9 @@ export default function MenuPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    if (!initialMenu) {
+      setLoading(true);
+    }
     api
       .getMenu()
       .then((data) => {
@@ -124,7 +127,7 @@ export default function MenuPage() {
         setItems(data.items || []);
       })
       .catch((err) => {
-        if (active) showToast(err.message, 'error');
+        if (active && !initialMenu) showToast(err.message, 'error');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -132,7 +135,7 @@ export default function MenuPage() {
     return () => {
       active = false;
     };
-  }, [showToast]);
+  }, [initialMenu, showToast]);
 
   useEffect(() => {
     if (searchOpen && searchInputRef.current) {
@@ -253,7 +256,7 @@ export default function MenuPage() {
               className="min-w-0 cursor-pointer rounded-[6px] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               <img
-                src="/sailom-sign-logo.png"
+                src="/sailom-sign-logo.webp"
                 alt="สายลม บางปู"
                 className="h-6 min-[390px]:h-7 sm:h-9 w-auto max-w-[104px] min-[390px]:max-w-[124px] sm:max-w-none object-contain block rounded-[5px] shadow-[0_3px_12px_rgba(6,17,38,0.45)] ring-1 ring-white/20"
                 loading="eager"
@@ -394,10 +397,11 @@ export default function MenuPage() {
               className="w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
             >
               <img
-                src="/hero-sailom.png"
+                src="/hero-sailom.webp"
                 alt="ผัดไทยกุ้งแม่น้ำย่างมันเยิ้ม จานซิกเนเจอร์ร้านสายลม บางปู"
                 className="w-full h-auto object-contain drop-shadow-[0_14px_20px_rgba(4,12,30,0.52)] sm:drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
                 loading="eager"
+                fetchPriority="high"
                 decoding="async"
               />
             </button>

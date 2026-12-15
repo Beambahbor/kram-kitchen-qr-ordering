@@ -60,7 +60,7 @@ export default function StaffLoginView({ onLoginSuccess }) {
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <img
-              src="/sailom-sign-logo.png"
+              src="/sailom-sign-logo.webp"
               alt="สายลม บางปู"
               className="h-7 w-auto rounded-[5px] shadow-[0_3px_10px_rgba(6,17,38,0.45)] ring-1 ring-white/20"
             />

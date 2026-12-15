@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { jsonNoStore, apiError } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
@@ -13,6 +14,8 @@ export async function PUT(request, context) {
     const { id } = await context.params;
     const body = await request.json().catch(() => ({}));
     const updated = await getStore().updateMenuItem(Number(id), body);
+    revalidatePath('/');
+    revalidatePath('/menu');
     return jsonNoStore(updated);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);
@@ -28,6 +31,8 @@ export async function DELETE(request, context) {
   try {
     const { id } = await context.params;
     const result = await getStore().deleteMenuItem(Number(id));
+    revalidatePath('/');
+    revalidatePath('/menu');
     return jsonNoStore(result);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);
