@@ -491,19 +491,19 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
             )}
           </div>
 
-          {/* Signature 3-Column iPhone iOS 26 Liquid Glass Dish Cards */}
+          {/* Signature 3-Column Crisp White Dish Cards */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="h-72 rounded-[26px] card-liquid-glass opacity-65 animate-pulse" />
+                <div key={n} className="h-72 rounded-[26px] bg-white/85 shadow-lg animate-pulse" />
               ))}
             </div>
           ) : displayedItems.length === 0 ? (
-            <div className="card-liquid-glass rounded-[26px] p-10 text-center space-y-3">
-              <p className="font-display font-bold text-lg text-white drop-shadow-[0_1px_2px_rgba(3,10,28,0.45)]">
+            <div className="rounded-[26px] bg-white text-[#0D1B36] p-10 text-center space-y-3 shadow-[0_18px_40px_-16px_rgba(3,10,28,0.42)]">
+              <p className="font-display font-bold text-lg text-[#0D1B36]">
                 ไม่พบเมนูที่ตรงกับคำค้นหา
               </p>
-              <p className="text-sm text-white/85">
+              <p className="text-sm text-[#4B5870]">
                 ลองเปลี่ยนคำค้นหาหรือกลับไปดูเมนูทั้งหมดของร้าน
               </p>
               <button
@@ -512,7 +512,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                   setSearch('');
                   setActiveCat('all');
                 }}
-                className="px-5 py-2.5 rounded-full bg-white text-[#061533] hover:bg-sky-50 text-xs font-display font-bold cursor-pointer shadow-md transition"
+                className="px-5 py-2.5 rounded-full btn-sailom text-xs font-display font-bold cursor-pointer shadow-md transition"
               >
                 แสดงเมนูทั้งหมด
               </button>
@@ -528,17 +528,19 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                     <article
                       key={item.id}
                       aria-disabled={unavailable || undefined}
-                      className={`card-liquid-glass rounded-[26px] p-4 sm:p-5 pb-5 sm:pb-6 flex flex-col items-center text-center ${
-                        unavailable ? 'opacity-60 cursor-not-allowed' : 'group'
+                      className={`rounded-[26px] bg-white text-[#0D1B36] border border-white/80 shadow-[0_18px_40px_-16px_rgba(3,10,28,0.42),0_4px_12px_rgba(3,10,28,0.14)] p-4 sm:p-5 pb-5 sm:pb-6 flex flex-col items-center text-center transition duration-200 ${
+                        unavailable
+                          ? 'opacity-65 cursor-not-allowed'
+                          : 'group hover:-translate-y-1 hover:shadow-[0_24px_48px_-16px_rgba(3,10,28,0.5)]'
                       }`}
                     >
-                      <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-[#061126]/30 ring-1 ring-white/35 shadow-[0_10px_24px_-10px_rgba(3,10,28,0.5)] mb-4">
+                      <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-[#EFECE0] ring-1 ring-[#E4E0CC]/80 shadow-[0_6px_16px_-8px_rgba(6,17,38,0.22)] mb-4">
                         <button
                           type="button"
                           disabled={unavailable}
                           onClick={() => !unavailable && setSelectedItem(item)}
                           aria-label={`ดูรายละเอียดและสั่ง ${item.name}`}
-                          className="w-full h-full block p-0 border-0 bg-transparent cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                          className="w-full h-full block p-0 border-0 bg-transparent cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7]"
                         >
                           <DishImage
                             src={item.image_url}
@@ -550,14 +552,14 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
 
                         {unavailable ? (
                           <div className="absolute inset-0 bg-[#061126]/65 flex items-center justify-center pointer-events-none">
-                            <span className="px-3.5 py-1 rounded-full bg-white/90 text-[#051229] font-display font-bold text-xs shadow">
+                            <span className="px-3.5 py-1 rounded-full bg-white/95 text-[#051229] font-display font-bold text-xs shadow">
                               หมดชั่วคราว
                             </span>
                           </div>
                         ) : (
                           <div className="absolute bottom-2.5 right-2.5 z-10">
                             {inCartQty > 0 ? (
-                              <div className="inline-flex items-center rounded-full bg-[#061126]/82 ring-1 ring-white/40 text-white p-0.5 shadow-lg">
+                              <div className="inline-flex items-center rounded-full bg-[#061126]/88 ring-1 ring-white/40 text-white p-0.5 shadow-lg">
                                 <button
                                   type="button"
                                   onClick={(e) => handleQuickMinus(e, item)}
@@ -583,7 +585,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                                 type="button"
                                 onClick={(e) => handleQuickPlus(e, item)}
                                 aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
-                                className="w-8 h-8 rounded-full bg-[#061126]/78 hover:bg-white hover:text-[#061533] ring-1 ring-white/45 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-[#061126]/85 hover:bg-[#1D4ED8] ring-1 ring-white/45 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
                               >
                                 <Plus className="w-4 h-4 stroke-[2.5]" />
                               </button>
@@ -596,20 +598,20 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                         type="button"
                         disabled={unavailable}
                         onClick={() => !unavailable && setSelectedItem(item)}
-                        className="w-full flex flex-col items-center text-center bg-transparent border-0 p-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-[12px]"
+                        className="w-full flex flex-col items-center text-center bg-transparent border-0 p-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] rounded-[12px]"
                       >
-                        <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-white leading-snug tracking-[-0.01em] line-clamp-1 [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.72)]">
+                        <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-[#0D1B36] leading-snug tracking-[-0.01em] line-clamp-1">
                           {item.name}
                         </h3>
 
-                        <p className="mt-1.5 font-numeral font-bold text-[19px] text-[#E0F7FF] leading-none tracking-[-0.015em] [text-shadow:0_1px_2px_rgba(3,10,28,0.92),0_2px_8px_rgba(3,10,28,0.75)]">
-                          <span className="font-sans text-[12px] font-bold text-white/95 mr-0.5 align-[0.16em]">
+                        <p className="mt-1.5 font-numeral font-bold text-[19px] text-[#0369A1] leading-none tracking-[-0.015em]">
+                          <span className="font-sans text-[12px] font-bold text-[#0369A1]/80 mr-0.5 align-[0.16em]">
                             ฿
                           </span>
                           {Number(item.price).toLocaleString()}
                         </p>
 
-                        <p className="text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch] [text-shadow:0_1px_2px_rgba(3,10,28,0.9),0_2px_6px_rgba(3,10,28,0.68)]">
+                        <p className="text-[13px] font-normal text-[#4B5870] mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch]">
                           {item.description}
                         </p>
                       </button>
