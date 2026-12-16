@@ -48,6 +48,8 @@ export const api = {
   getStaffUsers: () => request('/auth/staff', { auth: true }),
   createStaffUser: (payload) =>
     request('/auth/staff', { method: 'POST', auth: true, body: JSON.stringify(payload) }),
+  updateStaffPassword: (id, payload) =>
+    request(`/auth/staff/${id}`, { method: 'PATCH', auth: true, body: JSON.stringify(payload) }),
   deleteStaffUser: (id) =>
     request(`/auth/staff/${id}`, { method: 'DELETE', auth: true }),
 

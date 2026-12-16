@@ -13,7 +13,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "node scripts/seed.mjs"
+    "db:seed": "node scripts/seed.mjs",
+    "db:reset-staff": "node scripts/reset-staff.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

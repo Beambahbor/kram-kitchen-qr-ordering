@@ -2,49 +2,37 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Delete, ArrowLeft } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/client';
 import CoastalBeachBackdrop from '@/components/CoastalBeachBackdrop';
 
 export default function StaffLoginView({ onLoginSuccess }) {
   const router = useRouter();
   const [username, setUsername] = useState('');
-  const [pin, setPin] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const submitLogin = async (targetUser = username, targetPin = pin) => {
-    if (!targetPin.trim() || loading) return;
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    const cleanUser = username.trim();
+    if (!cleanUser || !password || loading) return;
+
     setError('');
     setLoading(true);
     try {
       const res = await api.staffLogin({
-        username: targetUser.trim(),
-        pin: targetPin.trim(),
+        username: cleanUser,
+        password,
       });
       onLoginSuccess(res.staff);
     } catch (err) {
       setError(err.message);
-      setPin('');
+      setPassword('');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDigit = (digit) => {
-    if (pin.length >= 6 || loading) return;
-    const next = pin + digit;
-    setPin(next);
-    setError('');
-  };
-
-  const handleBackspace = () => {
-    setPin((p) => p.slice(0, -1));
-  };
-
-  const handleFormSubmit = (e) => {
-    e.preventDefault();
-    submitLogin();
   };
 
   return (
@@ -72,7 +60,7 @@ export default function StaffLoginView({ onLoginSuccess }) {
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md sheet-liquid-glass rounded-[28px] p-6 sm:p-7 space-y-5">
+        <div className="w-full max-w-md sheet-liquid-glass rounded-[28px] p-6 sm:p-8 space-y-6">
           <div className="text-center space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/30 text-[#7DD3FC] flex items-center justify-center mx-auto shadow-inner">
               <Lock className="w-5 h-5" />
@@ -81,7 +69,7 @@ export default function StaffLoginView({ onLoginSuccess }) {
               เข้าสู่ระบบหลังบ้าน
             </h1>
             <p className="text-xs sm:text-sm text-sky-100/85">
-              กรอกชื่อผู้ใช้และรหัส PIN พนักงานเพื่อเข้าใช้งาน
+              กรอกชื่อผู้ใช้และรหัสผ่านพนักงานเพื่อเข้าใช้งาน
             </p>
           </div>
 
@@ -91,70 +79,60 @@ export default function StaffLoginView({ onLoginSuccess }) {
                 htmlFor="staff-username"
                 className="block text-xs font-semibold text-sky-100/90 mb-1.5"
               >
-                ชื่อผู้ใช้ (เว้นว่างได้หากใช้ PIN ประจำตัว)
+                ชื่อผู้ใช้ (Username)
               </label>
-              <input
-                id="staff-username"
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="กรอกชื่อผู้ใช้พนักงาน"
-                className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#061533]/55 border border-white/25 focus:border-[#7DD3FC] outline-none text-sm text-white placeholder:text-sky-200/50 transition"
-              />
+              <div className="relative">
+                <User className="w-4 h-4 text-sky-200/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="staff-username"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="กรอกชื่อผู้ใช้พนักงาน"
+                  className="w-full pl-10 pr-3.5 py-3 rounded-[12px] bg-[#061533]/55 border border-white/25 focus:border-[#7DD3FC] outline-none text-sm text-white placeholder:text-sky-200/50 transition"
+                />
+              </div>
             </div>
 
             <div>
-              <label htmlFor="staff-pin" className="block text-xs font-semibold text-sky-100/90 mb-1.5">
-                รหัส PIN 4–6 หลัก
+              <label
+                htmlFor="staff-password"
+                className="block text-xs font-semibold text-sky-100/90 mb-1.5"
+              >
+                รหัสผ่าน (Password)
               </label>
-              <input
-                id="staff-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                autoComplete="current-password"
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="••••"
-                className="w-full px-3.5 py-3 rounded-[12px] bg-[#061533]/55 border border-white/25 focus:border-[#7DD3FC] outline-none text-center text-xl tracking-[0.5em] font-numeral font-bold text-[#7DD3FC] placeholder:text-sky-200/40 transition"
-              />
-            </div>
-
-            {/* Touch-friendly iOS Liquid Glass PIN Keypad */}
-            <div className="grid grid-cols-3 gap-2.5">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+              <div className="relative">
+                <Lock className="w-4 h-4 text-sky-200/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="staff-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="กรอกรหัสผ่านพนักงาน"
+                  className="w-full pl-10 pr-11 py-3 rounded-[12px] bg-[#061533]/55 border border-white/25 focus:border-[#7DD3FC] outline-none text-sm text-white placeholder:text-sky-200/50 transition"
+                />
                 <button
-                  key={d}
                   type="button"
-                  onClick={() => handleDigit(d)}
-                  className="tile-liquid-glass h-12 rounded-[14px] font-numeral font-semibold text-lg text-white cursor-pointer"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-sky-200/75 hover:text-white hover:bg-white/10 transition cursor-pointer"
                 >
-                  {d}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setPin('')}
-                className="tile-liquid-glass h-12 rounded-[14px] text-xs font-display font-bold text-sky-100/85 cursor-pointer"
-              >
-                ล้าง
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDigit('0')}
-                className="tile-liquid-glass h-12 rounded-[14px] font-numeral font-semibold text-lg text-white cursor-pointer"
-              >
-                0
-              </button>
-              <button
-                type="button"
-                onClick={handleBackspace}
-                aria-label="ลบตัวเลข"
-                className="tile-liquid-glass h-12 rounded-[14px] text-sky-100/90 flex items-center justify-center cursor-pointer"
-              >
-                <Delete className="w-4 h-4" />
-              </button>
+              </div>
             </div>
 
             {error && (
@@ -168,7 +146,7 @@ export default function StaffLoginView({ onLoginSuccess }) {
 
             <button
               type="submit"
-              disabled={loading || pin.length < 4}
+              disabled={loading || !username.trim() || !password}
               className="w-full py-3 rounded-[14px] bg-white hover:bg-sky-50 text-[#061533] font-display font-extrabold text-sm shadow-lg transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {loading ? 'กำลังตรวจสอบสิทธิ์...' : 'เข้าสู่ระบบพนักงาน'}

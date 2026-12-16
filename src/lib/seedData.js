@@ -1,4 +1,4 @@
-import { hashPin } from './pinHash.js';
+import { hashPassword } from './passwordHash.js';
 import { generateQrToken } from './storeHelpers.js';
 
 export const DEFAULT_RESTAURANT = {
@@ -350,19 +350,19 @@ export const DEFAULT_STAFF = [
     username: 'Beam',
     display_name: 'Beam',
     role: 'owner',
-    pin: process.env.SEED_OWNER_PIN || '1223',
+    password: process.env.SEED_OWNER_PASSWORD || 'SailomOwner1',
   },
   {
     username: 'staff',
     display_name: 'พนักงานหน้าร้าน',
     role: 'staff',
-    pin: process.env.SEED_STAFF_PIN || '2222',
+    password: process.env.SEED_STAFF_PASSWORD || 'SailomStaff1',
   },
   {
     username: 'kitchen',
     display_name: 'หัวหน้าครัว',
     role: 'kitchen',
-    pin: process.env.SEED_KITCHEN_PIN || '3333',
+    password: process.env.SEED_KITCHEN_PASSWORD || 'SailomChef1',
   },
 ];
 
@@ -429,7 +429,7 @@ export function createInitialBlobState() {
     username: s.username,
     display_name: s.display_name,
     role: s.role,
-    pin_hash: hashPin(s.pin),
+    password_hash: hashPassword(s.password),
     is_active: true,
     created_at: createdAt,
   }));
