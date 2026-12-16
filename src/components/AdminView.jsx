@@ -602,6 +602,62 @@ export default function AdminPage() {
     kitchenFilter === 'all' ? true : o.order_status === kitchenFilter
   );
 
+  // Build high-priority pending payment list (never dismissed until staff confirms payment)
+  const pendingPaymentTables = (() => {
+    if (!canManageTables) return [];
+    const byTable = new Map();
+    for (const o of orders) {
+      if (o.order_status === 'cancelled' || o.payment_status === 'paid') continue;
+      const cur = byTable.get(o.table_code) || {
+        table_code: o.table_code,
+        unpaid_total: 0,
+        order_count: 0,
+        payment_method: 'unpaid',
+        note: '',
+        requested: false,
+      };
+      cur.unpaid_total += Number(o.total_amount || 0);
+      cur.order_count += 1;
+      if (o.payment_method && o.payment_method !== 'unpaid') {
+        cur.payment_method = o.payment_method;
+        cur.requested = true;
+      }
+      byTable.set(o.table_code, cur);
+    }
+    for (const call of serviceCalls) {
+      if (call.request_type !== 'check_bill') continue;
+      const cur = byTable.get(call.table_code) || {
+        table_code: call.table_code,
+        unpaid_total: 0,
+        order_count: 0,
+        payment_method: 'promptpay',
+        note: '',
+        requested: true,
+      };
+      cur.requested = true;
+      if (call.note) cur.note = call.note;
+      if (cur.payment_method === 'unpaid') {
+        cur.payment_method = call.note?.includes('เงินสด')
+          ? 'cash'
+          : call.note?.includes('บัตร')
+            ? 'credit_card'
+            : 'promptpay';
+      }
+      byTable.set(call.table_code, cur);
+    }
+    return Array.from(byTable.values())
+      .filter((entry) => entry.requested && entry.unpaid_total > 0)
+      .map((entry) => ({
+        ...entry,
+        unpaid_total: Math.ceil(entry.unpaid_total),
+        payment_method: entry.payment_method === 'unpaid' ? 'promptpay' : entry.payment_method,
+      }));
+  })();
+
+  const nonBillServiceCalls = canManageTables
+    ? serviceCalls.filter((c) => c.request_type !== 'check_bill')
+    : serviceCalls;
+
   const tabs = [
     {
       id: 'kitchen',
@@ -802,6 +858,59 @@ export default function AdminPage() {
           </div>
         </div>
 
+        {/* High-Priority Payment Confirmation Banner (pinned above all tabs until confirmed) */}
+        {canManageTables && pendingPaymentTables.length > 0 && (
+          <section
+            aria-label="รอยืนยันรับชำระเงิน"
+            className="rounded-[20px] bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 text-[#061126] p-4 sm:p-5 shadow-[0_18px_40px_-12px_rgba(251,191,36,0.55)] ring-2 ring-white/85 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 font-display font-black text-base sm:text-lg text-[#061126]">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping shrink-0" />
+                <span>รอยืนยันรับชำระเงิน ({pendingPaymentTables.length} โต๊ะ)</span>
+              </div>
+              <span className="text-xs font-bold text-[#061126]/80">
+                กรุณาตรวจสอบยอดโอน/เงินสด แล้วกดยืนยันเพื่อปิดบิล
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {pendingPaymentTables.map((item) => (
+                <div
+                  key={item.table_code}
+                  className="bg-white rounded-[14px] p-4 border-2 border-[#0D1F4D]/15 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2.5 py-0.5 rounded-[6px] bg-[#0D1F4D] text-white font-display font-extrabold text-sm tabular-nums">
+                        โต๊ะ {item.table_code}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-sky-100 text-[#0369A1] text-xs font-bold">
+                        {PAYMENT_METHOD_LABELS[item.payment_method] || item.payment_method}
+                      </span>
+                      <span className="font-numeral font-black text-lg text-[#0D1B36] tabular-nums">
+                        ฿{item.unpaid_total.toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#4B5870] font-medium">
+                      {item.note || `${item.order_count} รอบออเดอร์ค้างชำระ`}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmPayment(item.table_code, item.payment_method)}
+                    className="px-4 py-2.5 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-extrabold text-sm shadow-lg shadow-emerald-600/30 inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
+                  >
+                    <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                    <span>ยืนยันชำระเงินแล้ว</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Liquid Glass Navigation Dock (fixed outer rim + scrollable inner track) */}
         <div className="flex justify-start">
           <div className="pill-liquid-glass max-w-full rounded-full bg-[#061533]/48 overflow-hidden">
@@ -835,56 +944,38 @@ export default function AdminPage() {
         {/* TAB 1: KITCHEN DISPLAY (KDS) */}
         {activeTab === 'kitchen' && (
           <div className="space-y-5">
-            {serviceCalls.length > 0 && (
+            {nonBillServiceCalls.length > 0 && (
               <div className="bg-amber-50 border border-amber-300 rounded-[14px] p-4 sm:p-5 space-y-3 text-[#0D1B36]">
                 <div className="flex items-center gap-2 text-amber-900 font-display font-extrabold text-sm">
                   <BellRing className="w-4 h-4 text-amber-700" />
-                  แจ้งเตือนเรียกพนักงาน ({serviceCalls.length} รายการ)
+                  แจ้งเตือนเรียกพนักงาน ({nonBillServiceCalls.length} รายการ)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {serviceCalls.map((call) => {
-                    const detectedMethod = call.note?.includes('เงินสด')
-                      ? 'cash'
-                      : call.note?.includes('บัตร')
-                        ? 'credit_card'
-                        : 'promptpay';
-                    return (
-                      <div
-                        key={call.id}
-                        className="bg-white rounded-[10px] p-3.5 border border-amber-200 flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <span className="inline-block px-2 py-0.5 rounded-[5px] bg-[#0D1F4D] text-white font-display font-bold text-xs mb-1 tabular-nums">
-                            โต๊ะ {call.table_code}
-                          </span>
-                          <p className="font-display font-bold text-sm text-[#0D1B36]">
-                            {SERVICE_LABELS[call.request_type] || call.request_type}
-                          </p>
-                          {call.note && (
-                            <p className="text-xs text-[#4B5870] mt-0.5 truncate">{call.note}</p>
-                          )}
-                        </div>
-                        <div className="flex flex-col gap-1.5 shrink-0">
-                          {call.request_type === 'check_bill' && canManageTables && (
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmPayment(call.table_code, detectedMethod)}
-                              className="px-3 py-1.5 rounded-[8px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-display font-bold cursor-pointer transition inline-flex items-center justify-center gap-1"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" /> ยืนยันชำระเงิน
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleResolveCall(call.id)}
-                            className="px-3 py-1.5 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-display font-bold cursor-pointer transition"
-                          >
-                            รับทราบ
-                          </button>
-                        </div>
+                  {nonBillServiceCalls.map((call) => (
+                    <div
+                      key={call.id}
+                      className="bg-white rounded-[10px] p-3.5 border border-amber-200 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <span className="inline-block px-2 py-0.5 rounded-[5px] bg-[#0D1F4D] text-white font-display font-bold text-xs mb-1 tabular-nums">
+                          โต๊ะ {call.table_code}
+                        </span>
+                        <p className="font-display font-bold text-sm text-[#0D1B36]">
+                          {SERVICE_LABELS[call.request_type] || call.request_type}
+                        </p>
+                        {call.note && (
+                          <p className="text-xs text-[#4B5870] mt-0.5 truncate">{call.note}</p>
+                        )}
                       </div>
-                    );
-                  })}
+                      <button
+                        type="button"
+                        onClick={() => handleResolveCall(call.id)}
+                        className="px-3.5 py-2 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-display font-bold shrink-0 cursor-pointer transition"
+                      >
+                        รับทราบ
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
