@@ -412,6 +412,26 @@ export default function AdminPage() {
     }
   };
 
+  const handleConfirmPayment = async (tableCode, paymentMethod = 'promptpay') => {
+    const methodLabel = PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod;
+    if (
+      !window.confirm(
+        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} (${methodLabel}) และปิดยอดค้างชำระทั้งหมดใช่หรือไม่?`
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await api.payTableBill(tableCode, paymentMethod);
+      showToast(
+        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} แล้ว (฿${Number(res.total_amount || 0).toLocaleString()})`
+      );
+      loadAll({ force: true });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
   const handleToggleStoreOpen = async () => {
     if (!settings) return;
     try {
@@ -822,31 +842,49 @@ export default function AdminPage() {
                   แจ้งเตือนเรียกพนักงาน ({serviceCalls.length} รายการ)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {serviceCalls.map((call) => (
-                    <div
-                      key={call.id}
-                      className="bg-white rounded-[10px] p-3.5 border border-amber-200 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <span className="inline-block px-2 py-0.5 rounded-[5px] bg-[#0D1F4D] text-white font-display font-bold text-xs mb-1 tabular-nums">
-                          โต๊ะ {call.table_code}
-                        </span>
-                        <p className="font-display font-bold text-sm text-[#0D1B36]">
-                          {SERVICE_LABELS[call.request_type] || call.request_type}
-                        </p>
-                        {call.note && (
-                          <p className="text-xs text-[#4B5870] mt-0.5 truncate">{call.note}</p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleResolveCall(call.id)}
-                        className="px-3.5 py-2 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-display font-bold shrink-0 cursor-pointer transition"
+                  {serviceCalls.map((call) => {
+                    const detectedMethod = call.note?.includes('เงินสด')
+                      ? 'cash'
+                      : call.note?.includes('บัตร')
+                        ? 'credit_card'
+                        : 'promptpay';
+                    return (
+                      <div
+                        key={call.id}
+                        className="bg-white rounded-[10px] p-3.5 border border-amber-200 flex items-center justify-between gap-3"
                       >
-                        รับทราบ
-                      </button>
-                    </div>
-                  ))}
+                        <div className="min-w-0">
+                          <span className="inline-block px-2 py-0.5 rounded-[5px] bg-[#0D1F4D] text-white font-display font-bold text-xs mb-1 tabular-nums">
+                            โต๊ะ {call.table_code}
+                          </span>
+                          <p className="font-display font-bold text-sm text-[#0D1B36]">
+                            {SERVICE_LABELS[call.request_type] || call.request_type}
+                          </p>
+                          {call.note && (
+                            <p className="text-xs text-[#4B5870] mt-0.5 truncate">{call.note}</p>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-1.5 shrink-0">
+                          {call.request_type === 'check_bill' && canManageTables && (
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmPayment(call.table_code, detectedMethod)}
+                              className="px-3 py-1.5 rounded-[8px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-display font-bold cursor-pointer transition inline-flex items-center justify-center gap-1"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" /> ยืนยันชำระเงิน
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleResolveCall(call.id)}
+                            className="px-3 py-1.5 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-display font-bold cursor-pointer transition"
+                          >
+                            รับทราบ
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1322,6 +1360,16 @@ export default function AdminPage() {
                         >
                           <Printer className="w-3 h-3" /> พิมพ์ใบ QR
                         </button>
+
+                        {t.unpaid_total > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmPayment(t.table_code, 'promptpay')}
+                            className="px-2.5 py-1.5 rounded-[10px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-display font-bold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
+                          >
+                            <CheckCircle2 className="w-3 h-3" /> ยืนยันชำระเงิน
+                          </button>
+                        )}
 
                         {t.status !== 'available' && (
                           <button

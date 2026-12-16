@@ -694,6 +694,17 @@ export const drizzleDriver = {
           });
         }
       } else {
+        await tx
+          .update(serviceCalls)
+          .set({ status: 'resolved' })
+          .where(
+            and(
+              eq(serviceCalls.table_code, table.table_code),
+              eq(serviceCalls.request_type, 'check_bill'),
+              eq(serviceCalls.status, 'pending')
+            )
+          );
+
         await tx.insert(orderAuditLogs).values({
           order_id: 0,
           order_code: `PAY-${table.table_code}`,
