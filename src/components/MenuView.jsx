@@ -429,7 +429,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
               className="w-full max-w-[380px] sm:max-w-[460px] lg:max-w-[540px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-3xl"
             >
               <img
-                src="/hero-sailom.webp?v=2"
+                src="/hero-sailom.webp?v=3"
                 alt="ปลากะพงทอดน้ำปลาพริกมะม่วง จานซิกเนเจอร์ร้านสายลม บางปู"
                 className="w-full h-auto object-contain drop-shadow-[0_14px_20px_rgba(4,12,30,0.52)] sm:drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
                 loading="eager"
