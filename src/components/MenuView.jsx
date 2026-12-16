@@ -207,7 +207,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
   }, [filteredItems, activeCat, search, showAllMenu]);
 
   const heroSignatureItem = useMemo(() => {
-    return items.find((i) => i.name.includes('ผัดไทย')) || items[0] || null;
+    return items.find((i) => i.name.includes('ปลากะพงทอดน้ำปลา')) || items[0] || null;
   }, [items]);
 
   const editorialPicks = useMemo(() => {
@@ -425,12 +425,12 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
               type="button"
               disabled={!heroSignatureItem?.is_available}
               onClick={() => heroSignatureItem?.is_available && setSelectedItem(heroSignatureItem)}
-              aria-label="สั่งผัดไทยเส้นจันท์กุ้งแม่น้ำมันกุ้ง"
-              className="w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
+              aria-label="สั่งปลากะพงทอดน้ำปลาพริกมะม่วง"
+              className="w-full max-w-[380px] sm:max-w-[460px] lg:max-w-[540px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-3xl"
             >
               <img
-                src="/hero-sailom.webp"
-                alt="ผัดไทยกุ้งแม่น้ำย่างมันเยิ้ม จานซิกเนเจอร์ร้านสายลม บางปู"
+                src="/hero-sailom.webp?v=2"
+                alt="ปลากะพงทอดน้ำปลาพริกมะม่วง จานซิกเนเจอร์ร้านสายลม บางปู"
                 className="w-full h-auto object-contain drop-shadow-[0_14px_20px_rgba(4,12,30,0.52)] sm:drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
                 loading="eager"
                 fetchPriority="high"
