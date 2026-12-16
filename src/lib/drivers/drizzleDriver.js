@@ -24,7 +24,7 @@ import {
   staffUsers,
   orderAuditLogs,
 } from '../../db/schema.js';
-import { hashPin, verifyPin } from '../staffAuth.js';
+import { hashPassword, verifyPassword, validatePasswordStrength } from '../staffAuth.js';
 import {
   DEFAULT_RESTAURANT,
   buildTableSummary,
@@ -1101,41 +1101,28 @@ export const drizzleDriver = {
     };
   },
 
-  async authenticateStaff({ username, pin }) {
-    const cleanPin = String(pin || '').trim();
+  async authenticateStaff({ username, password }) {
     const cleanUser = String(username || '').trim().toLowerCase();
-    if (!cleanPin) throw new StoreError('กรุณากรอกรหัส PIN พนักงาน', 400);
+    const rawPassword = typeof password === 'string' ? password : '';
+    if (!cleanUser) throw new StoreError('กรุณากรอกชื่อผู้ใช้พนักงาน', 400);
+    if (!rawPassword) throw new StoreError('กรุณากรอกรหัสผ่านพนักงาน', 400);
 
     const db = dbClient();
-    let matched = null;
-    if (cleanUser) {
-      const [candidate] = await db
-        .select()
-        .from(staffUsers)
-        .where(and(sql`LOWER(${staffUsers.username}) = ${cleanUser}`, eq(staffUsers.is_active, true)))
-        .limit(1);
-      if (candidate && verifyPin(cleanPin, candidate.pin_hash)) {
-        matched = candidate;
-      }
-    } else {
-      const allActive = await db
-        .select()
-        .from(staffUsers)
-        .where(eq(staffUsers.is_active, true));
-      const matches = allActive.filter((u) => verifyPin(cleanPin, u.pin_hash));
-      if (matches.length === 1) {
-        matched = matches[0];
-      } else if (matches.length > 1) {
-        throw new StoreError('พบพนักงานที่ใช้ PIN ซ้ำกัน กรุณาระบุชื่อผู้ใช้ด้วย', 400);
-      }
+    const [candidate] = await db
+      .select()
+      .from(staffUsers)
+      .where(and(sql`LOWER(${staffUsers.username}) = ${cleanUser}`, eq(staffUsers.is_active, true)))
+      .limit(1);
+
+    if (!candidate || !verifyPassword(rawPassword, candidate.password_hash)) {
+      return null;
     }
 
-    if (!matched) return null;
     return {
-      id: Number(matched.id),
-      username: matched.username,
-      display_name: matched.display_name,
-      role: matched.role,
+      id: Number(candidate.id),
+      username: candidate.username,
+      display_name: candidate.display_name,
+      role: candidate.role,
     };
   },
 
@@ -1155,16 +1142,17 @@ export const drizzleDriver = {
     return rows.map((r) => ({ ...r, id: Number(r.id), is_active: Boolean(r.is_active) }));
   },
 
-  async createStaffUser({ username, display_name, role = 'staff', pin }) {
+  async createStaffUser({ username, display_name, role = 'staff', password }) {
     const cleanUser = String(username || '').trim();
     const cleanName = String(display_name || '').trim();
-    const cleanPin = String(pin || '').trim();
+    const rawPassword = typeof password === 'string' ? password : '';
 
     if (!cleanUser || !/^[a-zA-Z0-9_.-]{2,30}$/.test(cleanUser)) {
       throw new StoreError('ชื่อผู้ใช้ต้องเป็นตัวอักษรภาษาอังกฤษหรือตัวเลข 2–30 ตัว', 400);
     }
     if (!cleanName) throw new StoreError('กรุณากรอกชื่อแสดงผลของพนักงาน', 400);
-    if (!/^\d{4,6}$/.test(cleanPin)) throw new StoreError('รหัส PIN ต้องเป็นตัวเลข 4–6 หลัก', 400);
+    const pwCheck = validatePasswordStrength(rawPassword);
+    if (!pwCheck.valid) throw new StoreError(pwCheck.error, 400);
     if (!['owner', 'staff', 'kitchen'].includes(role)) {
       throw new StoreError('ตำแหน่งงานไม่ถูกต้อง', 400);
     }
@@ -1183,7 +1171,7 @@ export const drizzleDriver = {
         username: cleanUser,
         display_name: cleanName,
         role,
-        pin_hash: hashPin(cleanPin),
+        password_hash: hashPassword(rawPassword),
         is_active: true,
         created_at: nowIso(),
       })
@@ -1197,6 +1185,29 @@ export const drizzleDriver = {
       });
 
     return { ...created, id: Number(created.id), is_active: Boolean(created.is_active) };
+  },
+
+  async updateStaffPassword(id, { password }) {
+    const numId = parsePositiveIntId(id, 'รหัสพนักงาน');
+    const rawPassword = typeof password === 'string' ? password : '';
+    const pwCheck = validatePasswordStrength(rawPassword);
+    if (!pwCheck.valid) throw new StoreError(pwCheck.error, 400);
+
+    const db = dbClient();
+    const [updated] = await db
+      .update(staffUsers)
+      .set({ password_hash: hashPassword(rawPassword) })
+      .where(eq(staffUsers.id, numId))
+      .returning({
+        id: staffUsers.id,
+        username: staffUsers.username,
+        display_name: staffUsers.display_name,
+        role: staffUsers.role,
+        is_active: staffUsers.is_active,
+      });
+
+    if (!updated) throw new StoreError('ไม่พบบัญชีพนักงาน', 404);
+    return { ...updated, id: Number(updated.id), is_active: Boolean(updated.is_active) };
   },
 
   async deleteStaffUser(id, actingStaffId) {

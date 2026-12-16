@@ -30,8 +30,13 @@ import {
   PauseCircle,
   PlayCircle,
   Upload,
+  Eye,
+  EyeOff,
+  KeyRound,
+  X,
 } from 'lucide-react';
 import { api, setStaffToken } from '@/lib/client';
+import { getPasswordChecks, validatePasswordStrength } from '@/lib/passwordPolicy';
 import { useTableSession } from '@/context/TableSessionContext';
 import { formatThaiTime, formatThaiDateTime, getElapsedMinutes } from '@/lib/time';
 import StaffLoginView from '@/components/StaffLoginView';
@@ -189,8 +194,13 @@ export default function AdminPage() {
     username: '',
     display_name: '',
     role: 'staff',
-    pin: '',
+    password: '',
   });
+  const [showNewStaffPassword, setShowNewStaffPassword] = useState(false);
+  const [resetPasswordUser, setResetPasswordUser] = useState(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
 
   const resetSessionState = useCallback(() => {
     if (abortControllerRef.current) {
@@ -560,13 +570,41 @@ export default function AdminPage() {
 
   const handleCreateStaff = async (e) => {
     e.preventDefault();
+    const pwCheck = validatePasswordStrength(newStaff.password);
+    if (!pwCheck.valid) {
+      showToast(pwCheck.error, 'error');
+      return;
+    }
     try {
       await api.createStaffUser(newStaff);
       showToast(`เพิ่มพนักงาน "${newStaff.display_name}" แล้ว`);
-      setNewStaff({ username: '', display_name: '', role: 'staff', pin: '' });
+      setNewStaff({ username: '', display_name: '', role: 'staff', password: '' });
+      setShowNewStaffPassword(false);
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
+    }
+  };
+
+  const handleUpdateStaffPassword = async (e) => {
+    e.preventDefault();
+    if (!resetPasswordUser || savingPassword) return;
+    const pwCheck = validatePasswordStrength(resetPasswordValue);
+    if (!pwCheck.valid) {
+      showToast(pwCheck.error, 'error');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      await api.updateStaffPassword(resetPasswordUser.id, { password: resetPasswordValue });
+      showToast(`เปลี่ยนรหัสผ่านของ "${resetPasswordUser.display_name}" แล้ว`);
+      setResetPasswordUser(null);
+      setResetPasswordValue('');
+      setShowResetPassword(false);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -1693,22 +1731,60 @@ export default function AdminPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-[#0D1B36] mb-1">
-                    รหัส PIN (4–6 หลัก)
+                    รหัสผ่าน (อย่างน้อย 8 ตัว)
                   </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    required
-                    maxLength={6}
-                    placeholder="เช่น 4567"
-                    value={newStaff.pin}
-                    onChange={(e) =>
-                      setNewStaff({ ...newStaff, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36] tabular-nums"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showNewStaffPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="new-password"
+                      placeholder="เช่น Somchai1"
+                      value={newStaff.password}
+                      onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })}
+                      className="w-full pl-3.5 pr-10 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewStaffPassword((prev) => !prev)}
+                      aria-label={showNewStaffPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-[#64748B] hover:text-[#0D1B36] transition cursor-pointer"
+                    >
+                      {showNewStaffPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
+              {(() => {
+                const checks = getPasswordChecks(newStaff.password);
+                const items = [
+                  { ok: checks.minLength, label: 'อย่างน้อย 8 ตัวอักษร' },
+                  { ok: checks.hasUpper, label: 'ตัวพิมพ์ใหญ่ (A-Z)' },
+                  { ok: checks.hasLower, label: 'ตัวพิมพ์เล็ก (a-z)' },
+                  { ok: checks.hasNumber, label: 'ตัวเลข (0-9)' },
+                ];
+                return (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="font-semibold text-[#4B5870]">เงื่อนไขรหัสผ่าน:</span>
+                    {items.map((item) => (
+                      <span
+                        key={item.label}
+                        className={`px-2 py-0.5 rounded-full font-semibold border transition ${
+                          item.ok
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-slate-50 text-[#64748B] border-[#E2DFD0]'
+                        }`}
+                      >
+                        {item.ok ? '✓ ' : ''}
+                        {item.label}
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -1723,33 +1799,129 @@ export default function AdminPage() {
               <div className="divide-y divide-[#EAE6D1]">
                 {staffUsers.map((u) => {
                   const badge = ROLE_LABELS[u.role] || ROLE_LABELS.staff;
+                  const isResetting = resetPasswordUser?.id === u.id;
+                  const resetChecks = isResetting ? getPasswordChecks(resetPasswordValue) : null;
                   return (
-                    <div
-                      key={u.id}
-                      className="p-4 flex items-center justify-between gap-4"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-display font-bold text-sm text-[#0D1B36]">
-                            {u.display_name}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-[5px] text-[11px] font-bold ${badge.cls}`}>
-                            {badge.label}
-                          </span>
+                    <div key={u.id} className="p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-display font-bold text-sm text-[#0D1B36]">
+                              {u.display_name}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-[5px] text-[11px] font-bold ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#4B5870] mt-0.5">
+                            ชื่อผู้ใช้: {u.username}
+                          </p>
                         </div>
-                        <p className="text-xs text-[#4B5870] mt-0.5">
-                          ชื่อผู้ใช้: {u.username}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isResetting) {
+                                setResetPasswordUser(null);
+                                setResetPasswordValue('');
+                                setShowResetPassword(false);
+                              } else {
+                                setResetPasswordUser(u);
+                                setResetPasswordValue('');
+                                setShowResetPassword(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold text-[#1D4ED8] bg-sky-50 hover:bg-sky-100 border border-sky-200 transition cursor-pointer"
+                            title="เปลี่ยนรหัสผ่าน"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>เปลี่ยนรหัสผ่าน</span>
+                          </button>
+                          {u.id !== staff.id && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStaff(u)}
+                              className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                              title="ลบบัญชีพนักงาน"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {u.id !== staff.id && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStaff(u)}
-                          className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-                          title="ลบบัญชีพนักงาน"
+
+                      {isResetting && (
+                        <form
+                          onSubmit={handleUpdateStaffPassword}
+                          className="p-3.5 rounded-[10px] bg-[#FAF8F0] border border-[#E2DFD0] space-y-2.5"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="relative flex-1">
+                              <input
+                                type={showResetPassword ? 'text' : 'password'}
+                                required
+                                autoComplete="new-password"
+                                placeholder="กรอกรหัสผ่านใหม่ (8+ ตัว, A-Z, a-z, 0-9)"
+                                value={resetPasswordValue}
+                                onChange={(e) => setResetPasswordValue(e.target.value)}
+                                className="w-full pl-3.5 pr-10 py-2 rounded-[8px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowResetPassword((prev) => !prev)}
+                                aria-label={showResetPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-[#64748B] hover:text-[#0D1B36] cursor-pointer"
+                              >
+                                {showResetPassword ? (
+                                  <EyeOff className="w-4 h-4" />
+                                ) : (
+                                  <Eye className="w-4 h-4" />
+                                )}
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="submit"
+                                disabled={savingPassword}
+                                className="btn-sailom px-4 py-2 rounded-[8px] font-display font-bold text-xs cursor-pointer disabled:opacity-50"
+                              >
+                                {savingPassword ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่าน'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setResetPasswordUser(null);
+                                  setResetPasswordValue('');
+                                  setShowResetPassword(false);
+                                }}
+                                className="p-2 rounded-[8px] text-[#64748B] hover:bg-slate-200/70 transition cursor-pointer"
+                                aria-label="ยกเลิก"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            {[
+                              { ok: resetChecks.minLength, label: '8+ ตัว' },
+                              { ok: resetChecks.hasUpper, label: 'A-Z' },
+                              { ok: resetChecks.hasLower, label: 'a-z' },
+                              { ok: resetChecks.hasNumber, label: '0-9' },
+                            ].map((item) => (
+                              <span
+                                key={item.label}
+                                className={`px-2 py-0.5 rounded-full font-semibold border ${
+                                  item.ok
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-white text-[#64748B] border-[#E2DFD0]'
+                                }`}
+                              >
+                                {item.ok ? '✓ ' : ''}
+                                {item.label}
+                              </span>
+                            ))}
+                          </div>
+                        </form>
                       )}
                     </div>
                   );

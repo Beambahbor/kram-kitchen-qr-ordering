@@ -11,7 +11,7 @@ import {
   DEFAULT_STAFF,
   nowIso,
 } from '../src/lib/seedData.js';
-import { hashPin } from '../src/lib/pinHash.js';
+import { hashPassword } from '../src/lib/passwordHash.js';
 import { generateQrToken } from '../src/lib/storeHelpers.js';
 
 config({ path: '.env.local' });
@@ -126,7 +126,7 @@ async function seed() {
           username: s.username,
           display_name: s.display_name,
           role: s.role,
-          pin_hash: hashPin(s.pin),
+          password_hash: hashPassword(s.password),
           is_active: true,
           created_at: ts,
         }))

@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import { jsonNoStore } from './http.js';
 import { getStore } from './store.js';
-export { hashPin, verifyPin } from './pinHash.js';
+export {
+  hashPassword,
+  verifyPassword,
+  validatePasswordStrength,
+  getPasswordChecks,
+} from './passwordHash.js';
 
 export const STAFF_COOKIE_NAME = 'sailom_staff_session';
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours

@@ -22,12 +22,12 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const matched = await getStore().authenticateStaff({
       username: body.username,
-      pin: body.pin,
+      password: body.password,
     });
 
     if (!matched) {
       recordLoginFailure(ip);
-      return apiError('ชื่อผู้ใช้หรือรหัส PIN ไม่ถูกต้อง', 401);
+      return apiError('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 401);
     }
 
     clearLoginFailures(ip);

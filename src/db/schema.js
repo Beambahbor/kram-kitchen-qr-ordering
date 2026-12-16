@@ -147,7 +147,7 @@ export const staffUsers = sailomSchema
     username: text('username').notNull().unique(),
     display_name: text('display_name').notNull(),
     role: text('role').notNull().default('staff'),
-    pin_hash: text('pin_hash').notNull(),
+    password_hash: text('password_hash').notNull(),
     is_active: boolean('is_active').notNull().default(true),
     created_at: text('created_at').notNull(),
   })

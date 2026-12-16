@@ -1,6 +1,6 @@
 # สายลม บางปู — Smart Table Ordering System (Next.js App Router)
 
-เว็บแอปพลิเคชันสั่งอาหารประจำโต๊ะสำหรับร้าน **สายลม บางปู** สร้างด้วย **Next.js 15 (App Router)** แบบ Full-Stack พร้อมระบบหลังบ้านเฉพาะพนักงาน (Staff PIN Auth + RBAC + KDS + สรุปยอดขาย)
+เว็บแอปพลิเคชันสั่งอาหารประจำโต๊ะสำหรับร้าน **สายลม บางปู** สร้างด้วย **Next.js 15 (App Router)** แบบ Full-Stack พร้อมระบบหลังบ้านเฉพาะพนักงาน (Staff Username & Password Auth + RBAC + KDS + สรุปยอดขาย)
 
 ## ฟีเจอร์หลัก
 - **หน้าสั่งอาหารลูกค้า (`/`, `/menu`, `/bill`):**
@@ -9,7 +9,7 @@
   - สั่งเพิ่มเป็นรอบๆ ในโต๊ะเดียวกัน รวมเป็นบิลเดียว พร้อมติดตามสถานะครัวและจำลองชำระเงิน (PromptPay QR / บัตร / เงินสด)
   - ปุ่มเรียกพนักงานด่วนและแผนที่ร้านสายลม บางปู
 - **ระบบหลังบ้านเฉพาะพนักงาน (`/staff`, `/admin`):**
-  - ล็อกอินด้วย Username / PIN (HMAC-SHA256 Token + `scrypt` Hash + Rate Limit)
+  - ล็อกอินด้วย Username & Password (HMAC-SHA256 Token + `scrypt` Hash + Rate Limit)
   - แบ่งสิทธิ์ตามตำแหน่ง (`owner`, `staff`, `kitchen`)
   - กระดานครัว (KDS) พร้อมเสียงแจ้งเตือนและตัวจับเวลารออาหาร
   - ประวัติออเดอร์ย้อนหลัง, รายงานยอดขาย/เมนูขายดี, บันทึกการทำงาน (Audit Log), ผังโต๊ะ, จัดการเมนู/พนักงาน และปุ่มปิดรับออเดอร์ชั่วคราว
@@ -18,7 +18,7 @@
 - **Full-Stack Framework:** Next.js 15 (App Router + Route Handlers) + React 19
 - **Styling & Fonts:** Tailwind CSS v4 + `next/font/google` (Kanit & Anuphan) + Lucide Icons + `qrcode.react`
 - **Database & ORM:** Supabase Postgres + Drizzle ORM (`postgres.js`) + Supabase Storage (`@supabase/supabase-js`)
-- **Auth:** Staff PIN Auth (`node:crypto` `scrypt` + HMAC-SHA256)
+- **Auth:** Staff Username & Password Auth (`node:crypto` `scrypt` + HMAC-SHA256)
 - **Deployment:** Vercel
 
 ## วิธีรันในเครื่อง
