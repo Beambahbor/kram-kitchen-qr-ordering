@@ -55,6 +55,8 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
   const router = useRouter();
   const searchParams = useSearchParams();
   const searchInputRef = useRef(null);
+  const catTrackRef = useRef(null);
+  const [catScroll, setCatScroll] = useState({ visible: false, thumbPct: 40, leftPct: 0 });
   const {
     restaurant: contextRestaurant,
     tableCode,
@@ -142,6 +144,36 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
       searchInputRef.current.focus();
     }
   }, [searchOpen]);
+
+  useEffect(() => {
+    const el = catTrackRef.current;
+    if (!el) return undefined;
+
+    const syncScroll = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = el;
+      const maxScroll = scrollWidth - clientWidth;
+      if (maxScroll <= 4) {
+        setCatScroll((prev) => (prev.visible ? { visible: false, thumbPct: 100, leftPct: 0 } : prev));
+        return;
+      }
+      const thumbPct = Math.max(24, Math.min(82, (clientWidth / scrollWidth) * 100));
+      const progress = Math.max(0, Math.min(1, scrollLeft / maxScroll));
+      const leftPct = progress * (100 - thumbPct);
+      setCatScroll({ visible: true, thumbPct, leftPct });
+    };
+
+    syncScroll();
+    el.addEventListener('scroll', syncScroll, { passive: true });
+    window.addEventListener('resize', syncScroll, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncScroll) : null;
+    if (ro) ro.observe(el);
+
+    return () => {
+      el.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('resize', syncScroll);
+      if (ro) ro.disconnect();
+    };
+  }, [categories.length]);
 
   const cartByItemId = useMemo(() => {
     const map = {};
@@ -417,9 +449,12 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
           </h2>
 
           {/* Liquid Glass Category Filter Dock (outer rim fixed, inner track scrolls cleanly) */}
-          <div className="mt-7 mb-7 flex flex-col items-center gap-3">
+          <div className="mt-7 mb-7 flex flex-col items-center gap-2.5">
             <div className="pill-liquid-glass max-w-full rounded-full bg-[#061533]/48 overflow-hidden">
-              <div className="flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar px-5 py-2.5">
+              <div
+                ref={catTrackRef}
+                className="flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar px-5 py-2.5"
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -464,6 +499,21 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                 </button>
               </div>
             </div>
+
+            {catScroll.visible && (
+              <div
+                aria-hidden="true"
+                className="w-28 sm:w-36 h-[4px] rounded-full bg-white/18 backdrop-blur-sm ring-1 ring-white/15 overflow-hidden relative"
+              >
+                <div
+                  className="absolute top-0 bottom-0 rounded-full bg-white/65 shadow-[0_0_6px_rgba(255,255,255,0.4)]"
+                  style={{
+                    width: `${catScroll.thumbPct}%`,
+                    left: `${catScroll.leftPct}%`,
+                  }}
+                />
+              </div>
+            )}
 
             {searchOpen && (
               <div className="w-full max-w-sm relative animate-sheet-open">
