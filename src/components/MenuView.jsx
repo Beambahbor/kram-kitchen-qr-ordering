@@ -436,16 +436,19 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
       )}
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-24">
-        {/* Hero: Pure Stacked Editorial Typography Left + Frameless Transparent Culinary Cutout Right */}
-        <section className="pt-8 pb-10 sm:pt-12 sm:pb-14 grid grid-cols-1 md:grid-cols-12 items-center gap-6 md:gap-4">
+        {/* Hero: Balanced Editorial Headline Left + Cutout Signature Dish Right */}
+        <section className="pt-7 pb-9 sm:pt-11 sm:pb-12 grid grid-cols-1 md:grid-cols-12 items-center gap-6 md:gap-6">
           <div className="md:col-span-6 text-left">
-            <h1 className="font-hero-display font-black text-white leading-[0.95] tracking-[-0.025em] text-[56px] sm:text-[72px] md:text-[68px] lg:text-[88px] whitespace-nowrap">
+            <h1 className="font-hero-display font-black text-white leading-[1.03] tracking-[-0.02em] text-[44px] sm:text-[58px] lg:text-[68px]">
               ลมทะเล
               <br />
               รสจัดจ้าน
               <br />
               ถึงโต๊ะ
             </h1>
+            <p className="mt-4 text-xs sm:text-sm text-sky-100/80 font-medium tracking-normal">
+              บางปู สมุทรปราการ · เปิดทุกวัน 11:00–22:00 น.
+            </p>
           </div>
 
           <div className="md:col-span-6 flex justify-center md:justify-end">
@@ -454,12 +457,12 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
               disabled={!heroSignatureItem?.is_available}
               onClick={() => heroSignatureItem?.is_available && setSelectedItem(heroSignatureItem)}
               aria-label="สั่งปลากะพงทอดน้ำปลาพริกมะม่วง"
-              className="w-full max-w-[380px] sm:max-w-[460px] lg:max-w-[540px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-3xl"
+              className="w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[480px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-75 block bg-transparent border-0 p-0 transition-transform duration-300 hover:scale-[1.02] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-2xl"
             >
               <img
                 src="/hero-sailom.webp?v=3"
                 alt="ปลากะพงทอดน้ำปลาพริกมะม่วง จานซิกเนเจอร์ร้านสายลม บางปู"
-                className="w-full h-auto object-contain drop-shadow-[0_14px_20px_rgba(4,12,30,0.52)] sm:drop-shadow-[0_26px_34px_rgba(4,12,30,0.62)]"
+                className="w-full h-auto object-contain drop-shadow-[0_14px_22px_rgba(4,12,30,0.48)] sm:drop-shadow-[0_22px_30px_rgba(4,12,30,0.56)]"
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
@@ -468,12 +471,10 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
           </div>
         </section>
 
-        {/* Centered Statement + Quiet Liquid Glass Category Navigation */}
+        {/* Menu Section Heading + Sticky Category Navigation */}
         <section id="menu-grid" className="scroll-mt-20 pt-2">
-          <h2 className="text-center font-hero-display font-black text-white text-3xl sm:text-4xl lg:text-[44px] leading-[1.06] tracking-[-0.02em] [text-shadow:0_2px_12px_rgba(5,16,44,0.55)]">
-            สดจากทะเลบางปู
-            <br />
-            ปรุงร้อนทุกจาน
+          <h2 className="text-center font-hero-display font-extrabold text-white text-2xl sm:text-3xl lg:text-[36px] leading-[1.15] tracking-[-0.015em]">
+            สดจากทะเลบางปู ปรุงร้อนทุกจาน
           </h2>
 
           {/* Sticky Liquid Glass Category Filter Dock (outer rim fixed, inner track scrolls cleanly) */}
@@ -606,13 +607,13 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                     <article
                       key={item.id}
                       aria-disabled={unavailable || undefined}
-                      className={`rounded-[26px] bg-white text-[#0D1B36] border border-white/80 shadow-[0_18px_40px_-16px_rgba(3,10,28,0.42),0_4px_12px_rgba(3,10,28,0.14)] p-4 sm:p-5 pb-5 sm:pb-6 flex flex-col items-center text-center transition duration-200 ${
+                      className={`rounded-[16px] bg-white text-[#0D1B36] shadow-[0_12px_28px_-14px_rgba(3,10,28,0.45)] p-3 sm:p-3.5 pb-4 flex flex-col transition duration-200 ${
                         unavailable
                           ? 'opacity-65 cursor-not-allowed'
-                          : 'group hover:-translate-y-1 hover:shadow-[0_24px_48px_-16px_rgba(3,10,28,0.5)]'
+                          : 'group hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-14px_rgba(3,10,28,0.55)]'
                       }`}
                     >
-                      <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-[#EFECE0] ring-1 ring-[#E4E0CC]/80 shadow-[0_6px_16px_-8px_rgba(6,17,38,0.22)] mb-4">
+                      <div className="relative w-full aspect-[4/3] rounded-[12px] overflow-hidden bg-[#EFECE0] mb-3">
                         <button
                           type="button"
                           disabled={unavailable}
@@ -629,14 +630,14 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                         </button>
 
                         {!unavailable && (item.is_popular || item.is_spicy) && (
-                          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1 pointer-events-none">
+                          <div className="absolute top-2 left-2 z-10 flex items-center gap-1 pointer-events-none">
                             {item.is_popular && (
-                              <span className="px-2 py-0.5 rounded-full bg-[#FDE68A]/95 text-[#061126] font-display font-extrabold text-[10px] tracking-wide shadow-sm">
+                              <span className="px-2 py-0.5 rounded-[6px] bg-[#FDE68A]/95 text-[#061126] font-display font-bold text-[10px] tracking-wide shadow-sm">
                                 ขายดี
                               </span>
                             )}
                             {item.is_spicy && (
-                              <span className="px-2 py-0.5 rounded-full bg-rose-600/92 text-white font-display font-bold text-[10px] inline-flex items-center gap-0.5 shadow-sm">
+                              <span className="px-2 py-0.5 rounded-[6px] bg-rose-600/92 text-white font-display font-bold text-[10px] inline-flex items-center gap-0.5 shadow-sm">
                                 <Flame className="w-2.5 h-2.5 fill-current" />
                                 เผ็ด
                               </span>
@@ -646,14 +647,14 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
 
                         {unavailable ? (
                           <div className="absolute inset-0 bg-[#061126]/65 flex items-center justify-center pointer-events-none">
-                            <span className="px-3.5 py-1 rounded-full bg-white/95 text-[#051229] font-display font-bold text-xs shadow">
+                            <span className="px-3 py-1 rounded-[8px] bg-white/95 text-[#051229] font-display font-bold text-xs shadow">
                               หมดชั่วคราว
                             </span>
                           </div>
                         ) : (
-                          <div className="absolute bottom-2.5 right-2.5 z-10">
+                          <div className="absolute bottom-2 right-2 z-10">
                             {inCartQty > 0 ? (
-                              <div className="inline-flex items-center rounded-full bg-[#061126]/88 ring-1 ring-white/40 text-white p-0.5 shadow-lg">
+                              <div className="inline-flex items-center rounded-full bg-[#061126]/90 ring-1 ring-white/30 text-white p-0.5 shadow-md">
                                 <button
                                   type="button"
                                   onClick={(e) => handleQuickMinus(e, item)}
@@ -679,7 +680,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                                 type="button"
                                 onClick={(e) => handleQuickPlus(e, item)}
                                 aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
-                                className="w-8 h-8 rounded-full bg-[#061126]/85 hover:bg-[#1D4ED8] ring-1 ring-white/45 text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-[#061126]/85 hover:bg-[#1D4ED8] ring-1 ring-white/35 text-white flex items-center justify-center shadow-md transition cursor-pointer"
                               >
                                 <Plus className="w-4 h-4 stroke-[2.5]" />
                               </button>
@@ -692,20 +693,21 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                         type="button"
                         disabled={unavailable}
                         onClick={() => !unavailable && setSelectedItem(item)}
-                        className="w-full flex flex-col items-center text-center bg-transparent border-0 p-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] rounded-[12px]"
+                        className="w-full px-1 flex flex-col items-start text-left bg-transparent border-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] rounded-[8px]"
                       >
-                        <h3 className="font-display font-bold text-[17px] sm:text-[18px] text-[#0D1B36] leading-snug tracking-[-0.01em] line-clamp-1">
-                          {item.name}
-                        </h3>
+                        <div className="w-full flex items-baseline justify-between gap-2.5">
+                          <h3 className="font-display font-bold text-[15px] sm:text-[16px] text-[#0D1B36] leading-snug tracking-[-0.01em] line-clamp-1">
+                            {item.name}
+                          </h3>
+                          <p className="font-numeral font-bold text-[16px] sm:text-[17px] text-[#0369A1] leading-none shrink-0 tabular-nums">
+                            <span className="font-sans text-[11px] font-bold text-[#0369A1]/80 mr-0.5">
+                              ฿
+                            </span>
+                            {Number(item.price).toLocaleString()}
+                          </p>
+                        </div>
 
-                        <p className="mt-1.5 font-numeral font-bold text-[19px] text-[#0369A1] leading-none tracking-[-0.015em]">
-                          <span className="font-sans text-[12px] font-bold text-[#0369A1]/80 mr-0.5 align-[0.16em]">
-                            ฿
-                          </span>
-                          {Number(item.price).toLocaleString()}
-                        </p>
-
-                        <p className="text-[13px] font-normal text-[#4B5870] mt-2.5 leading-relaxed line-clamp-2 max-w-[28ch]">
+                        <p className="text-[12.5px] font-normal text-[#4B5870] mt-1.5 leading-relaxed line-clamp-2">
                           {item.description}
                         </p>
                       </button>
@@ -769,14 +771,14 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
           )}
         </section>
 
-        {/* Editorial Highlight Section: Title Left + Total Count Right */}
+        {/* Editorial Highlight Section: Clean Scrim Photography (No Nested Glass Cards) */}
         <section id="featured-menu" className="mt-14 sm:mt-16 scroll-mt-20 cv-auto">
           <div className="flex items-baseline justify-between mb-4">
-            <h2 className="font-display font-black text-xl sm:text-2xl text-white tracking-tight [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-white tracking-tight">
               จานเด็ดประจำร้าน
             </h2>
-            <span className="font-numeral font-semibold text-2xl sm:text-[28px] text-white [text-shadow:0_2px_10px_rgba(5,16,44,0.65)]">
-              {items.length}
+            <span className="text-xs font-medium text-sky-100/75">
+              เมนูแนะนำประจำสายลม
             </span>
           </div>
 
@@ -789,7 +791,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                 type="button"
                 disabled={unavailable}
                 onClick={() => !unavailable && setSelectedItem(item)}
-                className={`relative aspect-[4/3.6] rounded-[26px] overflow-hidden bg-[#061126] ring-1 ring-white/30 shadow-[0_20px_44px_-16px_rgba(3,10,28,0.58)] text-left border-0 p-0 ${
+                className={`relative aspect-[16/11] rounded-[16px] overflow-hidden bg-[#061126] shadow-[0_16px_36px_-16px_rgba(3,10,28,0.6)] text-left border-0 p-0 ${
                   unavailable ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer group'
                 }`}
               >
@@ -798,20 +800,20 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                   alt={item.name}
                   className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${unavailable ? 'grayscale' : ''}`}
                 />
-                <div className="pill-liquid-glass absolute bottom-4 left-4 right-4 sm:right-auto sm:min-w-[250px] sm:max-w-[82%] bg-[#051229]/74 rounded-[18px] px-4 py-3.5 text-left">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#061126]/92 via-[#061126]/55 to-transparent pt-14 pb-4 px-5">
                   <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="font-display font-bold text-sm sm:text-base text-white leading-snug">
+                    <h3 className="font-display font-bold text-base sm:text-lg text-white leading-snug">
                       {item.name}
                     </h3>
-                    <span className="font-numeral font-semibold text-base sm:text-lg text-[#7DD3FC] shrink-0">
-                      <span className="font-sans text-[11px] font-semibold text-[#BAE6FD]/85 mr-0.5 align-[0.14em]">
+                    <span className="font-numeral font-bold text-base sm:text-lg text-[#FDE68A] shrink-0 tabular-nums">
+                      <span className="font-sans text-[11px] font-bold text-[#FDE68A]/85 mr-0.5">
                         ฿
                       </span>
                       {Number(item.price).toLocaleString()}
                     </span>
                   </div>
-                  <p className="text-xs font-normal text-sky-100/80 mt-1">
-                    {unavailable ? 'หมดชั่วคราว' : 'แตะเพื่อปรับแต่งและสั่งจานนี้'}
+                  <p className="text-xs font-normal text-sky-100/85 mt-1 line-clamp-1">
+                    {unavailable ? 'หมดชั่วคราว' : item.description}
                   </p>
                 </div>
               </button>
@@ -820,38 +822,43 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
           </div>
         </section>
 
-        {/* Bright Coastal Sky Callout Banner + Sharp Rectangular CTA + 5-Photo Strip */}
-        <section className="mt-8 sm:mt-10 rounded-[16px] bg-sailom-banner p-7 sm:p-10 text-center cv-auto">
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-[#FAF8EC] leading-[1.08] tracking-[-0.02em] max-w-2xl mx-auto">
-            สั่งเพิ่มได้ตลอดมื้อ
-            <br />
-            รวมบิลเดียวที่โต๊ะของคุณ
-          </h2>
+        {/* Calm Maritime Table-Session Strip */}
+        <section className="mt-10 rounded-[16px] bg-[#061533]/72 border border-white/15 p-6 sm:p-8 cv-auto">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            <div className="text-left">
+              <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#FAF8EC] leading-snug tracking-[-0.015em]">
+                สั่งเพิ่มได้ตลอดมื้อ รวมบิลเดียวที่โต๊ะของคุณ
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100/75 mt-1">
+                ติดตามสถานะอาหารแต่ละรอบและเรียกเช็กบิลได้จากหน้าบิลของโต๊ะ
+              </p>
+            </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={handleOpenBill}
-              className="px-6 py-2.5 rounded-[8px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm tracking-wide transition cursor-pointer tabular-nums shadow-md"
-            >
-              {verifiedTable
-                ? `ดูออเดอร์และบิลโต๊ะ ${activeTable}`
-                : 'สแกนคิวอาร์โค้ดที่โต๊ะเพื่อดูบิล'}
-            </button>
-            <a
-              href={SAILOM_GOOGLE_REVIEW_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-2.5 rounded-[8px] bg-[#061126]/80 hover:bg-[#061126] backdrop-blur-md border border-white/30 text-white font-display font-bold text-xs sm:text-sm tracking-wide transition inline-flex items-center gap-2 shadow-md"
-            >
-              <Star className="w-4 h-4 fill-[#FDE68A] text-[#FDE68A]" />
-              <span>ประเมินร้านบน Google Maps</span>
-              <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-            </a>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleOpenBill}
+                className="px-5 py-2.5 rounded-[10px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-xs sm:text-sm transition cursor-pointer tabular-nums"
+              >
+                {verifiedTable
+                  ? `ดูออเดอร์และบิลโต๊ะ ${activeTable}`
+                  : 'สแกนคิวอาร์โค้ดที่โต๊ะเพื่อดูบิล'}
+              </button>
+              <a
+                href={SAILOM_GOOGLE_REVIEW_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-[10px] bg-white/10 hover:bg-white/18 border border-white/20 text-white font-display font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5"
+              >
+                <Star className="w-3.5 h-3.5 fill-[#FDE68A] text-[#FDE68A]" />
+                <span>รีวิวบน Google Maps</span>
+                <ExternalLink className="w-3 h-3 opacity-80" />
+              </a>
+            </div>
           </div>
 
           {bannerStripItems.length > 0 && (
-            <div className="grid grid-cols-5 gap-2 sm:gap-3 mt-8">
+            <div className="grid grid-cols-5 gap-2 sm:gap-3 mt-6">
               {bannerStripItems.map((dish) => (
                 <button
                   key={dish.id}
@@ -859,12 +866,12 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                   disabled={!dish.is_available}
                   onClick={() => dish.is_available && setSelectedItem(dish)}
                   title={dish.is_available ? dish.name : `${dish.name} (หมดชั่วคราว)`}
-                  className="aspect-[4/3] rounded-[10px] overflow-hidden bg-[#061126]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="aspect-[4/3] rounded-[10px] overflow-hidden bg-[#061126]/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <DishImage
                     src={dish.image_url}
                     alt={dish.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-200"
                   />
                 </button>
               ))}
@@ -945,16 +952,6 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                 <span>บางปู สมุทรปราการ เปิดทุกวัน 11:00–22:00 น.</span>
               </p>
               <div className="flex flex-col items-start gap-2">
-                <a
-                  href={SAILOM_GOOGLE_REVIEW_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-bold text-xs transition"
-                >
-                  <Star className="w-3.5 h-3.5 fill-[#061126] text-[#061126]" />
-                  <span>เขียนรีวิวให้คะแนนร้าน</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
                 <a
                   href={SAILOM_MAPS_URL}
                   target="_blank"
