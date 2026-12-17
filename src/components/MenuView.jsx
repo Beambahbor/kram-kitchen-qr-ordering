@@ -15,6 +15,9 @@ import {
   MapPin,
   Star,
   ExternalLink,
+  Flame,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { api } from '@/lib/client';
 import { SAILOM_MAPS_URL, SAILOM_MAPS_EMBED, SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
@@ -213,9 +216,34 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
   const editorialPicks = useMemo(() => {
     if (items.length < 2) return items;
     const tomYum = items.find((i) => i.name.includes('หม้อไฟ')) || items[2] || items[0];
-    const steak = items.find((i) => i.name.includes('สเต็ก')) || items[7] || items[1];
-    return [tomYum, steak].filter(Boolean);
+    const crabCurry =
+      items.find((i) => i.name.includes('ผัดผงกะหรี่')) ||
+      items.find((i) => i.name.includes('เครปกล้วย')) ||
+      items[1];
+    return [tomYum, crabCurry].filter(Boolean);
   }, [items]);
+
+  const groupedAllItems = useMemo(() => {
+    if (activeCat !== 'all' || search.trim() || !showAllMenu) return null;
+    const bySlug = new Map();
+    for (const item of filteredItems) {
+      const key = item.category_slug || 'other';
+      if (!bySlug.has(key)) bySlug.set(key, []);
+      bySlug.get(key).push(item);
+    }
+    const sections = [];
+    for (const cat of categories) {
+      const list = bySlug.get(cat.slug);
+      if (list && list.length > 0) {
+        sections.push({ slug: cat.slug, name: cat.name, items: list });
+        bySlug.delete(cat.slug);
+      }
+    }
+    for (const [slug, list] of bySlug.entries()) {
+      sections.push({ slug, name: list[0]?.category_name || 'เมนูอื่นๆ', items: list });
+    }
+    return sections;
+  }, [activeCat, search, showAllMenu, filteredItems, categories]);
 
   const bannerStripItems = useMemo(() => {
     if (items.length <= 5) return items;
@@ -448,8 +476,8 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
             ปรุงร้อนทุกจาน
           </h2>
 
-          {/* Liquid Glass Category Filter Dock (outer rim fixed, inner track scrolls cleanly) */}
-          <div className="mt-7 mb-7 flex flex-col items-center gap-2.5">
+          {/* Sticky Liquid Glass Category Filter Dock (outer rim fixed, inner track scrolls cleanly) */}
+          <div className="sticky top-[68px] z-20 mt-6 mb-6 py-2 flex flex-col items-center gap-2">
             <div className="pill-liquid-glass max-w-full rounded-full bg-[#061533]/48 overflow-hidden">
               <div
                 ref={catTrackRef}
@@ -569,8 +597,8 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                {displayedItems.map((item, idx) => {
+              {(() => {
+                const renderDishCard = (item, idx) => {
                   const unavailable = !item.is_available;
                   const inCartQty = cartByItemId[item.id]?.totalQty || 0;
 
@@ -599,6 +627,22 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                             eager={idx < 2}
                           />
                         </button>
+
+                        {!unavailable && (item.is_popular || item.is_spicy) && (
+                          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1 pointer-events-none">
+                            {item.is_popular && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#FDE68A]/95 text-[#061126] font-display font-extrabold text-[10px] tracking-wide shadow-sm">
+                                ขายดี
+                              </span>
+                            )}
+                            {item.is_spicy && (
+                              <span className="px-2 py-0.5 rounded-full bg-rose-600/92 text-white font-display font-bold text-[10px] inline-flex items-center gap-0.5 shadow-sm">
+                                <Flame className="w-2.5 h-2.5 fill-current" />
+                                เผ็ด
+                              </span>
+                            )}
+                          </div>
+                        )}
 
                         {unavailable ? (
                           <div className="absolute inset-0 bg-[#061126]/65 flex items-center justify-center pointer-events-none">
@@ -667,19 +711,57 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
                       </button>
                     </article>
                   );
-                })}
-              </div>
+                };
+
+                if (groupedAllItems) {
+                  return (
+                    <div className="space-y-9">
+                      {groupedAllItems.map((section, sIdx) => (
+                        <div key={section.slug} className="space-y-4">
+                          <div className="flex items-baseline justify-between border-b border-white/20 pb-2">
+                            <h3 className="font-display font-extrabold text-lg sm:text-xl text-white [text-shadow:0_2px_8px_rgba(5,16,44,0.55)]">
+                              {section.name}
+                            </h3>
+                            <span className="text-xs font-display font-semibold text-sky-100/85 tabular-nums">
+                              {section.items.length} เมนู
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                            {section.items.map((item, idx) =>
+                              renderDishCard(item, sIdx === 0 ? idx : 99)
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    {displayedItems.map((item, idx) => renderDishCard(item, idx))}
+                  </div>
+                );
+              })()}
 
               {activeCat === 'all' && !search.trim() && filteredItems.length > 6 && (
-                <div className="mt-6 text-center">
+                <div className="mt-7 text-center">
                   <button
                     type="button"
                     onClick={() => setShowAllMenu((prev) => !prev)}
-                    className="text-xs sm:text-sm font-medium text-white/90 hover:text-white underline underline-offset-4 cursor-pointer tabular-nums"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white/16 hover:bg-white/26 border border-white/35 backdrop-blur-md text-white font-display font-bold text-xs sm:text-sm shadow-[0_10px_28px_-10px_rgba(3,10,28,0.55)] transition cursor-pointer tabular-nums"
                   >
-                    {showAllMenu
-                      ? 'แสดงเฉพาะจานแนะนำ'
-                      : `ดูเมนูทั้งหมด ${filteredItems.length} รายการ`}
+                    {showAllMenu ? (
+                      <>
+                        <span>ย่อกลับไปแสดงเฉพาะจานแนะนำ</span>
+                        <ChevronUp className="w-4 h-4" />
+                      </>
+                    ) : (
+                      <>
+                        <span>ดูเมนูทั้งหมด {filteredItems.length} รายการ (แยกตามหมวด)</span>
+                        <ChevronDown className="w-4 h-4" />
+                      </>
+                    )}
                   </button>
                 </div>
               )}
@@ -798,7 +880,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
             <div className="space-y-2.5">
               <h4 className="font-display font-bold text-white text-sm">หมวดอาหาร</h4>
               <ul className="space-y-1.5">
-                {categories.slice(0, 5).map((cat) => (
+                {categories.map((cat) => (
                   <li key={cat.id}>
                     <button
                       type="button"

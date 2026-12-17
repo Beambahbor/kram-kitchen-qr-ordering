@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Star,
   ExternalLink,
+  Printer,
 } from 'lucide-react';
 import { useTableSession } from '@/context/TableSessionContext';
 import { SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
@@ -319,9 +320,19 @@ export default function BillAndTrackingPage() {
             </div>
 
             <div className="card-shell rounded-[14px] p-5 space-y-3.5">
-              <h3 className="font-display font-extrabold text-lg text-[#0D1B36]">
-                สรุปบิลรวมโต๊ะ {activeTable}
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display font-extrabold text-lg text-[#0D1B36]">
+                  สรุปบิลรวมโต๊ะ {activeTable}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="print:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#EFECE0] hover:bg-[#E4E0CC] text-[#0D1B36] font-display font-bold text-xs transition cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>พิมพ์ใบเสร็จ</span>
+                </button>
+              </div>
               <div className="space-y-1.5 text-sm tabular-nums">
                 <div className="flex justify-between text-[#0D1B36]">
                   <span>รวมค่าอาหาร ({orders.length} รอบ)</span>
@@ -349,7 +360,7 @@ export default function BillAndTrackingPage() {
               )}
             </div>
 
-            <div className="card-liquid-glass rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="print:hidden card-liquid-glass rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-white font-display font-extrabold text-sm drop-shadow-[0_1px_2px_rgba(3,10,28,0.45)]">
                   <Star className="w-4 h-4 fill-[#FDE68A] text-[#FDE68A]" />
@@ -375,7 +386,7 @@ export default function BillAndTrackingPage() {
       </main>
 
       {verifiedTable && orders.length > 0 && (
-        <div className="fixed bottom-0 inset-x-0 z-30 bg-[#061126]/95 border-t border-white/10 px-4 py-3">
+        <div className="print:hidden fixed bottom-0 inset-x-0 z-30 bg-[#061126]/95 border-t border-white/10 px-4 py-3">
           <div className="max-w-3xl mx-auto flex gap-2.5">
             <button
               type="button"

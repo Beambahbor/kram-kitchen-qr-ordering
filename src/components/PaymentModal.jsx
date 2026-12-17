@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { X, QrCode, CreditCard, Banknote, CheckCircle2, ShieldCheck, Clock, Star, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/client';
 import { SAILOM_GOOGLE_REVIEW_URL } from '@/lib/links';
+import { generatePromptPayPayload } from '@/lib/promptpay';
 import { useTableSession } from '@/context/TableSessionContext';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 
@@ -54,6 +55,9 @@ export default function PaymentModal({
 
   const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
   const activeToken = (qrTokenOverride || qrToken || '').trim().toUpperCase();
+  const promptPayId = (process.env.NEXT_PUBLIC_PROMPTPAY_ID || '').trim();
+  const promptPayPayload = generatePromptPayPayload(promptPayId, Math.ceil(Number(unpaidTotal || 0)));
+  const isRealPromptPay = Boolean(promptPayPayload);
   const mins = String(Math.floor(countdown / 60)).padStart(2, '0');
   const secs = String(countdown % 60).padStart(2, '0');
 
@@ -99,7 +103,11 @@ export default function PaymentModal({
             <h3 className="font-display font-extrabold text-lg text-[#0D1B36] tabular-nums">
               ชำระเงินโต๊ะ {activeTable}
             </h3>
-            <p className="text-xs text-[#4B5870] mt-0.5">โหมดจำลองการชำระเงิน</p>
+            <p className="text-xs text-[#4B5870] mt-0.5">
+              {isRealPromptPay
+                ? 'สแกน PromptPay หรือแจ้งพนักงานที่โต๊ะ'
+                : 'แจ้งช่องทางชำระเงินให้พนักงานตรวจสอบที่โต๊ะ'}
+            </p>
           </div>
           <button
             type="button"
@@ -211,11 +219,19 @@ export default function PaymentModal({
                   </div>
                   <div className="p-3 bg-white border border-[#E4E0CC] rounded-[12px] inline-block">
                     <QRCodeSVG
-                      value={`PROMPTPAY|SAILOM-BANGPU|TABLE:${activeTable}|AMOUNT:${unpaidTotal}`}
+                      value={
+                        promptPayPayload ||
+                        `PROMPTPAY|SAILOM-BANGPU|TABLE:${activeTable}|AMOUNT:${Math.ceil(Number(unpaidTotal || 0))}`
+                      }
                       size={168}
                       fgColor="#0D1B36"
                     />
                   </div>
+                  <p className="text-[11px] text-[#4B5870]">
+                    {isRealPromptPay
+                      ? 'สแกนด้วยแอปธนาคารไทยได้ทุกธนาคาร ยอดเงินจะกรอกให้อัตโนมัติ'
+                      : 'QR ตัวอย่าง — กดยืนยันด้านล่างเพื่อให้พนักงานนำ QR ร้านมาชำระที่โต๊ะ'}
+                  </p>
                   {countdown === 0 ? (
                     <div>
                       <button

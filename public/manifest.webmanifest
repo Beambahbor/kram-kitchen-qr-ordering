@@ -1,0 +1,18 @@
+{
+  "name": "สายลม บางปู — สั่งอาหารที่โต๊ะ",
+  "short_name": "สายลม บางปู",
+  "description": "ระบบสั่งอาหารผ่าน QR โต๊ะ ร้านสายลม บางปู และ Afternoon Bangpu",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D1F4D",
+  "theme_color": "#0F2A6B",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "/sailom-sign-logo.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

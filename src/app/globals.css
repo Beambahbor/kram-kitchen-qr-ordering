@@ -832,7 +832,21 @@ html.has-overlay-scrollbar::-webkit-scrollbar {
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  header {
     display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0d1b36 !important;
+  }
+  .bg-ocean-shore,
+  .bg-sailom-flow {
+    display: none !important;
+  }
+  .card-shell {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    break-inside: avoid;
   }
 }
