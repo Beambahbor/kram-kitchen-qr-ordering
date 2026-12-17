@@ -11,7 +11,7 @@ export async function POST(request, context) {
 
   try {
     const { code: rawCode } = await context.params;
-    const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
+    const code = String(rawCode || '').trim().toUpperCase();
     const result = await getStore().rotateTableQr(code, staff);
     return jsonNoStore(result);
   } catch (err) {

@@ -21,7 +21,8 @@ export function normalizeMenuItem(row) {
   let options = row.options;
   if (!Array.isArray(options)) {
     try {
-      options = JSON.parse(row.options_json || '[]');
+      const parsed = JSON.parse(row.options_json || '[]');
+      options = Array.isArray(parsed) ? parsed : [];
     } catch {
       options = [];
     }
@@ -46,7 +47,8 @@ export function normalizeOrderItem(it) {
   let selectedOptions = it.selected_options;
   if (!Array.isArray(selectedOptions)) {
     try {
-      selectedOptions = JSON.parse(it.selected_options_json || '[]');
+      const parsed = JSON.parse(it.selected_options_json || '[]');
+      selectedOptions = Array.isArray(parsed) ? parsed : [];
     } catch {
       selectedOptions = [];
     }
@@ -68,7 +70,8 @@ export function normalizeOrder(order, items = null) {
   return {
     id: Number(order.id),
     order_code: order.order_code,
-    table_id: Number(order.table_id),
+    table_id:
+      order.table_id !== null && order.table_id !== undefined ? Number(order.table_id) : null,
     table_code: order.table_code,
     round_number: Number(order.round_number),
     subtotal: Number(order.subtotal),
@@ -86,15 +89,31 @@ export function normalizeOrder(order, items = null) {
   };
 }
 
+function getOptionGroupKey(group) {
+  return String(group?.label || group?.group || group?.id || '').trim();
+}
+
+function safeCeil(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.ceil(Number(num.toFixed(6)));
+}
+
 export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
   if (!Array.isArray(reqItems) || reqItems.length === 0) {
     throw new StoreError('กรุณาเลือกเมนูอาหารอย่างน้อย 1 รายการ', 400);
+  }
+  if (reqItems.length > 100) {
+    throw new StoreError('สั่งอาหารได้สูงสุด 100 รายการต่อรอบออเดอร์', 400);
   }
 
   const validatedItems = [];
   let subtotal = 0;
 
   for (const reqItem of reqItems) {
+    if (!reqItem || typeof reqItem !== 'object') {
+      throw new StoreError('รูปแบบรายการอาหารไม่ถูกต้อง', 400);
+    }
     const menuId = Number(reqItem.menu_item_id);
     const menuItem = menuItemsById.get(menuId);
     if (!menuItem) {
@@ -127,7 +146,9 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
       let matchedChoice = null;
 
       if (optGroupName) {
-        const targetGroup = optionGroups.find((g) => g.group === optGroupName);
+        const targetGroup = optionGroups.find(
+          (g) => getOptionGroupKey(g) === optGroupName || g.id === optGroupName
+        );
         if (targetGroup) {
           const found = (targetGroup.choices || []).find((c) => c.label === optLabel);
           if (found) {
@@ -155,7 +176,7 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
         );
       }
 
-      const groupKey = matchedGroup.group || '';
+      const groupKey = getOptionGroupKey(matchedGroup);
       const chosenSet = selectedByGroup.get(groupKey) || new Set();
       if (chosenSet.has(matchedChoice.label)) {
         throw new StoreError(
@@ -183,10 +204,11 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
 
     for (const group of optionGroups) {
       if (group.required) {
-        const chosenSet = selectedByGroup.get(group.group || '');
+        const groupKey = getOptionGroupKey(group);
+        const chosenSet = selectedByGroup.get(groupKey);
         if (!chosenSet || chosenSet.size === 0) {
           throw new StoreError(
-            `กรุณาเลือก "${group.group}" สำหรับเมนู "${menuItem.name}"`,
+            `กรุณาเลือก "${groupKey}" สำหรับเมนู "${menuItem.name}"`,
             400
           );
         }
@@ -209,9 +231,9 @@ export function validateAndBuildOrderItems(menuItemsById, reqItems, settings) {
 
   const scRate = Number(settings?.service_charge_rate ?? 10);
   const vatRate = Number(settings?.vat_rate ?? 7);
-  const cleanSubtotal = Math.ceil(subtotal);
-  const serviceCharge = Math.ceil((cleanSubtotal * scRate) / 100);
-  const vatAmount = Math.ceil(((cleanSubtotal + serviceCharge) * vatRate) / 100);
+  const cleanSubtotal = safeCeil(subtotal);
+  const serviceCharge = safeCeil((cleanSubtotal * scRate) / 100);
+  const vatAmount = safeCeil(((cleanSubtotal + serviceCharge) * vatRate) / 100);
   const totalAmount = cleanSubtotal + serviceCharge + vatAmount;
 
   return {

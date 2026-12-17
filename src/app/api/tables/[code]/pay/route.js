@@ -1,4 +1,4 @@
-import { jsonNoStore, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
@@ -8,15 +8,25 @@ export const dynamic = 'force-dynamic';
 export async function POST(request, context) {
   try {
     const { code: rawCode } = await context.params;
-    const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
-    const body = await request.json().catch(() => ({}));
-    const staffAuth = await requireStaff(request, ['owner', 'staff']);
-    const bypassAuth = !staffAuth.errorResponse;
+    const code = String(rawCode || '').trim().toUpperCase();
+    const body = await readJsonObject(request);
     const qrToken = request.headers.get('x-table-token') || body.qr_token || '';
+    // Customer checkout always sends X-Table-Token; only treat as staff payment confirmation
+    // when no customer QR token is present AND staff session cookie is valid.
+    let bypassAuth = false;
+    let staff = null;
+    if (!qrToken) {
+      const staffAuth = await requireStaff(request, ['owner', 'staff']);
+      if (!staffAuth.errorResponse) {
+        bypassAuth = true;
+        staff = staffAuth.staff;
+      }
+    }
     const result = await getStore().payTableBill(code, body.payment_method || 'promptpay', {
       qrToken,
       bypassAuth,
-      staff: staffAuth.staff || null,
+      staff,
+      expectedTotal: body.expected_total ?? null,
     });
     return jsonNoStore(result);
   } catch (err) {

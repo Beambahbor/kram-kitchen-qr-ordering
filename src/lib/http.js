@@ -28,3 +28,15 @@ export function jsonCached(data, { maxAge = 15, swr = 60, status = 200 } = {}) {
 export function apiError(message, status = 400) {
   return jsonNoStore({ error: message }, { status });
 }
+
+export async function readJsonObject(request) {
+  try {
+    const parsed = await request.json();
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed;
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}

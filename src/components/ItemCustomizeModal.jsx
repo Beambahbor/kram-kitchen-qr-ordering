@@ -60,10 +60,13 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   const toggleChoice = (group, choice) => {
     setSelectedByGroup((prev) => {
       const current = prev[group.id] || [];
+      const exists = current.some((c) => c.label === choice.label);
       if (group.type === 'single') {
+        if (exists && !group.required) {
+          return { ...prev, [group.id]: [] };
+        }
         return { ...prev, [group.id]: [choice] };
       }
-      const exists = current.some((c) => c.label === choice.label);
       return {
         ...prev,
         [group.id]: exists
@@ -90,7 +93,7 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
   );
 
   const handleConfirm = () => {
-    if (missingRequiredGroup) return;
+    if (closing || missingRequiredGroup) return;
     onAdd(activeItem, flattenedOptions, quantity, note);
     onClose();
   };
@@ -166,7 +169,11 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
                     {group.label}
                   </h4>
                   <span className="text-xs text-[#4B5870]">
-                    {group.required ? 'เลือก 1 ข้อ' : 'เลือกเพิ่มเติมได้'}
+                    {group.required
+                      ? 'เลือก 1 ข้อ'
+                      : group.type === 'single'
+                      ? 'เลือกได้ 1 ข้อ (ไม่บังคับ)'
+                      : 'เลือกเพิ่มเติมได้'}
                   </span>
                 </div>
 
@@ -248,16 +255,17 @@ export default function ItemCustomizeModal({ item, isOpen, onClose, onAdd }) {
             </span>
             <button
               type="button"
-              onClick={() => setQuantity((q) => q + 1)}
+              disabled={quantity >= 99}
+              onClick={() => setQuantity((q) => Math.min(99, q + 1))}
               aria-label="เพิ่มจำนวน"
-              className="w-10 h-11 flex items-center justify-center text-[#334155] hover:text-[#0D1B36] cursor-pointer"
+              className="w-10 h-11 flex items-center justify-center text-[#334155] hover:text-[#0D1B36] cursor-pointer disabled:opacity-40"
             >
               <Plus className="w-4 h-4" />
             </button>
           </div>
           <button
             type="button"
-            disabled={Boolean(missingRequiredGroup)}
+            disabled={closing || Boolean(missingRequiredGroup)}
             onClick={handleConfirm}
             className="flex-1 btn-sailom h-11 px-5 rounded-[10px] font-display font-bold text-sm flex items-center justify-between cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >

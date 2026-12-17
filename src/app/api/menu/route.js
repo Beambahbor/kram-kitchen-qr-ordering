@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache';
-import { jsonNoStore, jsonCached, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
@@ -17,9 +17,6 @@ export async function GET(request) {
       search,
       includeUnavailable,
     });
-    if (!category && !search && !includeUnavailable) {
-      return jsonCached(data, { maxAge: 15, swr: 60 });
-    }
     return jsonNoStore(data);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);
@@ -33,7 +30,7 @@ export async function POST(request) {
   if (errorResponse) return errorResponse;
 
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
     const created = await getStore().createMenuItem(body);
     revalidatePath('/');
     revalidatePath('/menu');

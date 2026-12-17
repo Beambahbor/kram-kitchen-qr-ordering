@@ -13,15 +13,26 @@ import { api } from '@/lib/client';
 const TableSessionContext = createContext(null);
 
 function computeSummary(orders) {
-  const unpaidOrders = orders.filter((o) => o.payment_status !== 'paid');
+  const billableOrders = orders.filter(
+    (o) => o.order_status !== 'cancelled' && o.payment_status !== 'refunded'
+  );
+  const unpaidOrders = billableOrders.filter((o) => o.payment_status === 'pending');
+  const safeCeil = (v) => Math.ceil(Number(Number(v || 0).toFixed(6)));
   return {
-    subtotal: Math.ceil(orders.reduce((s, o) => s + Number(o.subtotal || 0), 0)),
-    service_charge: Math.ceil(orders.reduce((s, o) => s + Number(o.service_charge || 0), 0)),
-    vat_amount: Math.ceil(orders.reduce((s, o) => s + Number(o.vat_amount || 0), 0)),
-    total_amount: Math.ceil(orders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
-    unpaid_total: Math.ceil(unpaidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
-    is_fully_paid: orders.length > 0 && unpaidOrders.length === 0,
+    subtotal: safeCeil(billableOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0)),
+    service_charge: safeCeil(billableOrders.reduce((s, o) => s + Number(o.service_charge || 0), 0)),
+    vat_amount: safeCeil(billableOrders.reduce((s, o) => s + Number(o.vat_amount || 0), 0)),
+    total_amount: safeCeil(billableOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
+    unpaid_total: safeCeil(unpaidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
+    is_fully_paid: billableOrders.length > 0 && unpaidOrders.length === 0,
   };
+}
+
+function sanitizeToken(raw) {
+  return String(raw || '')
+    .replace(/[^\x20-\x7E]/g, '')
+    .trim()
+    .toUpperCase();
 }
 
 const SESSION_STORAGE_KEY = 'sailom_active_qr_session';
@@ -82,6 +93,7 @@ export function TableSessionProvider({ children }) {
   const [toast, setToast] = useState(null);
 
   const skipNextPersistRef = useRef(true);
+  const skipNextCartLoadRef = useRef(false);
   const sessionSeqRef = useRef(0);
   const activeTableRef = useRef('');
   const activeTokenRef = useRef('');
@@ -107,7 +119,7 @@ export function TableSessionProvider({ children }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('table')?.trim().toUpperCase() || '';
-    const tokenFromUrl = params.get('token')?.trim().toUpperCase() || '';
+    const tokenFromUrl = sanitizeToken(params.get('token'));
     const stored = readStoredQrSession();
 
     if (fromUrl && tokenFromUrl) {
@@ -152,9 +164,10 @@ export function TableSessionProvider({ children }) {
 
   const refreshTableSession = useCallback(async (codeOverride, tokenOverride) => {
     const activeCode = (codeOverride ?? activeTableRef.current).trim().toUpperCase();
-    const activeToken = (tokenOverride ?? activeTokenRef.current).trim().toUpperCase();
+    const activeToken = sanitizeToken(tokenOverride ?? activeTokenRef.current);
 
     if (!activeCode || !activeToken) {
+      sessionSeqRef.current += 1;
       setTableSession(null);
       setIsTableVerified(false);
       setSessionLoading(false);
@@ -178,36 +191,49 @@ export function TableSessionProvider({ children }) {
       if (seq !== sessionSeqRef.current) return null;
       setTableError(err.message);
       setSessionLoading(false);
-      if (err.status === 403 || err.status === 404) {
+      if (err.status === 403 || err.status === 404 || err.status === undefined) {
         setTableSession(null);
         setIsTableVerified(false);
+        setQrTokenState('');
+        activeTokenRef.current = '';
         writeStoredQrSession('', '');
       }
       return null;
     }
   }, []);
 
-  const bindTableFromQr = useCallback(
-    async (code, token) => {
-      const normalizedCode = String(code || '').trim().toUpperCase();
-      const normalizedToken = String(token || '').trim().toUpperCase();
-      if (!normalizedCode || !normalizedToken) {
-        setTableError(
-          'คิวอาร์โค้ดไม่ถูกต้อง กรุณาสแกนคิวอาร์โค้ดที่พนักงานพิมพ์ให้ที่โต๊ะครับ'
-        );
-        setIsTableVerified(false);
-        return null;
-      }
-      setTableCodeState(normalizedCode);
-      setQrTokenState(normalizedToken);
-      activeTableRef.current = normalizedCode;
-      activeTokenRef.current = normalizedToken;
-      writeStoredQrSession(normalizedCode, normalizedToken);
-      stripTokenFromUrl();
-      return refreshTableSession(normalizedCode, normalizedToken);
-    },
-    [refreshTableSession]
-  );
+  const invalidateTableSession = useCallback((message = '') => {
+    sessionSeqRef.current += 1;
+    setIsTableVerified(false);
+    setTableSession(null);
+    setQrTokenState('');
+    activeTokenRef.current = '';
+    writeStoredQrSession('', '');
+    stripTokenFromUrl();
+    if (message) setTableError(message);
+  }, []);
+
+  const bindTableFromQr = useCallback((code, token) => {
+    const normalizedCode = String(code || '').trim().toUpperCase();
+    const normalizedToken = sanitizeToken(token);
+    if (!normalizedCode || !normalizedToken) {
+      setTableError(
+        'คิวอาร์โค้ดไม่ถูกต้อง กรุณาสแกนคิวอาร์โค้ดที่พนักงานพิมพ์ให้ที่โต๊ะครับ'
+      );
+      setIsTableVerified(false);
+      return;
+    }
+    sessionSeqRef.current += 1;
+    setIsTableVerified(false);
+    setTableSession(null);
+    setTableError('');
+    setTableCodeState(normalizedCode);
+    setQrTokenState(normalizedToken);
+    activeTableRef.current = normalizedCode;
+    activeTokenRef.current = normalizedToken;
+    writeStoredQrSession(normalizedCode, normalizedToken);
+    stripTokenFromUrl();
+  }, []);
 
   // Optimistically merge a newly created order so /bill renders immediately with zero flicker
   const appendCreatedOrder = useCallback((order) => {
@@ -241,6 +267,17 @@ export function TableSessionProvider({ children }) {
   // Called after checkout when the table's QR token has been rotated on the server
   const markSessionCheckedOut = useCallback((paymentMethod = 'promptpay', qrRotated = false) => {
     if (qrRotated) {
+      sessionSeqRef.current += 1;
+      const oldTable = activeTableRef.current;
+      const oldToken = activeTokenRef.current;
+      if (oldTable && oldToken) {
+        try {
+          localStorage.removeItem(`sailom_cart_${oldTable}_${oldToken.slice(0, 6)}`);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      skipNextCartLoadRef.current = true;
       setIsTableVerified(false);
       setQrTokenState('');
       activeTokenRef.current = '';
@@ -256,6 +293,17 @@ export function TableSessionProvider({ children }) {
   }, []);
 
   const clearSelectedTable = useCallback(() => {
+    sessionSeqRef.current += 1;
+    const oldTable = activeTableRef.current;
+    const oldToken = activeTokenRef.current;
+    if (oldTable && oldToken) {
+      try {
+        localStorage.removeItem(`sailom_cart_${oldTable}_${oldToken.slice(0, 6)}`);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    skipNextCartLoadRef.current = true;
     setTableCodeState('');
     setQrTokenState('');
     setIsTableVerified(false);
@@ -270,6 +318,11 @@ export function TableSessionProvider({ children }) {
   // Scope cart storage to the specific table + QR session token so old carts never leak
   useEffect(() => {
     if (!hydrated) return;
+    if (skipNextCartLoadRef.current) {
+      skipNextCartLoadRef.current = false;
+      skipNextPersistRef.current = true;
+      return;
+    }
     const key =
       tableCode && qrToken
         ? `sailom_cart_${tableCode}_${qrToken.slice(0, 6)}`
@@ -277,7 +330,8 @@ export function TableSessionProvider({ children }) {
     skipNextPersistRef.current = true;
     try {
       const saved = localStorage.getItem(key);
-      setCart(saved ? JSON.parse(saved) : []);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setCart(Array.isArray(parsed) ? parsed : []);
     } catch {
       setCart([]);
     }
@@ -323,7 +377,10 @@ export function TableSessionProvider({ children }) {
         const idx = prev.findIndex((i) => i.key === key);
         if (idx >= 0) {
           const updated = [...prev];
-          updated[idx] = { ...updated[idx], quantity: updated[idx].quantity + quantity };
+          updated[idx] = {
+            ...updated[idx],
+            quantity: Math.min(99, updated[idx].quantity + quantity),
+          };
           return updated;
         }
         return [
@@ -335,7 +392,7 @@ export function TableSessionProvider({ children }) {
             image_url: menuItem.image_url,
             base_price: Number(menuItem.price),
             unit_price: unitPrice,
-            quantity,
+            quantity: Math.max(1, Math.min(99, quantity)),
             selected_options: selectedOptions,
             item_note: itemNote.trim(),
           },
@@ -349,7 +406,11 @@ export function TableSessionProvider({ children }) {
   const updateCartQty = useCallback((key, delta) => {
     setCart((prev) =>
       prev
-        .map((item) => (item.key === key ? { ...item, quantity: item.quantity + delta } : item))
+        .map((item) =>
+          item.key === key
+            ? { ...item, quantity: Math.min(99, item.quantity + delta) }
+            : item
+        )
         .filter((item) => item.quantity > 0)
     );
   }, []);
@@ -366,11 +427,13 @@ export function TableSessionProvider({ children }) {
         loadRestaurant,
         tableCode,
         qrToken,
+        hydrated,
         isTableVerified,
         tableSession,
         sessionLoading,
         tableError,
         bindTableFromQr,
+        invalidateTableSession,
         clearSelectedTable,
         markSessionCheckedOut,
         refreshTableSession,

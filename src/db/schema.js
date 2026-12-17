@@ -95,6 +95,7 @@ export const orders = sailomSchema
       index('orders_table_id_idx').on(table.table_id),
       index('orders_table_code_session_idx').on(table.table_code, table.session_closed),
       index('orders_status_idx').on(table.order_status),
+      index('orders_created_at_idx').on(table.created_at),
     ]
   )
   .enableRLS();

@@ -43,6 +43,7 @@ export default function BillAndTrackingPage() {
     tableCode,
     qrToken,
     isTableVerified,
+    hydrated,
     tableSession,
     sessionLoading,
     tableError,
@@ -57,7 +58,9 @@ export default function BillAndTrackingPage() {
   const urlToken = searchParams.get('token')?.trim().toUpperCase() || '';
   const activeTable = urlTable || tableCode || '';
   const activeToken = urlToken || qrToken || '';
-  const verifiedTable = Boolean(isTableVerified && activeTable && activeToken);
+  const verifiedTable = Boolean(
+    isTableVerified && activeTable && activeToken && activeTable === tableCode
+  );
 
   useEffect(() => {
     if (urlTable && urlToken && (urlTable !== tableCode || urlToken !== qrToken)) {
@@ -100,9 +103,18 @@ export default function BillAndTrackingPage() {
 
   const sessionMatchesTable =
     verifiedTable && tableSession?.table?.table_code === activeTable;
+  const pendingQrBind = Boolean(
+    urlTable && urlToken && (urlTable !== tableCode || urlToken !== qrToken)
+  );
   const isInitialLoading =
-    Boolean(activeTable && activeToken) && sessionLoading && !sessionMatchesTable && !tableError;
+    !hydrated ||
+    (Boolean(activeTable && activeToken) &&
+      !sessionMatchesTable &&
+      !tableError &&
+      (sessionLoading || pendingQrBind));
   const orders = sessionMatchesTable ? tableSession.orders || [] : [];
+  const isWaitingPaymentConfirm =
+    sessionMatchesTable && tableSession?.table?.status === 'billing';
   const summary = sessionMatchesTable
     ? tableSession.summary
     : {
@@ -115,7 +127,7 @@ export default function BillAndTrackingPage() {
       };
 
   return (
-    <div className="relative min-h-screen text-white pb-28">
+    <div className="relative min-h-screen text-white pb-28 print:min-h-0 print:pb-0">
       <CoastalBeachBackdrop />
       <header className="sticky top-0 z-30 bg-[#0B2259]/35 backdrop-blur-md">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -352,6 +364,13 @@ export default function BillAndTrackingPage() {
                 </div>
               </div>
 
+              {isWaitingPaymentConfirm && summary.unpaid_total > 0 && (
+                <div className="p-3.5 rounded-[10px] bg-amber-100 border border-amber-300 text-amber-950 text-sm font-semibold flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-amber-700 shrink-0" />
+                  แจ้งชำระเงินแล้ว — กำลังรอพนักงานตรวจสอบยอดและปิดบิลให้ครับ
+                </div>
+              )}
+
               {summary.is_fully_paid && (
                 <div className="p-3.5 rounded-[10px] bg-emerald-100 border border-emerald-300 text-emerald-900 text-sm font-semibold flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
@@ -419,6 +438,7 @@ export default function BillAndTrackingPage() {
         isOpen={payOpen}
         onClose={() => setPayOpen(false)}
         unpaidTotal={summary.unpaid_total}
+        onSuccess={() => refreshTableSession(activeTable, activeToken)}
         tableCodeOverride={activeTable}
         qrTokenOverride={activeToken}
       />

@@ -23,6 +23,8 @@ export default function CartDrawer({
     updateCartQty,
     clearCart,
     refreshTableSession,
+    invalidateTableSession,
+    loadRestaurant,
     appendCreatedOrder,
     showToast,
   } = useTableSession();
@@ -82,6 +84,11 @@ export default function CartDrawer({
       onClose();
       if (onOrderSuccess) onOrderSuccess(order);
     } catch (err) {
+      if (err.status === 403) {
+        invalidateTableSession(err.message);
+      } else if (err.status === 400) {
+        loadRestaurant();
+      }
       showToast(err.message, 'error');
     } finally {
       setSubmitting(false);
@@ -210,7 +217,7 @@ export default function CartDrawer({
                           </span>
                           <button
                             type="button"
-                            disabled={submitting}
+                            disabled={submitting || item.quantity >= 99}
                             onClick={() => updateCartQty(item.key, 1)}
                             aria-label={`เพิ่ม ${item.name}`}
                             className="w-7 h-7 rounded-full bg-[#0D1F4D] text-white hover:bg-[#1D4ED8] flex items-center justify-center cursor-pointer disabled:opacity-40"

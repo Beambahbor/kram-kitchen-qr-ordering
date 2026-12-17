@@ -997,14 +997,18 @@ export function createInitialBlobState() {
 }
 
 export function buildTableSummary(orders) {
-  const unpaidOrders = orders.filter((o) => o.payment_status !== 'paid');
+  const billableOrders = orders.filter(
+    (o) => o.order_status !== 'cancelled' && o.payment_status !== 'refunded'
+  );
+  const unpaidOrders = billableOrders.filter((o) => o.payment_status === 'pending');
+  const safeCeil = (v) => Math.ceil(Number(Number(v || 0).toFixed(6)));
   return {
-    subtotal: Math.ceil(orders.reduce((s, o) => s + Number(o.subtotal || 0), 0)),
-    service_charge: Math.ceil(orders.reduce((s, o) => s + Number(o.service_charge || 0), 0)),
-    vat_amount: Math.ceil(orders.reduce((s, o) => s + Number(o.vat_amount || 0), 0)),
-    total_amount: Math.ceil(orders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
-    unpaid_total: Math.ceil(unpaidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
-    is_fully_paid: orders.length > 0 && unpaidOrders.length === 0,
+    subtotal: safeCeil(billableOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0)),
+    service_charge: safeCeil(billableOrders.reduce((s, o) => s + Number(o.service_charge || 0), 0)),
+    vat_amount: safeCeil(billableOrders.reduce((s, o) => s + Number(o.vat_amount || 0), 0)),
+    total_amount: safeCeil(billableOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
+    unpaid_total: safeCeil(unpaidOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0)),
+    is_fully_paid: billableOrders.length > 0 && unpaidOrders.length === 0,
   };
 }
 
@@ -1044,7 +1048,9 @@ export function computeStatsFromLists({ orders, tables, serviceCalls, settings }
 }
 
 export function computeAnalyticsFromLists({ orders, auditLogs }) {
-  const validOrders = orders.filter((o) => o.order_status !== 'cancelled');
+  const validOrders = orders.filter(
+    (o) => o.order_status !== 'cancelled' && o.payment_status !== 'refunded'
+  );
 
   const dishMap = new Map();
   for (const o of validOrders) {
@@ -1070,10 +1076,11 @@ export function computeAnalyticsFromLists({ orders, auditLogs }) {
 
   const payMap = new Map();
   for (const o of validOrders) {
-    const method =
-      o.payment_status === 'pending' && o.payment_method === 'unpaid'
-        ? 'unpaid'
-        : o.payment_method || 'unpaid';
+    let method = 'unpaid';
+    if (o.payment_status === 'paid') {
+      const raw = String(o.payment_method || 'unpaid').toLowerCase();
+      method = raw === 'card' ? 'credit_card' : raw || 'unpaid';
+    }
     const existing = payMap.get(method) || { method, order_count: 0, total_amount: 0 };
     existing.order_count += 1;
     existing.total_amount += Number(o.total_amount || 0);

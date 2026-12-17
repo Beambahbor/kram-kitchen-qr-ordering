@@ -14,7 +14,8 @@ const QUICK_REQUESTS = [
 ];
 
 export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrTokenOverride }) {
-  const { tableCode, qrToken, showToast, refreshTableSession } = useTableSession();
+  const { tableCode, qrToken, showToast, refreshTableSession, invalidateTableSession } =
+    useTableSession();
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -49,6 +50,10 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
       await refreshTableSession(activeTable, activeToken);
       onClose();
     } catch (err) {
+      if (err?.status === 403) {
+        invalidateTableSession(err.message);
+        onClose();
+      }
       showToast(err.message, 'error');
     } finally {
       setSending(false);
@@ -67,9 +72,9 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-sheet-open w-full sm:max-w-md bg-[#FAF8EC] text-[#0D1B36] rounded-t-[20px] sm:rounded-[18px] shadow-2xl overflow-hidden"
+        className="animate-sheet-open w-full sm:max-w-md bg-[#FAF8EC] text-[#0D1B36] rounded-t-[20px] sm:rounded-[18px] shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
       >
-        <div className="px-5 py-4 border-b border-[#E4E0CC] bg-white flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[#E4E0CC] bg-white flex items-center justify-between shrink-0">
           <div>
             <h3 className="font-display font-extrabold text-lg text-[#0D1B36] tabular-nums">
               เรียกพนักงานโต๊ะ {activeTable}
@@ -91,7 +96,7 @@ export default function CallStaffModal({ isOpen, onClose, tableCodeOverride, qrT
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto overscroll-contain">
           <div className="divide-y divide-[#EFECE0] border border-[#E4E0CC] rounded-[12px] overflow-hidden bg-white">
             {QUICK_REQUESTS.map((req) => {
               const Icon = req.icon;

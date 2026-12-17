@@ -1,4 +1,4 @@
-import { jsonNoStore, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
@@ -11,8 +11,11 @@ export async function POST(request, context) {
 
   try {
     const { code: rawCode } = await context.params;
-    const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
-    const result = await getStore().clearTable(code, staff);
+    const code = String(rawCode || '').trim().toUpperCase();
+    const body = await readJsonObject(request);
+    const result = await getStore().clearTable(code, staff, {
+      payment_method: body.payment_method || 'cash',
+    });
     return jsonNoStore(result);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);

@@ -1,4 +1,4 @@
-import { jsonNoStore, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import {
   signStaffToken,
@@ -19,7 +19,7 @@ export async function POST(request) {
   }
 
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
     const matched = await getStore().authenticateStaff({
       username: body.username,
       password: body.password,
@@ -32,8 +32,9 @@ export async function POST(request) {
 
     clearLoginFailures(ip);
     const token = signStaffToken(matched);
+    const { password_hash: _ignoredHash, ...safeStaff } = matched;
     return jsonNoStore(
-      { staff: matched },
+      { staff: safeStaff },
       { headers: { 'Set-Cookie': buildStaffSessionCookie(token) } }
     );
   } catch (err) {

@@ -39,6 +39,12 @@ async function request(path, options = {}) {
   return data;
 }
 
+function sanitizeHeaderToken(token) {
+  return String(token || '')
+    .replace(/[^\x20-\x7E]/g, '')
+    .trim();
+}
+
 export const api = {
   // Staff Auth
   staffLogin: (payload) =>
@@ -93,23 +99,32 @@ export const api = {
   // Tables
   getTables: () => request('/tables'),
   getTableSession: (code, qrToken = '') => {
-    const headers = qrToken ? { 'X-Table-Token': qrToken } : {};
+    const safeToken = sanitizeHeaderToken(qrToken);
+    const headers = safeToken ? { 'X-Table-Token': safeToken } : {};
     return request(`/tables/${encodeURIComponent(code)}`, { headers });
   },
   createTable: (payload) =>
     request('/tables', { method: 'POST', auth: true, body: JSON.stringify(payload) }),
   deleteTable: (code) =>
     request(`/tables/${encodeURIComponent(code)}`, { method: 'DELETE', auth: true }),
-  payTableBill: (code, payment_method, qr_token = '') => {
-    const headers = qr_token ? { 'X-Table-Token': qr_token } : {};
+  payTableBill: (code, payment_method, qr_token = '', expected_total = null) => {
+    const safeToken = sanitizeHeaderToken(qr_token);
+    const headers = safeToken ? { 'X-Table-Token': safeToken } : {};
     return request(`/tables/${encodeURIComponent(code)}/pay`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ payment_method }),
+      body: JSON.stringify({
+        payment_method,
+        ...(expected_total !== null && expected_total !== undefined ? { expected_total } : {}),
+      }),
     });
   },
-  clearTable: (code) =>
-    request(`/tables/${encodeURIComponent(code)}/clear`, { method: 'POST', auth: true }),
+  clearTable: (code, payment_method = 'cash') =>
+    request(`/tables/${encodeURIComponent(code)}/clear`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify({ payment_method }),
+    }),
   rotateTableQr: (code) =>
     request(`/tables/${encodeURIComponent(code)}/rotate-qr`, { method: 'POST', auth: true }),
 
@@ -120,7 +135,8 @@ export const api = {
   },
   createOrder: (payload) => {
     const { qr_token, ...body } = payload || {};
-    const headers = qr_token ? { 'X-Table-Token': qr_token } : {};
+    const safeToken = sanitizeHeaderToken(qr_token);
+    const headers = safeToken ? { 'X-Table-Token': safeToken } : {};
     return request('/orders', { method: 'POST', headers, body: JSON.stringify(body) });
   },
   updateOrderStatus: (id, payload) =>
@@ -131,7 +147,8 @@ export const api = {
     request(`/service-calls?status=${encodeURIComponent(status)}`, { auth: true }),
   createServiceCall: (payload) => {
     const { qr_token, ...body } = payload || {};
-    const headers = qr_token ? { 'X-Table-Token': qr_token } : {};
+    const safeToken = sanitizeHeaderToken(qr_token);
+    const headers = safeToken ? { 'X-Table-Token': safeToken } : {};
     return request('/service-calls', { method: 'POST', headers, body: JSON.stringify(body) });
   },
   resolveServiceCall: (id) =>

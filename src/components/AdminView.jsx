@@ -91,9 +91,34 @@ const ORDER_STATUS_META = {
 const PAYMENT_METHOD_LABELS = {
   promptpay: 'PromptPay QR',
   credit_card: 'บัตรเครดิตหรือเดบิต',
+  card: 'บัตรเครดิตหรือเดบิต',
   cash: 'เงินสด',
   unpaid: 'รอชำระเงิน',
 };
+
+function formatAuditLogMessage(log) {
+  const tableText = log.table_code ? `โต๊ะ ${log.table_code}` : '';
+  switch (log.action) {
+    case 'order_created':
+      return `ส่งออเดอร์ใหม่ ${log.order_code || ''} ${tableText ? `(${tableText})` : ''} เข้าครัว`.trim();
+    case 'status_change':
+      return `เปลี่ยนสถานะ ${log.order_code || ''} ${tableText ? `(${tableText})` : ''} เป็น ${ORDER_STATUS_META[log.to_status]?.label || log.to_status || '-'}`.trim();
+    case 'payment_status_change':
+      return `อัปเดตการชำระเงิน ${log.order_code || ''} ${tableText ? `(${tableText})` : ''} เป็น ${log.to_status === 'paid' ? 'ชำระแล้ว' : log.to_status === 'refunded' ? 'คืนเงินแล้ว' : 'รอชำระเงิน'}`.trim();
+    case 'table_bill_paid':
+      return `ยืนยันรับชำระเงิน ${tableText} (${PAYMENT_METHOD_LABELS[log.to_status] || log.to_status || 'ชำระแล้ว'})`.trim();
+    case 'table_checked_in':
+      return `ลูกค้าสแกน QR เข้าใช้ ${tableText}`.trim();
+    case 'qr_rotated':
+      return `เปลี่ยนคิวอาร์โค้ดใหม่สำหรับ ${tableText}`.trim();
+    case 'qr_rotated_clear':
+      return `เคลียร์โต๊ะและออกคิวอาร์โค้ดใหม่สำหรับ ${tableText}`.trim();
+    case 'table_deleted':
+      return `ลบโต๊ะ ${log.table_code || ''} ออกจากระบบ`.trim();
+    default:
+      return `${log.action || 'อัปเดตระบบ'} ${log.order_code || tableText}`.trim();
+  }
+}
 
 let sharedAudioCtx = null;
 
@@ -156,6 +181,8 @@ export default function AdminPage() {
   const [printTable, setPrintTable] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [confirmMethods, setConfirmMethods] = useState({});
+  const [loadedTabs, setLoadedTabs] = useState({});
   const [, setClockTick] = useState(0);
 
   const seenOrderIdsRef = useRef(null);
@@ -178,8 +205,14 @@ export default function AdminPage() {
     return () => window.clearTimeout(timer);
   }, [historySearch]);
 
+  useEffect(() => {
+    const onAfterPrint = () => setPrintTable(null);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => window.removeEventListener('afterprint', onAfterPrint);
+  }, []);
+
   // Forms
-  const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: 4 });
+  const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: '4' });
   const [newMenu, setNewMenu] = useState({
     name: '',
     category_id: '',
@@ -215,15 +248,37 @@ export default function AdminPage() {
     setStaffToken('');
     setStaff(null);
     setActiveTab('kitchen');
+    setKitchenFilter('all');
+    setHistorySearch('');
+    setDebouncedHistorySearch('');
+    setHistoryStatus('all');
     setStats(null);
     setOrders([]);
     setAllOrders([]);
     setAnalytics(null);
     setServiceCalls([]);
     setTables([]);
+    setCategories([]);
+    setMenuItems([]);
     setStaffUsers([]);
     setSettings(null);
     setPrintTable(null);
+    setConfirmMethods({});
+    setLoadedTabs({});
+    setNewStaff({ username: '', display_name: '', role: 'staff', password: '' });
+    setShowNewStaffPassword(false);
+    setResetPasswordUser(null);
+    setResetPasswordValue('');
+    setShowResetPassword(false);
+    setNewMenu({
+      name: '',
+      category_id: '',
+      price: '',
+      description: '',
+      image_url: '',
+      is_popular: false,
+      is_spicy: false,
+    });
     setLastSyncedAt('');
     setSyncing(false);
   }, []);
@@ -265,6 +320,7 @@ export default function AdminPage() {
     setServiceCalls(sc);
     if (data.tables !== undefined) {
       setTables(data.tables || []);
+      setLoadedTabs((prev) => (prev.tables ? prev : { ...prev, tables: true }));
     }
     if (data.categories !== undefined) {
       setCategories(data.categories || []);
@@ -276,20 +332,27 @@ export default function AdminPage() {
     }
     if (data.menuItems !== undefined) {
       setMenuItems(data.menuItems || []);
+      setLoadedTabs((prev) => (prev.menu ? prev : { ...prev, menu: true }));
     }
     if (!settingsDirtyRef.current && data.restaurant) {
       setSettings(data.restaurant);
     }
     const role = activeStaff?.role;
     if (role === 'owner' || role === 'staff') {
-      if (data.historyOrders !== undefined) setAllOrders(data.historyOrders || []);
+      if (data.historyOrders !== undefined) {
+        setAllOrders(data.historyOrders || []);
+        setLoadedTabs((prev) => (prev.history ? prev : { ...prev, history: true }));
+      }
       if (data.analytics !== undefined) setAnalytics(data.analytics || null);
     } else {
       setAllOrders([]);
       setAnalytics(null);
     }
     if (role === 'owner') {
-      if (data.staffUsers !== undefined) setStaffUsers(data.staffUsers || []);
+      if (data.staffUsers !== undefined) {
+        setStaffUsers(data.staffUsers || []);
+        setLoadedTabs((prev) => (prev.staff ? prev : { ...prev, staff: true }));
+      }
     } else {
       setStaffUsers([]);
     }
@@ -422,23 +485,34 @@ export default function AdminPage() {
     }
   };
 
-  const handleConfirmPayment = async (tableCode, paymentMethod = 'promptpay') => {
+  const handleConfirmPayment = async (
+    tableCode,
+    paymentMethod = 'promptpay',
+    expectedTotal = null
+  ) => {
     const methodLabel = PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod;
+    const amountSuffix =
+      Number.isFinite(Number(expectedTotal)) && Number(expectedTotal) > 0
+        ? ` ยอด ฿${Math.ceil(Number(expectedTotal)).toLocaleString()}`
+        : '';
     if (
       !window.confirm(
-        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} (${methodLabel}) และปิดยอดค้างชำระทั้งหมดใช่หรือไม่?`
+        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} (${methodLabel}${amountSuffix}) และปิดยอดค้างชำระทั้งหมดใช่หรือไม่?`
       )
     ) {
       return;
     }
     try {
-      const res = await api.payTableBill(tableCode, paymentMethod);
+      const res = await api.payTableBill(tableCode, paymentMethod, '', expectedTotal);
       showToast(
         `ยืนยันรับชำระเงินโต๊ะ ${tableCode} แล้ว (฿${Number(res.total_amount || 0).toLocaleString()})`
       );
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
+      if (err?.status === 409) {
+        loadAll({ force: true });
+      }
     }
   };
 
@@ -446,8 +520,8 @@ export default function AdminPage() {
     if (!settings) return;
     try {
       const nextOpen = !settings.is_open;
-      await api.updateRestaurant({ ...settings, is_open: nextOpen });
-      settingsDirtyRef.current = false;
+      await api.updateRestaurant({ is_open: nextOpen });
+      setSettings((prev) => (prev ? { ...prev, is_open: nextOpen } : prev));
       await loadRestaurant();
       showToast(nextOpen ? 'เปิดรับออเดอร์หน้าร้านแล้ว' : 'ปิดรับออเดอร์ชั่วคราวแล้ว');
       loadAll({ force: true });
@@ -459,17 +533,33 @@ export default function AdminPage() {
   const handleCreateTable = async (e) => {
     e.preventDefault();
     if (!newTable.table_code.trim()) return;
+    const seatsNum = Number.parseInt(String(newTable.seats), 10);
+    if (!Number.isInteger(seatsNum) || seatsNum < 1 || seatsNum > 99) {
+      showToast('จำนวนที่นั่งต้องเป็นเลขจำนวนเต็มระหว่าง 1 ถึง 99', 'error');
+      return;
+    }
     try {
-      await api.createTable(newTable);
-      showToast(`เพิ่มโต๊ะ ${newTable.table_code.toUpperCase()} แล้ว`);
-      setNewTable({ table_code: '', zone: 'โซนหลัก', seats: 4 });
+      await api.createTable({
+        table_code: newTable.table_code.trim().toUpperCase(),
+        zone: newTable.zone.trim() || 'โซนหลัก',
+        seats: seatsNum,
+      });
+      showToast(`เพิ่มโต๊ะ ${newTable.table_code.trim().toUpperCase()} แล้ว`);
+      setNewTable({ table_code: '', zone: 'โซนหลัก', seats: '4' });
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
   };
 
-  const handleClearTable = async (code) => {
+  const handleClearTable = async (code, unpaidTotal = 0) => {
+    const warningMsg =
+      unpaidTotal > 0
+        ? `โต๊ะ ${code} ยังมียอดค้างชำระ ฿${Math.ceil(unpaidTotal).toLocaleString()} ยืนยันรับชำระและเคลียร์โต๊ะพร้อมออก QR ใหม่ใช่หรือไม่?`
+        : `ยืนยันเคลียร์โต๊ะ ${code} และออก QR ใบใหม่สำหรับลูกค้าชุดถัดไปใช่หรือไม่?`;
+    if (typeof window !== 'undefined' && !window.confirm(warningMsg)) {
+      return;
+    }
     try {
       await api.clearTable(code);
       showToast(`เช็คบิล เคลียร์โต๊ะ ${code} และสร้าง QR ใบใหม่เรียบร้อยแล้ว`);
@@ -557,8 +647,27 @@ export default function AdminPage() {
 
   const handleSaveSettings = async (e) => {
     e.preventDefault();
+    const scRate = Number(settings.service_charge_rate);
+    const vatRate = Number(settings.vat_rate);
+    if (
+      settings.service_charge_rate === '' ||
+      !Number.isFinite(scRate) ||
+      scRate < 0 ||
+      scRate > 100
+    ) {
+      showToast('ค่าบริการต้องอยู่ระหว่าง 0 ถึง 100%', 'error');
+      return;
+    }
+    if (settings.vat_rate === '' || !Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
+      showToast('ภาษีมูลค่าเพิ่มต้องอยู่ระหว่าง 0 ถึง 100%', 'error');
+      return;
+    }
     try {
-      await api.updateRestaurant(settings);
+      await api.updateRestaurant({
+        ...settings,
+        service_charge_rate: scRate,
+        vat_rate: vatRate,
+      });
       settingsDirtyRef.current = false;
       await loadRestaurant();
       showToast('บันทึกข้อมูลร้านแล้ว');
@@ -636,7 +745,10 @@ export default function AdminPage() {
   const roleBadge = ROLE_LABELS[staff.role] || ROLE_LABELS.staff;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  const visibleKitchenOrders = orders.filter((o) =>
+  const activeKitchenOrders = orders.filter(
+    (o) => o.order_status !== 'served' && o.order_status !== 'cancelled'
+  );
+  const visibleKitchenOrders = activeKitchenOrders.filter((o) =>
     kitchenFilter === 'all' ? true : o.order_status === kitchenFilter
   );
 
@@ -645,7 +757,7 @@ export default function AdminPage() {
     if (!canManageTables) return [];
     const byTable = new Map();
     for (const o of orders) {
-      if (o.order_status === 'cancelled' || o.payment_status === 'paid') continue;
+      if (o.order_status === 'cancelled' || o.payment_status !== 'pending') continue;
       const cur = byTable.get(o.table_code) || {
         table_code: o.table_code,
         unpaid_total: 0,
@@ -657,7 +769,7 @@ export default function AdminPage() {
       cur.unpaid_total += Number(o.total_amount || 0);
       cur.order_count += 1;
       if (o.payment_method && o.payment_method !== 'unpaid') {
-        cur.payment_method = o.payment_method;
+        cur.payment_method = o.payment_method === 'card' ? 'credit_card' : o.payment_method;
         cur.requested = true;
       }
       byTable.set(o.table_code, cur);
@@ -692,9 +804,13 @@ export default function AdminPage() {
       }));
   })();
 
+  const pendingPaymentByTable = new Map(pendingPaymentTables.map((p) => [p.table_code, p]));
+
   const nonBillServiceCalls = canManageTables
-    ? serviceCalls.filter((c) => c.request_type !== 'check_bill')
-    : serviceCalls;
+    ? serviceCalls.filter(
+        (c) => c.request_type !== 'check_bill' || !pendingPaymentByTable.has(c.table_code)
+      )
+    : serviceCalls.filter((c) => c.request_type !== 'check_bill');
 
   const tabs = [
     {
@@ -702,15 +818,15 @@ export default function AdminPage() {
       label: 'กระดานครัว',
       icon: ChefHat,
       badge:
-        orders.filter((o) => o.order_status !== 'served' && o.order_status !== 'cancelled').length +
-        serviceCalls.length,
+        activeKitchenOrders.length +
+        (canManageTables ? serviceCalls.length : nonBillServiceCalls.length),
       show: true,
     },
     {
       id: 'history',
       label: 'ประวัติออเดอร์',
       icon: History,
-      badge: allOrders.length,
+      badge: loadedTabs.history ? allOrders.length : null,
       show: canManageTables,
     },
     {
@@ -724,27 +840,27 @@ export default function AdminPage() {
       id: 'tables',
       label: 'ผังโต๊ะและป้ายโต๊ะ',
       icon: QrCode,
-      badge: tables.length,
+      badge: loadedTabs.tables ? tables.length : (stats?.total_tables ?? null),
       show: canManageTables,
     },
     {
       id: 'menu',
       label: isOwner ? 'เมนูและตั้งค่าร้าน' : 'สถานะเมนูหมด',
       icon: Utensils,
-      badge: menuItems.length,
+      badge: loadedTabs.menu ? menuItems.length : null,
       show: true,
     },
     {
       id: 'staff',
       label: 'พนักงานและสิทธิ์',
       icon: UserCog,
-      badge: staffUsers.length,
+      badge: loadedTabs.staff ? staffUsers.length : null,
       show: isOwner,
     },
   ].filter((t) => t.show);
 
   return (
-    <div className="admin-glass-scope relative min-h-screen text-white pb-16">
+    <div className="admin-glass-scope relative min-h-screen text-white pb-16 print:min-h-0 print:pb-0">
       <CoastalBeachBackdrop />
       <header className="bg-[#0B2259]/30 backdrop-blur-md sticky top-0 z-30 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between flex-wrap gap-3">
@@ -772,7 +888,7 @@ export default function AdminPage() {
                 </span>
               </div>
               <p className="text-[11px] text-sky-100/80 tabular-nums">
-                อัปเดตอัตโนมัติทุก 3 วินาที
+                อัปเดตอัตโนมัติทุก 5 วินาที
                 {lastSyncedAt ? ` · ซิงก์ล่าสุด ${formatThaiTime(lastSyncedAt, { seconds: true })}` : ''}
               </p>
             </div>
@@ -913,38 +1029,60 @@ export default function AdminPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {pendingPaymentTables.map((item) => (
-                <div
-                  key={item.table_code}
-                  className="bg-white rounded-[14px] p-4 border-2 border-[#0D1F4D]/15 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-[6px] bg-[#0D1F4D] text-white font-display font-extrabold text-sm tabular-nums">
-                        โต๊ะ {item.table_code}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-sky-100 text-[#0369A1] text-xs font-bold">
-                        {PAYMENT_METHOD_LABELS[item.payment_method] || item.payment_method}
-                      </span>
-                      <span className="font-numeral font-black text-lg text-[#0D1B36] tabular-nums">
-                        ฿{item.unpaid_total.toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#4B5870] font-medium">
-                      {item.note || `${item.order_count} รอบออเดอร์ค้างชำระ`}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleConfirmPayment(item.table_code, item.payment_method)}
-                    className="px-4 py-2.5 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-extrabold text-sm shadow-lg shadow-emerald-600/30 inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
+              {pendingPaymentTables.map((item) => {
+                const chosenMethod = confirmMethods[item.table_code] || item.payment_method;
+                return (
+                  <div
+                    key={item.table_code}
+                    className="bg-white rounded-[14px] p-4 border-2 border-[#0D1F4D]/15 shadow-md flex flex-col gap-3"
                   >
-                    <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                    <span>ยืนยันชำระเงินแล้ว</span>
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-[6px] bg-[#0D1F4D] text-white font-display font-extrabold text-sm tabular-nums">
+                            โต๊ะ {item.table_code}
+                          </span>
+                          <span className="font-numeral font-black text-lg text-[#0D1B36] tabular-nums">
+                            ฿{item.unpaid_total.toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#4B5870] font-medium">
+                          {item.note || `${item.order_count} รอบออเดอร์ค้างชำระ`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <select
+                        aria-label={`ช่องทางรับชำระโต๊ะ ${item.table_code}`}
+                        value={chosenMethod}
+                        onChange={(e) =>
+                          setConfirmMethods((prev) => ({
+                            ...prev,
+                            [item.table_code]: e.target.value,
+                          }))
+                        }
+                        className="px-2.5 py-2 rounded-[8px] bg-[#FAF8EC] border border-[#D4CEB6] text-xs font-bold text-[#0D1B36] outline-none focus:border-[#1D4ED8]"
+                      >
+                        <option value="promptpay">PromptPay QR</option>
+                        <option value="cash">เงินสด</option>
+                        <option value="credit_card">บัตรเครดิต/เดบิต</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleConfirmPayment(item.table_code, chosenMethod, item.unpaid_total)
+                        }
+                        className="flex-1 sm:flex-initial px-4 py-2 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-extrabold text-sm shadow-lg shadow-emerald-600/30 inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
+                      >
+                        <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                        <span>ยืนยันชำระเงินแล้ว</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}
@@ -1021,10 +1159,19 @@ export default function AdminPage() {
             {/* KDS Status Filter */}
             <div className="flex items-center gap-2 flex-wrap">
               {[
-                { key: 'all', label: `ทั้งหมด (${orders.length})` },
-                { key: 'received', label: `ออเดอร์ใหม่ (${orders.filter((o) => o.order_status === 'received').length})` },
-                { key: 'preparing', label: `กำลังปรุง (${orders.filter((o) => o.order_status === 'preparing').length})` },
-                { key: 'ready', label: `พร้อมเสิร์ฟ (${orders.filter((o) => o.order_status === 'ready').length})` },
+                { key: 'all', label: `ทั้งหมด (${activeKitchenOrders.length})` },
+                {
+                  key: 'received',
+                  label: `ออเดอร์ใหม่ (${activeKitchenOrders.filter((o) => o.order_status === 'received').length})`,
+                },
+                {
+                  key: 'preparing',
+                  label: `กำลังปรุง (${activeKitchenOrders.filter((o) => o.order_status === 'preparing').length})`,
+                },
+                {
+                  key: 'ready',
+                  label: `พร้อมเสิร์ฟ (${activeKitchenOrders.filter((o) => o.order_status === 'ready').length})`,
+                },
               ].map((f) => (
                 <button
                   key={f.key}
@@ -1238,8 +1385,15 @@ export default function AdminPage() {
                               ฿{Math.ceil(Number(order.total_amount)).toLocaleString()}
                             </p>
                             <p className="text-[11px] text-[#4B5870]">
-                              {PAYMENT_METHOD_LABELS[order.payment_method] || order.payment_method}{' '}
-                              ({order.payment_status === 'paid' ? 'ชำระแล้ว' : 'รอชำระ'})
+                              {order.order_status === 'cancelled'
+                                ? 'ยกเลิกแล้ว'
+                                : `${PAYMENT_METHOD_LABELS[order.payment_method] || order.payment_method} (${
+                                    order.payment_status === 'paid'
+                                      ? 'ชำระแล้ว'
+                                      : order.payment_status === 'refunded'
+                                        ? 'คืนเงินแล้ว'
+                                        : 'รอชำระ'
+                                  })`}
                             </p>
                           </div>
                         </div>
@@ -1341,23 +1495,10 @@ export default function AdminPage() {
                     >
                       <div className="min-w-0">
                         <span className="font-bold text-[#0D1B36]">{log.staff_name}</span>{' '}
-                        {log.action === 'order_created' ? (
-                          <span className="text-[#4B5870]">
-                            ส่งออเดอร์ใหม่ {log.order_code} เข้าครัว
-                          </span>
-                        ) : (
-                          <>
-                            <span className="text-[#4B5870]">
-                              เปลี่ยน {log.order_code} (โต๊ะ {log.table_code}) เป็น{' '}
-                            </span>
-                            <span className="font-bold text-[#1D4ED8]">
-                              {ORDER_STATUS_META[log.to_status]?.label || log.to_status}
-                            </span>
-                          </>
-                        )}
+                        <span className="text-[#4B5870]">{formatAuditLogMessage(log)}</span>
                       </div>
                       <span className="text-xs text-[#4B5870] shrink-0 tabular-nums">
-                        {formatThaiTime(log.created_at, { seconds: true })}
+                        {formatThaiDateTime(log.created_at)}
                       </span>
                     </div>
                   ))}
@@ -1401,8 +1542,10 @@ export default function AdminPage() {
                 <input
                   type="number"
                   min="1"
+                  max="99"
+                  required
                   value={newTable.seats}
-                  onChange={(e) => setNewTable({ ...newTable, seats: Number(e.target.value) })}
+                  onChange={(e) => setNewTable({ ...newTable, seats: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
                 />
               </div>
@@ -1493,7 +1636,14 @@ export default function AdminPage() {
                         {t.unpaid_total > 0 && (
                           <button
                             type="button"
-                            onClick={() => handleConfirmPayment(t.table_code, 'promptpay')}
+                            onClick={() => {
+                              const pending = pendingPaymentByTable.get(t.table_code);
+                              const method =
+                                confirmMethods[t.table_code] ||
+                                pending?.payment_method ||
+                                'promptpay';
+                              handleConfirmPayment(t.table_code, method, t.unpaid_total);
+                            }}
                             className="px-2.5 py-1.5 rounded-[10px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-display font-bold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
                           >
                             <CheckCircle2 className="w-3 h-3" /> ยืนยันชำระเงิน
@@ -1503,7 +1653,7 @@ export default function AdminPage() {
                         {t.status !== 'available' && (
                           <button
                             type="button"
-                            onClick={() => handleClearTable(t.table_code)}
+                            onClick={() => handleClearTable(t.table_code, t.unpaid_total)}
                             className="px-2.5 py-1.5 rounded-[10px] bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-display font-bold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
                           >
                             <RotateCcw className="w-3 h-3" /> เช็คบิล & QR ใหม่
@@ -1573,12 +1723,10 @@ export default function AdminPage() {
                       required
                       value={settings.service_charge_rate}
                       onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
                         settingsDirtyRef.current = true;
                         setSettings({
                           ...settings,
-                          service_charge_rate: Math.max(0, Math.min(100, val)),
+                          service_charge_rate: e.target.value,
                         });
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
@@ -1596,12 +1744,10 @@ export default function AdminPage() {
                       required
                       value={settings.vat_rate}
                       onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
                         settingsDirtyRef.current = true;
                         setSettings({
                           ...settings,
-                          vat_rate: Math.max(0, Math.min(100, val)),
+                          vat_rate: e.target.value,
                         });
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
@@ -1662,8 +1808,8 @@ export default function AdminPage() {
                   />
                   <div className="flex gap-2">
                     <input
-                      type="url"
-                      placeholder="URL รูปอาหาร"
+                      type="text"
+                      placeholder="URL หรือพาธรูปอาหาร เช่น /menu/dish.webp"
                       value={newMenu.image_url}
                       onChange={(e) => setNewMenu({ ...newMenu, image_url: e.target.value })}
                       className="flex-1 min-w-0 px-3.5 py-2.5 rounded-[10px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
@@ -1856,6 +2002,7 @@ export default function AdminPage() {
                   { ok: checks.hasUpper, label: 'ตัวพิมพ์ใหญ่ (A-Z)' },
                   { ok: checks.hasLower, label: 'ตัวพิมพ์เล็ก (a-z)' },
                   { ok: checks.hasNumber, label: 'ตัวเลข (0-9)' },
+                  { ok: checks.noSpaces, label: 'ไม่มีช่องว่าง' },
                 ];
                 return (
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -1998,6 +2145,7 @@ export default function AdminPage() {
                               { ok: resetChecks.hasUpper, label: 'A-Z' },
                               { ok: resetChecks.hasLower, label: 'a-z' },
                               { ok: resetChecks.hasNumber, label: '0-9' },
+                              { ok: resetChecks.noSpaces, label: 'ไม่มีช่องว่าง' },
                             ].map((item) => (
                               <span
                                 key={item.label}
@@ -2024,7 +2172,7 @@ export default function AdminPage() {
       </main>
 
       {printTable && (
-        <div className="hidden print:flex flex-col items-center justify-start min-h-screen p-4 text-center bg-white text-[#0D1B36]">
+        <div className="hidden print:flex flex-col items-center justify-start min-h-0 p-4 text-center bg-white text-[#0D1B36]">
           <div className="border border-dashed border-[#0D1B36] rounded-[10px] p-6 max-w-[300px] w-full space-y-3 font-sans">
             <div className="border-b border-dashed border-[#94A3B8] pb-3">
               <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">

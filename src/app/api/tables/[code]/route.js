@@ -8,11 +8,14 @@ export const dynamic = 'force-dynamic';
 export async function GET(request, context) {
   try {
     const { code: rawCode } = await context.params;
-    const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
+    const code = String(rawCode || '').trim().toUpperCase();
     const { searchParams } = new URL(request.url);
     const qrToken = request.headers.get('x-table-token') || searchParams.get('token') || '';
-    const staffAuth = await requireStaff(request, ['owner', 'staff']);
-    const bypassAuth = !staffAuth.errorResponse;
+    let bypassAuth = false;
+    if (!qrToken) {
+      const staffAuth = await requireStaff(request, ['owner', 'staff']);
+      bypassAuth = !staffAuth.errorResponse;
+    }
 
     const session = await getStore().getTableSession(code, { qrToken, bypassAuth });
     if (!session) {
@@ -32,7 +35,7 @@ export async function DELETE(request, context) {
 
   try {
     const { code: rawCode } = await context.params;
-    const code = decodeURIComponent(rawCode || '').trim().toUpperCase();
+    const code = String(rawCode || '').trim().toUpperCase();
     const result = await getStore().deleteTable(code, staff);
     return jsonNoStore(result);
   } catch (err) {

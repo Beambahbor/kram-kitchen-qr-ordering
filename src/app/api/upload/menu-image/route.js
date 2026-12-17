@@ -11,7 +11,12 @@ export async function POST(request) {
   if (errorResponse) return errorResponse;
 
   try {
-    const formData = await request.formData();
+    let formData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return apiError('รูปแบบคำขออัปโหลดรูปภาพไม่ถูกต้อง (ต้องเป็น multipart/form-data)', 400);
+    }
     const file = formData.get('file');
     const result = await uploadMenuImage(file);
     return jsonNoStore(result, { status: 201 });

@@ -1,4 +1,4 @@
-import { jsonNoStore, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
@@ -6,17 +6,18 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const { errorResponse } = await requireStaff(request);
+  const { staff, errorResponse } = await requireStaff(request);
   if (errorResponse) return errorResponse;
 
   try {
     const { searchParams } = new URL(request.url);
+    const isKitchen = staff.role === 'kitchen';
     const orders = await getStore().getOrders({
       table: searchParams.get('table'),
       status: searchParams.get('status'),
-      paymentStatus: searchParams.get('paymentStatus'),
+      paymentStatus: isKitchen ? null : searchParams.get('paymentStatus'),
       search: searchParams.get('search'),
-      activeOnly: searchParams.get('activeOnly'),
+      activeOnly: isKitchen ? true : searchParams.get('activeOnly'),
     });
     return jsonNoStore(orders);
   } catch (err) {
@@ -28,7 +29,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
     const headerToken = request.headers.get('x-table-token') || '';
     const created = await getStore().createOrder({
       ...body,

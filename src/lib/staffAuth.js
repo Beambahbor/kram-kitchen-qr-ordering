@@ -88,6 +88,11 @@ export function extractStaffToken(request) {
   return parseCookieValue(request.headers.get('cookie') || '', STAFF_COOKIE_NAME);
 }
 
+export function computePasswordFingerprint(passwordHash) {
+  if (!passwordHash || typeof passwordHash !== 'string') return '';
+  return crypto.createHash('sha256').update(passwordHash).digest('hex').slice(0, 16);
+}
+
 export function signStaffToken(staff) {
   const secret = getTokenSecret();
   const payload = {
@@ -95,6 +100,7 @@ export function signStaffToken(staff) {
     username: staff.username,
     display_name: staff.display_name,
     role: staff.role,
+    pf: computePasswordFingerprint(staff.password_hash),
     exp: Date.now() + TOKEN_TTL_MS,
   };
   const encoded = base64UrlEncode(JSON.stringify(payload));
@@ -177,10 +183,25 @@ export async function requireStaff(request, allowedRoles = null) {
     };
   }
 
+  // Revoke sessions immediately when staff password has been rotated
+  if (payload.pf && liveStaff.password_hash) {
+    const expectedPf = computePasswordFingerprint(liveStaff.password_hash);
+    if (payload.pf !== expectedPf) {
+      return {
+        errorResponse: jsonNoStore(
+          { error: 'รหัสผ่านถูกเปลี่ยนแปลงแล้ว กรุณาเข้าสู่ระบบใหม่' },
+          { status: 401 }
+        ),
+      };
+    }
+  }
+
+  const { password_hash: _ignoredHash, ...safeStaff } = liveStaff;
+
   if (
     Array.isArray(allowedRoles) &&
     allowedRoles.length > 0 &&
-    !allowedRoles.includes(liveStaff.role)
+    !allowedRoles.includes(safeStaff.role)
   ) {
     return {
       errorResponse: jsonNoStore(
@@ -190,7 +211,7 @@ export async function requireStaff(request, allowedRoles = null) {
     };
   }
 
-  return { staff: liveStaff };
+  return { staff: safeStaff };
 }
 
 // In-memory brute-force rate limiter per IP with bounded eviction

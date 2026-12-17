@@ -37,11 +37,18 @@ function detectImageTypeFromBytes(buffer) {
   ) {
     return { mime: 'image/webp', ext: 'webp' };
   }
-  // AVIF: ISO BMFF ftyp box with avif/avis brand
+  // AVIF: ISO BMFF ftyp box with avif/avis major brand (never generic mif1 which includes HEIC)
   if (buffer.subarray(4, 8).toString('ascii') === 'ftyp') {
     const brand = buffer.subarray(8, 12).toString('ascii');
-    if (brand === 'avif' || brand === 'avis' || brand === 'mif1') {
+    if (brand === 'avif' || brand === 'avis') {
       return { mime: 'image/avif', ext: 'avif' };
+    }
+    if (brand === 'mif1' && buffer.length >= 24) {
+      const boxEnd = Math.min(buffer.length, buffer.readUInt32BE(0) || 32);
+      const compat = buffer.subarray(16, boxEnd).toString('ascii');
+      if (compat.includes('avif') || compat.includes('avis')) {
+        return { mime: 'image/avif', ext: 'avif' };
+      }
     }
   }
   return null;

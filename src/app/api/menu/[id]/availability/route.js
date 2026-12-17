@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache';
-import { jsonNoStore, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
@@ -12,7 +12,7 @@ export async function PATCH(request, context) {
 
   try {
     const { id } = await context.params;
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
     const updated = await getStore().toggleMenuAvailability(Number(id), body.is_available);
     revalidatePath('/');
     revalidatePath('/menu');

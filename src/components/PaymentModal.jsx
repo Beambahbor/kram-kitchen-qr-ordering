@@ -17,15 +17,18 @@ export default function PaymentModal({
   tableCodeOverride,
   qrTokenOverride,
 }) {
-  const { tableCode, qrToken, markSessionCheckedOut, showToast } = useTableSession();
+  const {
+    tableCode,
+    qrToken,
+    isTableVerified,
+    markSessionCheckedOut,
+    invalidateTableSession,
+    showToast,
+  } = useTableSession();
   const [method, setMethod] = useState('promptpay');
   const [processing, setProcessing] = useState(false);
   const [receipt, setReceipt] = useState(null);
   const [countdown, setCountdown] = useState(300);
-
-  const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8891');
-  const [cardName, setCardName] = useState('SAILOM GUEST');
-  const [cardExp, setCardExp] = useState('12/28');
 
   useEffect(() => {
     if (!isOpen) {
@@ -55,15 +58,21 @@ export default function PaymentModal({
 
   const activeTable = (tableCodeOverride || tableCode || '').trim().toUpperCase();
   const activeToken = (qrTokenOverride || qrToken || '').trim().toUpperCase();
+  const roundedUnpaid = Math.ceil(Number(unpaidTotal || 0));
+  const hasUnpaid = roundedUnpaid > 0;
   const promptPayId = (process.env.NEXT_PUBLIC_PROMPTPAY_ID || '').trim();
-  const promptPayPayload = generatePromptPayPayload(promptPayId, Math.ceil(Number(unpaidTotal || 0)));
+  const promptPayPayload = hasUnpaid ? generatePromptPayPayload(promptPayId, roundedUnpaid) : '';
   const isRealPromptPay = Boolean(promptPayPayload);
   const mins = String(Math.floor(countdown / 60)).padStart(2, '0');
   const secs = String(countdown % 60).padStart(2, '0');
 
   const handlePay = async () => {
-    if (!activeTable || !activeToken) {
+    if (!activeTable || !activeToken || !isTableVerified) {
       showToast('คิวอาร์โค้ดไม่ถูกต้อง กรุณาสแกนใหม่จากพนักงานครับ', 'error');
+      return;
+    }
+    if (!hasUnpaid) {
+      showToast('ไม่มียอดค้างชำระสำหรับโต๊ะนี้แล้วครับ', 'error');
       return;
     }
     setProcessing(true);
@@ -78,6 +87,10 @@ export default function PaymentModal({
       );
       if (onSuccess) onSuccess(res);
     } catch (err) {
+      if (err?.status === 403) {
+        invalidateTableSession(err.message);
+        onClose();
+      }
       showToast(err.message, 'error');
     } finally {
       setProcessing(false);
@@ -251,57 +264,20 @@ export default function PaymentModal({
               )}
 
               {method === 'credit_card' && (
-                <div className="space-y-3 p-4 rounded-[12px] border border-[#E4E0CC] bg-white">
-                  <div>
-                    <label
-                      htmlFor="pay-card-number"
-                      className="block text-xs font-semibold text-[#4B5870] mb-1"
-                    >
-                      หมายเลขบัตร (จำลอง)
-                    </label>
-                    <input
-                      id="pay-card-number"
-                      type="text"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-[10px] border border-[#D4CEB6] bg-[#FAF8EC] text-sm font-medium tabular-nums outline-none focus:border-[#1D4ED8]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label
-                        htmlFor="pay-card-name"
-                        className="block text-xs font-semibold text-[#4B5870] mb-1"
-                      >
-                        ชื่อบนบัตร
-                      </label>
-                      <input
-                        id="pay-card-name"
-                        type="text"
-                        value={cardName}
-                        onChange={(e) => setCardName(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-[10px] border border-[#D4CEB6] bg-[#FAF8EC] text-sm font-medium outline-none focus:border-[#1D4ED8]"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="pay-card-exp"
-                        className="block text-xs font-semibold text-[#4B5870] mb-1"
-                      >
-                        วันหมดอายุ
-                      </label>
-                      <input
-                        id="pay-card-exp"
-                        type="text"
-                        value={cardExp}
-                        onChange={(e) => setCardExp(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-[10px] border border-[#D4CEB6] bg-[#FAF8EC] text-sm font-medium tabular-nums outline-none focus:border-[#1D4ED8]"
-                      />
+                <div className="space-y-2.5 p-4 rounded-[12px] border border-[#E4E0CC] bg-white">
+                  <div className="flex items-start gap-2.5 text-sm text-[#0D1B36]">
+                    <CreditCard className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-display font-bold">ชำระผ่านบัตรเครดิต / เดบิต (เครื่อง EDC)</p>
+                      <p className="text-xs text-[#4B5870] leading-relaxed">
+                        กดปุ่มด้านล่างเพื่อแจ้งพนักงานนำเครื่องรูดบัตรมาชำระเงินที่{' '}
+                        <strong className="text-[#0D1B36]">โต๊ะ {activeTable}</strong> โดยไม่ต้องกรอกเลขบัตรในเว็บไซต์
+                      </p>
                     </div>
                   </div>
-                  <p className="text-[11px] text-[#64748B] flex items-center gap-1">
+                  <p className="text-[11px] text-[#64748B] flex items-center gap-1 pt-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                    โหมดจำลอง ไม่มีการตัดเงินจริง
+                    รองรับ Visa, Mastercard และ JCB ที่โต๊ะ
                   </p>
                 </div>
               )}
@@ -313,18 +289,31 @@ export default function PaymentModal({
                 </div>
               )}
 
+              {!hasUnpaid && (
+                <div className="p-3 rounded-[10px] bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold text-center">
+                  ไม่มียอดค้างชำระสำหรับโต๊ะนี้แล้ว
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={handlePay}
-                disabled={processing || (method === 'promptpay' && countdown === 0)}
+                disabled={
+                  processing ||
+                  !hasUnpaid ||
+                  !isTableVerified ||
+                  (method === 'promptpay' && countdown === 0)
+                }
                 className="w-full btn-sailom py-3.5 rounded-[10px] font-display font-bold text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {processing
                   ? 'กำลังดำเนินการ...'
                   : method === 'promptpay'
-                  ? 'จำลองชำระผ่าน PromptPay'
+                  ? isRealPromptPay
+                    ? 'แจ้งโอนเงิน PromptPay แล้ว'
+                    : 'แจ้งพนักงานชำระผ่าน PromptPay'
                   : method === 'credit_card'
-                  ? 'ยืนยันชำระผ่านบัตร'
+                  ? 'แจ้งพนักงานชำระผ่านบัตร (EDC)'
                   : 'แจ้งพนักงานชำระเงินสด'}
               </button>
             </div>

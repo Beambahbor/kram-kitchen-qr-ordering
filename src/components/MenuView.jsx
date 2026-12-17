@@ -92,9 +92,11 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
 
   const urlTable = searchParams.get('table')?.trim().toUpperCase() || '';
   const urlToken = searchParams.get('token')?.trim().toUpperCase() || '';
-  const activeTable = urlTable || tableCode || '';
-  const activeToken = urlToken || qrToken || '';
-  const verifiedTable = Boolean(isTableVerified && activeTable && activeToken);
+  const activeTable = urlTable && urlTable === tableCode ? urlTable : urlToken ? urlTable : tableCode || '';
+  const activeToken = urlToken || (activeTable === tableCode ? qrToken : '') || '';
+  const verifiedTable = Boolean(
+    isTableVerified && activeTable && activeToken && activeTable === tableCode
+  );
 
   useEffect(() => {
     if (urlTable && urlToken && (urlTable !== tableCode || urlToken !== qrToken)) {
@@ -255,8 +257,12 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
   const handleQuickPlus = (e, item) => {
     e.stopPropagation();
     if (!item.is_available) return;
-    const hasRequiredOptions = (item.options || []).some((g) => g.required);
-    if (hasRequiredOptions) {
+    const hasOptions = Array.isArray(item.options) && item.options.length > 0;
+    const existingEntries = cartByItemId[item.id]?.entries || [];
+    const hasCustomEntry = existingEntries.some(
+      (entry) => (entry.selected_options?.length || 0) > 0 || Boolean(entry.item_note)
+    );
+    if (hasOptions || hasCustomEntry) {
       setSelectedItem(item);
       return;
     }
@@ -482,7 +488,7 @@ export default function MenuPage({ initialMenu = null, initialRestaurant = null 
             <div className="pill-liquid-glass max-w-full rounded-full bg-[#061533]/48 overflow-hidden">
               <div
                 ref={catTrackRef}
-                className="flex items-center justify-start sm:justify-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar px-5 py-2.5"
+                className="flex items-center justify-start gap-4 sm:gap-5 overflow-x-auto no-scrollbar px-5 py-2.5"
               >
                 <button
                   type="button"

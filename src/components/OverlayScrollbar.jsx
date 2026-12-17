@@ -88,6 +88,8 @@ export default function OverlayScrollbar() {
       if (resizeObserver) resizeObserver.disconnect();
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+      dragStateRef.current = null;
+      activeRef.current = false;
     };
   }, [isMainPage]);
 
@@ -100,6 +102,7 @@ export default function OverlayScrollbar() {
 
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    activeRef.current = true;
     setActive(true);
 
     const startY = e.clientY;
@@ -120,7 +123,10 @@ export default function OverlayScrollbar() {
   const handlePointerUp = () => {
     dragStateRef.current = null;
     if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
-    idleTimerRef.current = window.setTimeout(() => setActive(false), 700);
+    idleTimerRef.current = window.setTimeout(() => {
+      activeRef.current = false;
+      setActive(false);
+    }, 700);
   };
 
   return (
@@ -137,7 +143,7 @@ export default function OverlayScrollbar() {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="w-[4px] hover:w-[6px] rounded-full bg-[#7DD3FC]/75 hover:bg-[#BAE6FD]/95 shadow-[0_0_8px_rgba(125,211,252,0.45)] pointer-events-auto cursor-grab active:cursor-grabbing transition-[width,background-color] duration-150 will-change-transform"
+        className="touch-none w-[4px] hover:w-[6px] rounded-full bg-[#7DD3FC]/75 hover:bg-[#BAE6FD]/95 shadow-[0_0_8px_rgba(125,211,252,0.45)] pointer-events-auto cursor-grab active:cursor-grabbing transition-[width,background-color] duration-150 will-change-transform"
         style={{ height: '48px', transform: 'translate3d(0, 0, 0)' }}
       />
     </div>

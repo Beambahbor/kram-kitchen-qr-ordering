@@ -31,6 +31,9 @@ export function normalizePromptPayTarget(rawId) {
   if (digits.length === 11 && digits.startsWith('66')) {
     return { subTag: '01', value: `00${digits}` };
   }
+  if (digits.length === 13 && digits.startsWith('0066')) {
+    return { subTag: '01', value: digits };
+  }
   if (digits.length === 13) {
     return { subTag: '02', value: digits };
   }

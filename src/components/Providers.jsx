@@ -33,7 +33,7 @@ function ToastBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-[72px] inset-x-3 sm:inset-x-auto sm:right-5 z-[60] flex justify-center sm:justify-end pointer-events-none"
+      className="no-print print:hidden fixed top-[72px] inset-x-3 sm:inset-x-auto sm:right-5 z-[60] flex justify-center sm:justify-end pointer-events-none"
     >
       <div
         key={rendered.id}

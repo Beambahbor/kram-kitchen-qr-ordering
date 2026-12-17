@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache';
-import { jsonNoStore, jsonCached, apiError } from '@/lib/http';
+import { jsonNoStore, apiError, readJsonObject } from '@/lib/http';
 import { getStore, StoreError } from '@/lib/store';
 import { requireStaff } from '@/lib/staffAuth';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const settings = await getStore().getRestaurant();
-    return jsonCached(settings, { maxAge: 15, swr: 60 });
+    return jsonNoStore(settings);
   } catch (err) {
     if (err instanceof StoreError) return apiError(err.message, err.status);
     console.error('[GET /api/restaurant]', err);
@@ -22,7 +22,7 @@ export async function PUT(request) {
   if (errorResponse) return errorResponse;
 
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
     const updated = await getStore().updateRestaurant(body);
     revalidatePath('/');
     revalidatePath('/menu');
