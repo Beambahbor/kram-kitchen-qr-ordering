@@ -105,8 +105,10 @@ function formatAuditLogMessage(log) {
       return `เปลี่ยนสถานะ ${log.order_code || ''} ${tableText ? `(${tableText})` : ''} เป็น ${ORDER_STATUS_META[log.to_status]?.label || log.to_status || '-'}`.trim();
     case 'payment_status_change':
       return `อัปเดตการชำระเงิน ${log.order_code || ''} ${tableText ? `(${tableText})` : ''} เป็น ${log.to_status === 'paid' ? 'ชำระแล้ว' : log.to_status === 'refunded' ? 'คืนเงินแล้ว' : 'รอชำระเงิน'}`.trim();
-    case 'table_bill_paid':
-      return `ยืนยันรับชำระเงิน ${tableText} (${PAYMENT_METHOD_LABELS[log.to_status] || log.to_status || 'ชำระแล้ว'})`.trim();
+    case 'table_bill_paid': {
+      const rawMethod = String(log.to_status || '').replace(/^paid:/, '');
+      return `ยืนยันรับชำระเงิน ${tableText} (${PAYMENT_METHOD_LABELS[rawMethod] || rawMethod || 'ชำระแล้ว'})`.trim();
+    }
     case 'table_checked_in':
       return `ลูกค้าสแกน QR เข้าใช้ ${tableText}`.trim();
     case 'qr_rotated':
@@ -566,16 +568,17 @@ export default function AdminPage() {
     }
   };
 
-  const handleClearTable = async (code, unpaidTotal = 0) => {
+  const handleClearTable = async (code, unpaidTotal = 0, paymentMethod = 'cash') => {
+    const methodLabel = PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod;
     const warningMsg =
       unpaidTotal > 0
-        ? `โต๊ะ ${code} ยังมียอดค้างชำระ ฿${Math.ceil(unpaidTotal).toLocaleString()} ยืนยันรับชำระและเคลียร์โต๊ะพร้อมออก QR ใหม่ใช่หรือไม่?`
+        ? `โต๊ะ ${code} ยังมียอดค้างชำระ ฿${Math.ceil(unpaidTotal).toLocaleString()} (${methodLabel}) ยืนยันรับชำระและเคลียร์โต๊ะพร้อมออก QR ใหม่ใช่หรือไม่?`
         : `ยืนยันเคลียร์โต๊ะ ${code} และออก QR ใบใหม่สำหรับลูกค้าชุดถัดไปใช่หรือไม่?`;
     if (typeof window !== 'undefined' && !window.confirm(warningMsg)) {
       return;
     }
     try {
-      await api.clearTable(code);
+      await api.clearTable(code, paymentMethod);
       showToast(`เช็คบิล เคลียร์โต๊ะ ${code} และสร้าง QR ใบใหม่เรียบร้อยแล้ว`);
       loadAll({ force: true });
     } catch (err) {
@@ -650,6 +653,12 @@ export default function AdminPage() {
   };
 
   const handleDeleteMenu = async (item) => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`ต้องการลบเมนู "${item.name}" ออกจากระบบใช่หรือไม่?`)
+    ) {
+      return;
+    }
     try {
       await api.deleteMenuItem(item.id);
       showToast(`ลบเมนู "${item.name}" แล้ว`);
@@ -732,6 +741,12 @@ export default function AdminPage() {
   };
 
   const handleDeleteStaff = async (user) => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`ต้องการลบบัญชีพนักงาน "${user.display_name}" (${user.username}) ใช่หรือไม่?`)
+    ) {
+      return;
+    }
     try {
       await api.deleteStaffUser(user.id);
       showToast(`ลบบัญชี "${user.display_name}" แล้ว`);
@@ -1667,7 +1682,12 @@ export default function AdminPage() {
                         {t.status !== 'available' && (
                           <button
                             type="button"
-                            onClick={() => handleClearTable(t.table_code, t.unpaid_total)}
+                            onClick={() => {
+                              const pending = pendingPaymentByTable.get(t.table_code);
+                              const method =
+                                confirmMethods[t.table_code] || pending?.payment_method || 'cash';
+                              handleClearTable(t.table_code, t.unpaid_total, method);
+                            }}
                             className="px-2.5 py-1.5 rounded-[10px] bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-display font-bold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
                           >
                             <RotateCcw className="w-3 h-3" /> เช็คบิล & QR ใหม่

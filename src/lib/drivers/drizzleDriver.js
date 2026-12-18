@@ -1460,7 +1460,11 @@ export const drizzleDriver = {
     });
   },
 
-  async getAdminStats({ includeRevenue = true, restaurant = null } = {}) {
+  async getAdminStats({
+    includeRevenue = true,
+    includeCheckBillCalls = includeRevenue,
+    restaurant = null,
+  } = {}) {
     const db = dbClient();
     // Compute Bangkok day boundaries in UTC ISO format for index-friendly SQL aggregation
     const bangkokDateKey = getBangkokDateKey(new Date());
@@ -1483,7 +1487,9 @@ export const drizzleDriver = {
         .from(tables),
       db
         .select({
-          pending_service_calls: sql`COUNT(*) FILTER (WHERE ${serviceCalls.status} = 'pending')::int`,
+          pending_service_calls: includeCheckBillCalls
+            ? sql`COUNT(*) FILTER (WHERE ${serviceCalls.status} = 'pending')::int`
+            : sql`COUNT(*) FILTER (WHERE ${serviceCalls.status} = 'pending' AND ${serviceCalls.request_type} != 'check_bill')::int`,
         })
         .from(serviceCalls),
       restaurant ? Promise.resolve(restaurant) : this.getRestaurant(),
@@ -1552,10 +1558,14 @@ export const drizzleDriver = {
       isOwner && (fetchAll || tab === 'staff') ? this.getStaffUsers() : Promise.resolve(undefined),
     ]);
 
+    const visibleCalls = canManageTables
+      ? pendingCalls
+      : pendingCalls.filter((c) => c.request_type !== 'check_bill');
+
     return {
       stats,
       activeOrders,
-      serviceCalls: pendingCalls,
+      serviceCalls: visibleCalls,
       ...(allTables !== undefined ? { tables: allTables } : {}),
       ...(menu !== undefined ? { categories: menu.categories, menuItems: menu.items } : {}),
       restaurant,
