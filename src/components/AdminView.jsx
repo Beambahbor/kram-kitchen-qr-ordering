@@ -497,15 +497,29 @@ export default function AdminPage() {
         : '';
     if (
       !window.confirm(
-        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} (${methodLabel}${amountSuffix}) และปิดยอดค้างชำระทั้งหมดใช่หรือไม่?`
+        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} (${methodLabel}${amountSuffix}) พร้อมปิดบิล เคลียร์โต๊ะ และสร้าง QR ใบใหม่ใช่หรือไม่?`
       )
     ) {
       return;
     }
     try {
       const res = await api.payTableBill(tableCode, paymentMethod, '', expectedTotal);
+      setTables((prev) =>
+        prev.map((t) =>
+          t.table_code === tableCode
+            ? {
+                ...t,
+                status: 'available',
+                qr_token: res.qr_token || t.qr_token,
+                unpaid_total: 0,
+                active_total: 0,
+                order_count: 0,
+              }
+            : t
+        )
+      );
       showToast(
-        `ยืนยันรับชำระเงินโต๊ะ ${tableCode} แล้ว (฿${Number(res.total_amount || 0).toLocaleString()})`
+        `ปิดบิลโต๊ะ ${tableCode} แล้ว (฿${Number(res.total_amount || 0).toLocaleString()}) และสร้าง QR ใบใหม่อัตโนมัติแล้ว`
       );
       loadAll({ force: true });
     } catch (err) {

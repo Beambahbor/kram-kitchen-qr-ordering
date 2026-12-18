@@ -714,9 +714,11 @@ export const drizzleDriver = {
 
       // Only authenticated owner/staff can finalize payment_status = 'paid'.
       // Customer-initiated requests transition the table to 'billing' and alert staff to verify payment.
+      // When staff confirms payment, close the table session, mark table available, and auto-rotate QR for next guest.
       const isStaffConfirmed = Boolean(bypassAuth);
       const nextPayStatus = isStaffConfirmed ? 'paid' : 'pending';
-      const nextTableStatus = isStaffConfirmed ? 'occupied' : 'billing';
+      const nextTableStatus = isStaffConfirmed ? 'available' : 'billing';
+      const nextToken = isStaffConfirmed ? generateQrToken() : table.qr_token;
 
       const pendingOrders = await tx
         .select({ id: orders.id, total_amount: orders.total_amount })
@@ -761,9 +763,23 @@ export const drizzleDriver = {
         })
         .where(inArray(orders.id, orderIds));
 
-      // Keep qr_token intact when confirming payment so seated guests can still view & print their paid receipt;
-      // QR token rotates when staff clears the table (clearTable) or manually rotates QR (rotateTableQr).
-      await tx.update(tables).set({ status: nextTableStatus }).where(eq(tables.id, table.id));
+      if (isStaffConfirmed) {
+        await tx
+          .update(orders)
+          .set({
+            session_closed: true,
+            order_status: sql`CASE WHEN ${orders.order_status} NOT IN ('served', 'cancelled') THEN 'served' ELSE ${orders.order_status} END`,
+            updated_at: ts,
+          })
+          .where(and(eq(orders.table_code, table.table_code), eq(orders.session_closed, false)));
+
+        await tx
+          .update(tables)
+          .set({ status: nextTableStatus, qr_token: nextToken, qr_updated_at: ts })
+          .where(eq(tables.id, table.id));
+      } else {
+        await tx.update(tables).set({ status: nextTableStatus }).where(eq(tables.id, table.id));
+      }
 
       if (!isStaffConfirmed) {
         const existingPendingCall = await tx
@@ -805,11 +821,7 @@ export const drizzleDriver = {
           .update(serviceCalls)
           .set({ status: 'resolved' })
           .where(
-            and(
-              eq(serviceCalls.table_code, table.table_code),
-              eq(serviceCalls.request_type, 'check_bill'),
-              eq(serviceCalls.status, 'pending')
-            )
+            and(eq(serviceCalls.table_code, table.table_code), eq(serviceCalls.status, 'pending'))
           );
 
         await tx.insert(orderAuditLogs).values({
@@ -823,6 +835,18 @@ export const drizzleDriver = {
           staff_role: staff?.role || 'staff',
           created_at: ts,
         });
+
+        await tx.insert(orderAuditLogs).values({
+          order_id: 0,
+          order_code: `QR-${table.table_code}`,
+          table_code: table.table_code,
+          action: 'qr_rotated',
+          from_status: '',
+          to_status: 'rotated',
+          staff_name: staff?.display_name || 'พนักงาน',
+          staff_role: staff?.role || 'staff',
+          created_at: ts,
+        });
       }
 
       return {
@@ -832,7 +856,8 @@ export const drizzleDriver = {
         paid_orders_count: pendingOrders.length,
         total_amount: totalPending,
         reference_code: `SAILOM-${Date.now().toString().slice(-6)}`,
-        qr_rotated: false,
+        qr_rotated: isStaffConfirmed,
+        qr_token: isStaffConfirmed ? nextToken : undefined,
       };
     });
   },
