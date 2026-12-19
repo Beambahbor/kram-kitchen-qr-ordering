@@ -327,6 +327,11 @@ export const drizzleDriver = {
       throw new StoreError('รูปแบบตัวเลือกเสริมของเมนูไม่ถูกต้อง', 400);
     }
 
+    const nextImageUrl =
+      payload.image_url !== undefined
+        ? String(payload.image_url ?? '').trim()
+        : existing.image_url;
+
     try {
       await db
         .update(menuItems)
@@ -341,10 +346,7 @@ export const drizzleDriver = {
               ? String(payload.description ?? '').trim()
               : existing.description,
           price: nextPrice,
-          image_url:
-            payload.image_url !== undefined
-              ? String(payload.image_url ?? '').trim()
-              : existing.image_url,
+          image_url: nextImageUrl,
           is_popular:
             payload.is_popular !== undefined
               ? Boolean(payload.is_popular)
@@ -364,6 +366,10 @@ export const drizzleDriver = {
         throw new StoreError('ไม่พบหมวดหมู่เมนูที่ระบุ', 400);
       }
       throw err;
+    }
+
+    if (existing.image_url && existing.image_url !== nextImageUrl) {
+      deleteMenuImage(existing.image_url).catch(() => {});
     }
 
     return getMenuItemWithCategory(db, numId);

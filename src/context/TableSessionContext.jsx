@@ -191,16 +191,33 @@ export function TableSessionProvider({ children }) {
       setSessionLoading(false);
       if (
         data?.table?.status === 'billing' ||
-        (Array.isArray(data?.orders) && data.orders.length > 0 && data?.summary?.is_fully_paid)
+        (Array.isArray(data?.orders) && data.orders.length > 0)
       ) {
         hadActiveBillingRef.current = true;
+        try {
+          sessionStorage.setItem(`sailom_had_bill_${activeCode}_${activeToken.slice(0, 6)}`, '1');
+        } catch {
+          // Ignore storage errors
+        }
       }
       return data;
     } catch (err) {
       if (seq !== sessionSeqRef.current) return null;
-      const wasCheckingOut = err.status === 403 && hadActiveBillingRef.current;
+      const flagKey = `sailom_had_bill_${activeCode}_${activeToken.slice(0, 6)}`;
+      let storedHadBill = false;
+      try {
+        storedHadBill = sessionStorage.getItem(flagKey) === '1';
+      } catch {
+        // Ignore storage errors
+      }
+      const wasCheckingOut = err.status === 403 && (hadActiveBillingRef.current || storedHadBill);
       if (wasCheckingOut) {
         hadActiveBillingRef.current = false;
+        try {
+          sessionStorage.removeItem(flagKey);
+        } catch {
+          // Ignore storage errors
+        }
         setSessionCompleted(true);
         setTableError('');
       } else {
@@ -256,6 +273,15 @@ export function TableSessionProvider({ children }) {
   // Optimistically merge a newly created order so /bill renders immediately with zero flicker
   const appendCreatedOrder = useCallback((order) => {
     if (!order || !order.table_code) return;
+    hadActiveBillingRef.current = true;
+    const tok = activeTokenRef.current;
+    if (tok) {
+      try {
+        sessionStorage.setItem(`sailom_had_bill_${order.table_code}_${tok.slice(0, 6)}`, '1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
     setTableSession((prev) => {
       const isSameTable = prev?.table?.table_code === order.table_code;
       const baseOrders = isSameTable ? prev.orders || [] : [];

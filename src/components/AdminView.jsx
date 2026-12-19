@@ -864,6 +864,7 @@ export default function AdminPage() {
       title: order.payment_status === 'paid' ? 'ใบเสร็จรับเงิน' : 'ใบสรุปรายการออเดอร์',
       table_code: order.table_code,
       order_code: order.order_code,
+      isHistorical: true,
       orders: [order],
       subtotal: Math.ceil(Number(order.subtotal || 0)),
       service_charge: Math.ceil(Number(order.service_charge || 0)),
@@ -2688,11 +2689,17 @@ export default function AdminPage() {
                 <span>฿{printReceipt.subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-[#4B5870]">
-                <span>ค่าบริการ ({settings?.service_charge_rate ?? 10}%)</span>
+                <span>
+                  ค่าบริการ
+                  {!printReceipt.isHistorical ? ` (${settings?.service_charge_rate ?? 10}%)` : ''}
+                </span>
                 <span>฿{printReceipt.service_charge.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-[#4B5870]">
-                <span>ภาษีมูลค่าเพิ่ม ({settings?.vat_rate ?? 7}%)</span>
+                <span>
+                  ภาษีมูลค่าเพิ่ม
+                  {!printReceipt.isHistorical ? ` (${settings?.vat_rate ?? 7}%)` : ''}
+                </span>
                 <span>฿{printReceipt.vat_amount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-display font-black text-base text-[#0D1B36] pt-1.5 border-t border-[#CBD5E1]">
