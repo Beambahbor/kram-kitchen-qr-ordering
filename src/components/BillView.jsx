@@ -47,6 +47,7 @@ export default function BillAndTrackingPage() {
     tableSession,
     sessionLoading,
     tableError,
+    sessionCompleted,
     bindTableFromQr,
     refreshTableSession,
   } = useTableSession();
@@ -181,27 +182,62 @@ export default function BillAndTrackingPage() {
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {!verifiedTable && !isInitialLoading ? (
-          <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
-            <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#0D1B36] flex items-center justify-center mx-auto">
-              <QrCode className="w-7 h-7" />
+          sessionCompleted ? (
+            <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-9 h-9" />
+              </div>
+              <div>
+                <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
+                  ชำระเงินและปิดบิลเรียบร้อย
+                </h2>
+                <p className="text-sm text-[#4B5870] mt-1.5 max-w-md mx-auto leading-relaxed">
+                  ขอบคุณที่ใช้บริการร้านสายลม บางปู ครับ หากต้องการสั่งอาหารเพิ่มเติม กรุณาขอใบคิวอาร์โค้ดใหม่จากพนักงาน
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                <a
+                  href={SAILOM_GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-[10px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 transition"
+                >
+                  <Star className="w-4 h-4 fill-[#061126] text-[#061126]" />
+                  <span>ประเมินร้านบน Google Maps</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => router.push('/')}
+                  className="w-full sm:w-auto btn-sailom px-6 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
+                >
+                  กลับหน้าดูเมนูอาหาร
+                </button>
+              </div>
             </div>
-            <div>
-              <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
-                {tableError ? 'คิวอาร์โค้ดหมดอายุหรือไม่ถูกต้อง' : 'กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะ'}
-              </h2>
-              <p className="text-sm text-[#4B5870] mt-1.5 max-w-md mx-auto leading-relaxed">
-                {tableError ||
-                  'เพื่อความปลอดภัยและป้องกันการสั่งอาหารผิดโต๊ะ กรุณาสแกนใบคิวอาร์โค้ดที่พนักงานพิมพ์ให้ที่โต๊ะของคุณครับ'}
-              </p>
+          ) : (
+            <div className="card-shell rounded-[16px] p-10 text-center space-y-4">
+              <div className="w-14 h-14 rounded-[14px] bg-[#EFECE0] text-[#0D1B36] flex items-center justify-center mx-auto">
+                <QrCode className="w-7 h-7" />
+              </div>
+              <div>
+                <h2 className="font-display font-extrabold text-xl text-[#0D1B36]">
+                  {tableError ? 'คิวอาร์โค้ดหมดอายุหรือไม่ถูกต้อง' : 'กรุณาสแกนคิวอาร์โค้ดประจำโต๊ะ'}
+                </h2>
+                <p className="text-sm text-[#4B5870] mt-1.5 max-w-md mx-auto leading-relaxed">
+                  {tableError ||
+                    'เพื่อความปลอดภัยและป้องกันการสั่งอาหารผิดโต๊ะ กรุณาสแกนใบคิวอาร์โค้ดที่พนักงานพิมพ์ให้ที่โต๊ะของคุณครับ'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push('/')}
+                className="btn-sailom px-6 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
+              >
+                กลับหน้าดูเมนูอาหาร
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push('/')}
-              className="btn-sailom px-6 py-2.5 rounded-[10px] font-display font-bold text-sm cursor-pointer"
-            >
-              กลับหน้าดูเมนูอาหาร
-            </button>
-          </div>
+          )
         ) : isInitialLoading ? (
           <div className="space-y-4">
             {[1, 2].map((n) => (

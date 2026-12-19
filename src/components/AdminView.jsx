@@ -34,6 +34,9 @@ import {
   EyeOff,
   KeyRound,
   X,
+  Pencil,
+  Receipt,
+  Sun,
 } from 'lucide-react';
 import { api, setStaffToken } from '@/lib/client';
 import { getPasswordChecks, validatePasswordStrength } from '@/lib/passwordPolicy';
@@ -181,10 +184,14 @@ export default function AdminPage() {
   const [settings, setSettings] = useState(null);
   const [staffUsers, setStaffUsers] = useState([]);
   const [printTable, setPrintTable] = useState(null);
+  const [printReceipt, setPrintReceipt] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [confirmMethods, setConfirmMethods] = useState({});
   const [loadedTabs, setLoadedTabs] = useState({});
+  const [keepAwake, setKeepAwake] = useState(true);
+  const [wakeLockSupported, setWakeLockSupported] = useState(false);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [, setClockTick] = useState(0);
 
   const seenOrderIdsRef = useRef(null);
@@ -195,6 +202,7 @@ export default function AdminPage() {
   const requestSeqRef = useRef(0);
   const abortControllerRef = useRef(null);
   const skipInitialLoadRef = useRef(false);
+  const wakeLockRef = useRef(null);
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -208,10 +216,65 @@ export default function AdminPage() {
   }, [historySearch]);
 
   useEffect(() => {
-    const onAfterPrint = () => setPrintTable(null);
+    const onAfterPrint = () => {
+      setPrintTable(null);
+      setPrintReceipt(null);
+    };
     window.addEventListener('afterprint', onAfterPrint);
     return () => window.removeEventListener('afterprint', onAfterPrint);
   }, []);
+
+  // Screen Wake Lock for kitchen/staff tablets so KDS display does not sleep
+  useEffect(() => {
+    const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+    setWakeLockSupported(supported);
+    if (!supported || !staff || !keepAwake) {
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+      setWakeLockActive(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const requestLock = async () => {
+      if (cancelled || document.hidden || wakeLockRef.current) return;
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        if (cancelled) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockRef.current = sentinel;
+        setWakeLockActive(true);
+        sentinel.addEventListener('release', () => {
+          if (wakeLockRef.current === sentinel) {
+            wakeLockRef.current = null;
+            setWakeLockActive(false);
+          }
+        });
+      } catch {
+        setWakeLockActive(false);
+      }
+    };
+
+    requestLock();
+    const onVisibility = () => {
+      if (!document.hidden) requestLock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+      setWakeLockActive(false);
+    };
+  }, [staff, keepAwake]);
 
   // Forms
   const [newTable, setNewTable] = useState({ table_code: '', zone: 'โซนหลัก', seats: '4' });
@@ -225,6 +288,9 @@ export default function AdminPage() {
     is_spicy: false,
   });
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [editingMenu, setEditingMenu] = useState(null);
+  const [savingEditMenu, setSavingEditMenu] = useState(false);
+  const [uploadingEditImage, setUploadingEditImage] = useState(false);
   const [newStaff, setNewStaff] = useState({
     username: '',
     display_name: '',
@@ -265,6 +331,10 @@ export default function AdminPage() {
     setStaffUsers([]);
     setSettings(null);
     setPrintTable(null);
+    setPrintReceipt(null);
+    setEditingMenu(null);
+    setSavingEditMenu(false);
+    setUploadingEditImage(false);
     setConfirmMethods({});
     setLoadedTabs({});
     setNewStaff({ username: '', display_name: '', role: 'staff', password: '' });
@@ -661,11 +731,147 @@ export default function AdminPage() {
     }
     try {
       await api.deleteMenuItem(item.id);
+      if (editingMenu?.id === item.id) setEditingMenu(null);
       showToast(`ลบเมนู "${item.name}" แล้ว`);
       loadAll({ force: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
+  };
+
+  const handleStartEditMenu = (item) => {
+    if (editingMenu?.id === item.id) {
+      setEditingMenu(null);
+      return;
+    }
+    setEditingMenu({
+      id: item.id,
+      name: item.name || '',
+      category_id: item.category_id ? String(item.category_id) : '',
+      price: item.price !== undefined && item.price !== null ? String(item.price) : '',
+      description: item.description || '',
+      image_url: item.image_url || '',
+      is_popular: Boolean(item.is_popular),
+      is_spicy: Boolean(item.is_spicy),
+    });
+  };
+
+  const handleUploadEditMenuImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingEditImage(true);
+    try {
+      const res = await api.uploadMenuImage(file);
+      setEditingMenu((prev) => (prev ? { ...prev, image_url: res.url } : prev));
+      showToast('อัปโหลดรูปเมนูเข้า Supabase Storage เรียบร้อย');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setUploadingEditImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUpdateMenu = async (e) => {
+    e.preventDefault();
+    if (!editingMenu || savingEditMenu) return;
+    const cleanName = editingMenu.name.trim();
+    const priceNum = Number(editingMenu.price);
+    if (!cleanName) {
+      showToast('กรุณากรอกชื่อเมนูอาหาร', 'error');
+      return;
+    }
+    if (editingMenu.price === '' || !Number.isFinite(priceNum) || priceNum < 0) {
+      showToast('กรุณากรอกราคาที่ถูกต้อง (0 บาทขึ้นไป)', 'error');
+      return;
+    }
+    setSavingEditMenu(true);
+    try {
+      await api.updateMenuItem(editingMenu.id, {
+        name: cleanName,
+        category_id: Number(editingMenu.category_id),
+        price: priceNum,
+        description: editingMenu.description.trim(),
+        image_url: editingMenu.image_url.trim(),
+        is_popular: Boolean(editingMenu.is_popular),
+        is_spicy: Boolean(editingMenu.is_spicy),
+      });
+      showToast(`บันทึกการแก้ไข "${cleanName}" แล้ว`);
+      setEditingMenu(null);
+      loadAll({ force: true });
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setSavingEditMenu(false);
+    }
+  };
+
+  const triggerReceiptPrint = (receiptData) => {
+    setPrintTable(null);
+    setPrintReceipt({
+      ...receiptData,
+      printedAt: new Date().toLocaleString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }),
+    });
+    setTimeout(() => window.print(), 150);
+  };
+
+  const handlePrintTableReceipt = (table) => {
+    const tableOrders = orders.filter(
+      (o) =>
+        o.table_code === table.table_code &&
+        o.order_status !== 'cancelled' &&
+        o.payment_status !== 'refunded'
+    );
+    if (tableOrders.length === 0) {
+      showToast(`ยังไม่มีรายการอาหารที่เปิดอยู่สำหรับโต๊ะ ${table.table_code}`, 'error');
+      return;
+    }
+    const subtotal = Math.ceil(
+      Number(tableOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0).toFixed(6))
+    );
+    const serviceCharge = Math.ceil(
+      Number(tableOrders.reduce((s, o) => s + Number(o.service_charge || 0), 0).toFixed(6))
+    );
+    const vatAmount = Math.ceil(
+      Number(tableOrders.reduce((s, o) => s + Number(o.vat_amount || 0), 0).toFixed(6))
+    );
+    const totalAmount = Math.ceil(
+      Number(tableOrders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toFixed(6))
+    );
+    const allPaid = tableOrders.every((o) => o.payment_status === 'paid');
+    const lastMethod = tableOrders[tableOrders.length - 1]?.payment_method || 'unpaid';
+
+    triggerReceiptPrint({
+      title: allPaid ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งยอดอาหาร',
+      table_code: table.table_code,
+      zone: table.zone || '',
+      orders: tableOrders,
+      subtotal,
+      service_charge: serviceCharge,
+      vat_amount: vatAmount,
+      total_amount: totalAmount,
+      payment_status: allPaid ? 'paid' : 'pending',
+      payment_method: lastMethod,
+    });
+  };
+
+  const handlePrintOrderReceipt = (order) => {
+    triggerReceiptPrint({
+      title: order.payment_status === 'paid' ? 'ใบเสร็จรับเงิน' : 'ใบสรุปรายการออเดอร์',
+      table_code: order.table_code,
+      order_code: order.order_code,
+      orders: [order],
+      subtotal: Math.ceil(Number(order.subtotal || 0)),
+      service_charge: Math.ceil(Number(order.service_charge || 0)),
+      vat_amount: Math.ceil(Number(order.vat_amount || 0)),
+      total_amount: Math.ceil(Number(order.total_amount || 0)),
+      payment_status: order.payment_status,
+      payment_method: order.payment_method,
+    });
   };
 
   const handleSaveSettings = async (e) => {
@@ -945,6 +1151,24 @@ export default function AdminPage() {
                     <span>ปิดรับชั่วคราว (กดเปิด)</span>
                   </>
                 )}
+              </button>
+            )}
+
+            {wakeLockSupported && (
+              <button
+                type="button"
+                onClick={() => setKeepAwake((prev) => !prev)}
+                title={keepAwake ? 'ปิดโหมดกันหน้าจอดับ' : 'เปิดโหมดกันหน้าจอดับ'}
+                className={`h-9 px-3 rounded-full text-xs font-medium flex items-center gap-1.5 transition cursor-pointer ${
+                  keepAwake && wakeLockActive
+                    ? 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/40 hover:bg-emerald-500/35'
+                    : 'bg-white/5 text-sky-200/65 hover:bg-white/15'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">
+                  {keepAwake && wakeLockActive ? 'กันจอดับ' : 'จอดับปกติ'}
+                </span>
               </button>
             )}
 
@@ -1408,7 +1632,7 @@ export default function AdminPage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 tabular-nums">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 tabular-nums">
                           <div className="text-right">
                             <p className="font-display font-extrabold text-base text-[#0D1B36]">
                               ฿{Math.ceil(Number(order.total_amount)).toLocaleString()}
@@ -1425,6 +1649,17 @@ export default function AdminPage() {
                                   })`}
                             </p>
                           </div>
+                          {order.order_status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => handlePrintOrderReceipt(order)}
+                              title="พิมพ์ใบเสร็จออเดอร์นี้"
+                              aria-label={`พิมพ์ใบเสร็จ ${order.order_code}`}
+                              className="p-2 rounded-[8px] bg-[#EFECE0] hover:bg-[#E4E0CC] text-[#0D1B36] transition cursor-pointer"
+                            >
+                              <Printer className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -1646,6 +1881,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => {
+                            setPrintReceipt(null);
                             setPrintTable({
                               ...t,
                               qrUrl,
@@ -1661,6 +1897,16 @@ export default function AdminPage() {
                         >
                           <Printer className="w-3 h-3" /> พิมพ์ใบ QR
                         </button>
+
+                        {t.active_total > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handlePrintTableReceipt(t)}
+                            className="px-2.5 py-1.5 rounded-[10px] bg-[#FDE68A] hover:bg-[#FEF08A] text-[#061126] text-[11px] font-display font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer transition"
+                          >
+                            <Receipt className="w-3 h-3" /> พิมพ์บิล
+                          </button>
+                        )}
 
                         {t.unpaid_total > 0 && (
                           <button
@@ -1895,62 +2141,214 @@ export default function AdminPage() {
 
             <div className="card-shell rounded-[14px] overflow-hidden">
               <div className="divide-y divide-[#EAE6D1]">
-                {menuItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 flex items-center justify-between gap-4 hover:bg-white/60 transition"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      {item.image_url ? (
-                        <img
-                          src={item.image_url}
-                          alt={item.name}
-                          className="w-14 h-14 rounded-[10px] object-cover bg-[#EFECE0] shrink-0"
-                        />
-                      ) : (
-                        <div className="w-14 h-14 rounded-[10px] bg-[#EFECE0] text-[#94A3B8] flex items-center justify-center shrink-0">
-                          <Utensils className="w-5 h-5 opacity-60" />
+                {menuItems.map((item) => {
+                  const isEditing = editingMenu?.id === item.id;
+                  return (
+                    <div key={item.id} className="p-4 space-y-3 hover:bg-white/60 transition">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          {item.image_url ? (
+                            <img
+                              src={item.image_url}
+                              alt={item.name}
+                              className="w-14 h-14 rounded-[10px] object-cover bg-[#EFECE0] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-[10px] bg-[#EFECE0] text-[#94A3B8] flex items-center justify-center shrink-0">
+                              <Utensils className="w-5 h-5 opacity-60" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <span className="text-[11px] font-medium text-[#4B5870]">
+                              {item.category_name}
+                            </span>
+                            <h4 className="font-display font-bold text-sm text-[#0D1B36] truncate">
+                              {item.name}
+                            </h4>
+                            <p className="font-display font-extrabold text-sm text-[#0D1B36] tabular-nums">
+                              ฿{Number(item.price).toLocaleString()}
+                            </p>
+                          </div>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <span className="text-[11px] font-medium text-[#4B5870]">
-                          {item.category_name}
-                        </span>
-                        <h4 className="font-display font-bold text-sm text-[#0D1B36] truncate">
-                          {item.name}
-                        </h4>
-                        <p className="font-display font-extrabold text-sm text-[#0D1B36] tabular-nums">
-                          ฿{Number(item.price).toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleAvailability(item)}
-                        className={`px-3.5 py-1.5 rounded-[8px] text-xs font-display font-bold transition cursor-pointer ${
-                          item.is_available
-                            ? 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
-                            : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                        }`}
-                      >
-                        {item.is_available ? 'พร้อมขาย' : 'หมดชั่วคราว'}
-                      </button>
-                      {isOwner && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMenu(item)}
-                          className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-                          title="ลบเมนู"
-                          aria-label={`ลบ ${item.name}`}
+                        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAvailability(item)}
+                            className={`px-3.5 py-1.5 rounded-[8px] text-xs font-display font-bold transition cursor-pointer ${
+                              item.is_available
+                                ? 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
+                                : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
+                            }`}
+                          >
+                            {item.is_available ? 'พร้อมขาย' : 'หมดชั่วคราว'}
+                          </button>
+                          {isOwner && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditMenu(item)}
+                                className={`p-2 rounded-[8px] transition cursor-pointer ${
+                                  isEditing
+                                    ? 'bg-[#0D1F4D] text-white'
+                                    : 'text-[#4B5870] hover:text-[#1D4ED8] hover:bg-sky-50'
+                                }`}
+                                title="แก้ไขเมนู"
+                                aria-label={`แก้ไข ${item.name}`}
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMenu(item)}
+                                className="p-2 rounded-[8px] text-[#94A3B8] hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                                title="ลบเมนู"
+                                aria-label={`ลบ ${item.name}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {isOwner && isEditing && (
+                        <form
+                          onSubmit={handleUpdateMenu}
+                          className="p-4 rounded-[12px] bg-[#FAF8F0] border border-[#D4CEB6] space-y-3"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <input
+                              type="text"
+                              required
+                              placeholder="ชื่อเมนูอาหาร *"
+                              value={editingMenu.name}
+                              onChange={(e) =>
+                                setEditingMenu((prev) => ({ ...prev, name: e.target.value }))
+                              }
+                              className="px-3 py-2 rounded-[8px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                            />
+                            <select
+                              value={editingMenu.category_id}
+                              onChange={(e) =>
+                                setEditingMenu((prev) => ({
+                                  ...prev,
+                                  category_id: e.target.value,
+                                }))
+                              }
+                              className="px-3 py-2 rounded-[8px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                            >
+                              {categories.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              required
+                              min="0"
+                              placeholder="ราคา (บาท) *"
+                              value={editingMenu.price}
+                              onChange={(e) =>
+                                setEditingMenu((prev) => ({ ...prev, price: e.target.value }))
+                              }
+                              className="px-3 py-2 rounded-[8px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm tabular-nums text-[#0D1B36]"
+                            />
+                            <input
+                              type="text"
+                              placeholder="คำอธิบายเมนู"
+                              value={editingMenu.description}
+                              onChange={(e) =>
+                                setEditingMenu((prev) => ({
+                                  ...prev,
+                                  description: e.target.value,
+                                }))
+                              }
+                              className="md:col-span-2 px-3 py-2 rounded-[8px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                            />
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                placeholder="URL หรือพาธรูปอาหาร"
+                                value={editingMenu.image_url}
+                                onChange={(e) =>
+                                  setEditingMenu((prev) => ({
+                                    ...prev,
+                                    image_url: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 min-w-0 px-3 py-2 rounded-[8px] bg-white border border-[#D4CEB6] focus:border-[#1D4ED8] outline-none text-sm text-[#0D1B36]"
+                              />
+                              <label
+                                className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-[8px] border border-[#D4CEB6] bg-white hover:bg-[#EFEAD4] text-xs font-medium text-[#0D1B36] shrink-0 transition ${
+                                  uploadingEditImage
+                                    ? 'opacity-60 pointer-events-none'
+                                    : 'cursor-pointer'
+                                }`}
+                              >
+                                <Upload className="w-3.5 h-3.5" />
+                                {uploadingEditImage ? 'อัปโหลด...' : 'รูป'}
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp,image/avif"
+                                  onChange={handleUploadEditMenuImage}
+                                  className="hidden"
+                                />
+                              </label>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between flex-wrap gap-3">
+                            <div className="flex items-center gap-4 text-xs sm:text-sm text-[#4B5870]">
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={editingMenu.is_popular}
+                                  onChange={(e) =>
+                                    setEditingMenu((prev) => ({
+                                      ...prev,
+                                      is_popular: e.target.checked,
+                                    }))
+                                  }
+                                />
+                                เมนูแนะนำ
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={editingMenu.is_spicy}
+                                  onChange={(e) =>
+                                    setEditingMenu((prev) => ({
+                                      ...prev,
+                                      is_spicy: e.target.checked,
+                                    }))
+                                  }
+                                />
+                                รสเผ็ด
+                              </label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingMenu(null)}
+                                className="px-3.5 py-2 rounded-[8px] border border-[#D4CEB6] bg-white hover:bg-[#EFECE0] text-xs font-display font-bold text-[#4B5870] cursor-pointer transition"
+                              >
+                                ยกเลิก
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={savingEditMenu}
+                                className="btn-sailom px-4 py-2 rounded-[8px] font-display font-bold text-xs cursor-pointer disabled:opacity-50"
+                              >
+                                {savingEditMenu ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
+                              </button>
+                            </div>
+                          </div>
+                        </form>
                       )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -2240,6 +2638,77 @@ export default function AdminPage() {
                 <br />
                 คิวอาร์โค้ดนี้ใช้ได้เฉพาะรอบบิลปัจจุบันเท่านั้น
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {printReceipt && (
+        <div className="hidden print:flex flex-col items-center justify-start min-h-0 p-4 bg-white text-[#0D1B36]">
+          <div className="border border-dashed border-[#0D1B36] rounded-[10px] p-5 max-w-[300px] w-full space-y-3 font-sans text-xs">
+            <div className="text-center border-b border-dashed border-[#94A3B8] pb-2.5">
+              <h2 className="font-display font-extrabold text-lg text-[#0D1B36]">
+                {settings?.name || 'สายลม บางปู'}
+              </h2>
+              <p className="text-[11px] font-bold text-[#0D1B36] mt-0.5">{printReceipt.title}</p>
+              <p className="text-[11px] text-[#4B5870] tabular-nums mt-0.5">
+                โต๊ะ {printReceipt.table_code}
+                {printReceipt.order_code ? ` • ${printReceipt.order_code}` : ''}
+              </p>
+              {printReceipt.printedAt && (
+                <p className="text-[10px] text-[#4B5870] tabular-nums">
+                  {printReceipt.printedAt} น.
+                </p>
+              )}
+            </div>
+
+            <div className="divide-y divide-[#E2E8F0] space-y-1">
+              {printReceipt.orders.flatMap((o) => o.items || []).map((it, idx) => (
+                <div key={`${it.id || idx}-${idx}`} className="py-1.5 flex justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#0D1B36]">
+                      {it.quantity}× {it.item_name}
+                    </p>
+                    {it.selected_options?.length > 0 && (
+                      <p className="text-[10px] text-[#4B5870]">
+                        {it.selected_options.map((o) => o.label).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                  <span className="font-semibold tabular-nums shrink-0">
+                    ฿{(Number(it.unit_price) * Number(it.quantity)).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-dashed border-[#94A3B8] pt-2.5 space-y-1 tabular-nums">
+              <div className="flex justify-between text-[#4B5870]">
+                <span>รวมค่าอาหาร</span>
+                <span>฿{printReceipt.subtotal.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-[#4B5870]">
+                <span>ค่าบริการ ({settings?.service_charge_rate ?? 10}%)</span>
+                <span>฿{printReceipt.service_charge.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-[#4B5870]">
+                <span>ภาษีมูลค่าเพิ่ม ({settings?.vat_rate ?? 7}%)</span>
+                <span>฿{printReceipt.vat_amount.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between font-display font-black text-base text-[#0D1B36] pt-1.5 border-t border-[#CBD5E1]">
+                <span>ยอดสุทธิ</span>
+                <span>฿{printReceipt.total_amount.toLocaleString()}</span>
+              </div>
+            </div>
+
+            <div className="text-center text-[10px] text-[#4B5870] border-t border-dashed border-[#94A3B8] pt-2 space-y-0.5">
+              <p className="font-semibold text-[#0D1B36]">
+                สถานะ:{' '}
+                {printReceipt.payment_status === 'paid'
+                  ? `ชำระแล้ว (${PAYMENT_METHOD_LABELS[printReceipt.payment_method] || printReceipt.payment_method})`
+                  : 'รอชำระเงิน'}
+              </p>
+              <p>ขอบคุณที่ใช้บริการร้านสายลม บางปู ครับ</p>
             </div>
           </div>
         </div>

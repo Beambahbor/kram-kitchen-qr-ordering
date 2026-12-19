@@ -89,6 +89,7 @@ export function TableSessionProvider({ children }) {
   const [tableSession, setTableSession] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [tableError, setTableError] = useState('');
+  const [sessionCompleted, setSessionCompleted] = useState(false);
   const [cart, setCart] = useState([]);
   const [toast, setToast] = useState(null);
 
@@ -98,6 +99,7 @@ export function TableSessionProvider({ children }) {
   const activeTableRef = useRef('');
   const activeTokenRef = useRef('');
   const sessionTableRef = useRef('');
+  const hadActiveBillingRef = useRef(false);
   const toastTimerRef = useRef(null);
 
   useEffect(() => {
@@ -184,12 +186,26 @@ export function TableSessionProvider({ children }) {
       if (seq !== sessionSeqRef.current) return null;
       setTableSession(data);
       setTableError('');
+      setSessionCompleted(false);
       setIsTableVerified(true);
       setSessionLoading(false);
+      if (
+        data?.table?.status === 'billing' ||
+        (Array.isArray(data?.orders) && data.orders.length > 0 && data?.summary?.is_fully_paid)
+      ) {
+        hadActiveBillingRef.current = true;
+      }
       return data;
     } catch (err) {
       if (seq !== sessionSeqRef.current) return null;
-      setTableError(err.message);
+      const wasCheckingOut = err.status === 403 && hadActiveBillingRef.current;
+      if (wasCheckingOut) {
+        hadActiveBillingRef.current = false;
+        setSessionCompleted(true);
+        setTableError('');
+      } else {
+        setTableError(err.message);
+      }
       setSessionLoading(false);
       if (err.status === 403 || err.status === 404 || err.status === undefined) {
         setTableSession(null);
@@ -224,6 +240,8 @@ export function TableSessionProvider({ children }) {
       return;
     }
     sessionSeqRef.current += 1;
+    hadActiveBillingRef.current = false;
+    setSessionCompleted(false);
     setIsTableVerified(false);
     setTableSession(null);
     setTableError('');
@@ -266,8 +284,11 @@ export function TableSessionProvider({ children }) {
 
   // Called after checkout when the table's QR token has been rotated on the server
   const markSessionCheckedOut = useCallback((paymentMethod = 'promptpay', qrRotated = false) => {
+    hadActiveBillingRef.current = true;
     if (qrRotated) {
       sessionSeqRef.current += 1;
+      hadActiveBillingRef.current = false;
+      setSessionCompleted(true);
       const oldTable = activeTableRef.current;
       const oldToken = activeTokenRef.current;
       if (oldTable && oldToken) {
@@ -294,6 +315,8 @@ export function TableSessionProvider({ children }) {
 
   const clearSelectedTable = useCallback(() => {
     sessionSeqRef.current += 1;
+    hadActiveBillingRef.current = false;
+    setSessionCompleted(false);
     const oldTable = activeTableRef.current;
     const oldToken = activeTokenRef.current;
     if (oldTable && oldToken) {
@@ -432,6 +455,7 @@ export function TableSessionProvider({ children }) {
         tableSession,
         sessionLoading,
         tableError,
+        sessionCompleted,
         bindTableFromQr,
         invalidateTableSession,
         clearSelectedTable,
